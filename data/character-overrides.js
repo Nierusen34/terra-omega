@@ -2097,33 +2097,21 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Santiago Salvatierra</strong><br><strong>Idade: 75 anos</strong><br><strong>Origem: Humano</strong><br><strong>Status: Vivo</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>Criador do grande império Salvatierra quando ainda morava no México, construiu e aprimorou tudo do absoluto zero, mas quando chegou em Vanguard Bay e estabilizou seu império para que seus filhos tomassem conta ele escolheu focar seus dias no Oasis, uma bela mansão que foi totalmente arquitetada por ele mesmo, o Bar e Lounge Salvatierra que era seu xodó comercial e que ele nunca deixou nenhum de seus filhos mexer e abaixo do Lounge a boate Al Compas onde entretenimentos mais obscuros aconteciam, conforme envelheceu e ficou mais doente, foi parar num asilo por decisão de Alonso que guardava rancor por não deixar o Bar e Lounge para ele, mas para provoca-lo decidiu confiar seu xodó para seu neto e filho de Alonso, Augusto pois sabia não só que isso irritaria Alonso, mas que Augusto era o único capaz de lidar com aquele lugar.</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>Apesar de ser incapaz de falar e se comunicar por um simples sino do seu quarto no asilo, não existe uma pessoa que não entenda completamente suas intenções. É um homem que possui uma feição e atitude forte, mesmo em seu estado mais fraco fisicamente.</p>",
         "visibility": "public",
         "position": 2
-      },
-      {
-        "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
-        "visibility": "public",
-        "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
