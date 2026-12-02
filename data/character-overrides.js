@@ -2312,33 +2312,27 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome: Matteo Ferraro</strong><br><strong>Codinome: Nenhum</strong><br><strong>Idade:&nbsp;</strong><br><strong>Origem:&nbsp;</strong><br><strong>Status: Ativo</strong><br><strong>Local:&nbsp;</strong></p>",
+        "content": "<p><strong>Nome: Matteo Ferraro</strong><br><strong>Idade: 35</strong><br><strong>Origem: Humano</strong><br><strong>Status: Ativo</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>É amigo de infância de Augusto e seu braço direito, a amizade deles existia antes de nomes e sobrenomes sequer serem importantes e quando conheceu a natureza da familia de Guto, foi inserido e aprendeu a ser discreto pois segredos importavam mais do que qualquer outra moeda de troca. Anos depois quando Augusto precisou de alguém para gerenciar o Lounge, ele não pensou duas vezes e chamou Matteo que pensou duas vezes para aceitar, não pela oportunidade, mas pois foi um pedido direto de seu amigo.&nbsp;</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "Diferente de Augusto, Matteo possui uma expressão séria e estóica, é um homem objetivo em tudo que faz e na forma que pensa, talvez sendo menos emotivo do que algumas pessoas gostariam, entretanto, quando ele precisa ser a voz da Víbora, tudo muda, ele respira fundo, se concentra e consegue emular perfeitamente todos os maneirismos, trejeitos e detalhes da etiqueta e voz do seu melhor amigo, para muitos da familia, isso é assustador, mas funcional.&nbsp;",
         "visibility": "public",
         "position": 2
       },
       {
         "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
+        "content": "<ul><li>Analítico, objetivo e absurdamente habilidoso em analisar situações e pessoas.&nbsp;</li></ul>",
         "visibility": "public",
         "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
