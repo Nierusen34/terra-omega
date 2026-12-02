@@ -2029,33 +2029,21 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Alonso Salvatierra</strong><br><strong>Idade: 54 anos</strong><br><strong>Origem: Humano</strong><br><strong>Status: Vivo e Preso</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>Alonso sempre possuiu sobre si o peso de uma expectativa impossível de alcançar, sendo filho de Santiago Salvatierra, ele precisava ser muito mais do que qualquer um poderia sequer esperar do filho daquele que construiu um império e com certeza muitos incluindo ele nunca sentiam que tinham atingido tais expectativas, isso trouxe muitos problemas pessoais e profissionais para a familia, incluindo as desilusões amorosas intensas que ele tinha por sua obsessão por Carmen, por causa disso, não foi muita surpresa quando ele acabou preso pela sua própria imprudência.&nbsp;</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>É rude, impulsivo, possessivo e possui uma auto estima muito volátil. É bastante violento e não hesita em tomar as decisões mais letais e imorais para obter sucesso.</p>",
         "visibility": "public",
         "position": 2
-      },
-      {
-        "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
-        "visibility": "public",
-        "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
