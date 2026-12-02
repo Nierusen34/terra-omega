@@ -2060,33 +2060,27 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Carmen Duarte</strong><br><strong>Idade: 58 anos</strong><br><strong>Origem: Humana</strong><br><strong>Status: Viva</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>De criação humilde, Carmen sempre foi uma mulher trabalhadora, dedicada e esforçada, sua dedicação e capacidade em ficar calada nos momentos certos fez com que Santiago a contratasse para cuidar da casa dos Salvatierra nas tarefas domésticas e o tempo que ela trabalhou no lugar chamou a atenção de Alonso que se apaixonou perdidamente na moça, não demorou para que ficassem juntos e tivessem Augusto, mas a vida exaustiva, repleta de segredos sombrios, violencia e traumas fez com que ela fosse embora, anos depois ela teve outros dois filhos, Isabela e Carlo com outro marido tentando uma nova vida sem se envolver com a familia Salvatierra</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>Gentil, simpática e tranquila. É uma pessoa bastante viva e que aparenta ser mais velha do que realmente é, talvez pela experiência ou simplesmente pelas dores que passou, independente disso ela tem um sorriso honesto mesmo que carregado de dores.</p>",
         "visibility": "public",
         "position": 2
       },
       {
         "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
+        "content": "<ul><li>Possui habilidades culinárias quase que sobrenaturais, alguns dos doces que ela prepara são enviados para o café de Mama Montoya.&nbsp;</li></ul>",
         "visibility": "public",
         "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
