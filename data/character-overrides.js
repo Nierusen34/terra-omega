@@ -2257,33 +2257,21 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Carlo Duarte</strong><br><strong>Idade: 20 anos</strong><br><strong>Origem: Humano</strong><br><strong>Status: Vivo</strong><br><strong>Local: Vanguard </strong>Bay</p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>É o filho mais novo de Carmen Duarte com seu falecido marido, é o unico da família que ficou completamente no oblívio em relação aos negócios da família, nunca se envolveu na vida criminosa da família ou com nenhum de seus membros, vivendo uma vida completamente normal diferente de Isabela e Augusto. Comforme foi ficando mais velho ele entendeu mais que sua família não era exatamente normal, mas seguindo conselhos de seus irmãos e sua mãe, ele decidiu que aquela vida não era para ele e aceitou a ajuda de Augusto para focar em seus estudos.&nbsp;</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>Muitos diriam que ele é ingênuo ou inocente, mas isso é somente uma comparação ruim quando visto quem são as pessoas da sua família, ele é bem gentil e um prodígio, um rapaz extremamente inteligente que é capaz de desligar tudo a sua volta quando quer focar em algo.&nbsp;</p>",
         "visibility": "public",
         "position": 2
-      },
-      {
-        "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
-        "visibility": "public",
-        "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
