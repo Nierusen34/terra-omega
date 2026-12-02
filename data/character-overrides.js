@@ -2214,33 +2214,27 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Isabela Duarte</strong><br><strong>Idade: 30 anos</strong><br><strong>Origem: Humana</strong><br><strong>Status: Viva</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>Diferente de seu irmão mais novo Carlo, Isabela sempre foi ambiciosa, uma vida normal nunca foi o que ela sonhou e ela queria conquistar isso com as próprias mãos dela e não por um rosto bonito e um nome importante, talvez seja por isso que ela prefira usar o nome da mãe e não o nome do irmão, independente disso, Augusto não impediu ela de se juntar e desde então eles trabalham juntos no Bar e Lounge Salvatierra e funciona basicamente como um braço esquerdo, já que Matteo é o braço direito de Augusto.&nbsp;</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>Decidida, objetiva e carismática, sabe muito bem misturar sedução e sarcasmo de uma maneira maquiavélica, mas não é alguém que precisa se rebaixar para&nbsp; ter o que quer, mas ela reconhece que se ela possui armas que outros não tem, é bom ela saber atirar.&nbsp;</p>",
         "visibility": "public",
         "position": 2
       },
       {
         "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
+        "content": "<ul><li>É uma exímia administradora e possui habilidades de negociação, diplomacia e psicologia que alcança todos os objetivos que ela precisa.&nbsp;</li></ul>",
         "visibility": "public",
         "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
