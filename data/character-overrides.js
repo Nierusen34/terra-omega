@@ -2128,33 +2128,21 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Nicola Salvatierra</strong><br><strong>Idade: 33 anos</strong><br><strong>Origem: Humano</strong><br><strong>Status: Vivo</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>Irmão mais novo de Gabriel e primo de Augusto, ele é o prospector da família, ele que visita bares, boates e demais recintos conectados a família ou neutros para conhecer possíveis pessoas em situações ideais para ser abordadas para trabalhar para os Salvatierra, ele possui uma rede de rapazes e mulheres que visitam diversos lugares para ajudar nessa situação, mas nem sempre o trabalho é perfeito por causa disso.</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>É o que chamam de borboleta social, é absurdamente sociavel, extrovertido e carismático, quase um oposto de seu irmão Gabriel. Não possui problema nenhum para puxar assuntos diversos independente do grupo social e tipo de pessoa seja la qual for sua posição no mundo.&nbsp;</p>",
         "visibility": "public",
         "position": 2
-      },
-      {
-        "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
-        "visibility": "public",
-        "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
