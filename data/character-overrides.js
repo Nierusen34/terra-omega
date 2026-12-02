@@ -2171,33 +2171,27 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> <br><strong>Codinome:</strong> <br><strong>Idade:</strong> <br><strong>Origem:</strong> <br><strong>Status:</strong> <br><strong>Local:</strong> </p>",
+        "content": "<p><strong>Nome: Gabriel Salvatierra</strong><br><strong>Idade: 34 anos</strong><br><strong>Origem: Humano</strong><br><strong>Status: Vivo</strong><br><strong>Local: Vanguard Bay</strong></p>",
         "visibility": "public",
         "position": 0
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "Irmão de Nicola e primo de Augusto, Gabriel sempre foi focado em artes, musica e design, muitas das renovações visuais do Bar e Lounge, roupas e uniformes usados pelos membros e funcionários foram tudo ideias e sugestões dele, além disso foi ele que confeccionou o projeto inicial da roupa do Víbora.&nbsp;",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>Ele se esforça para parecer simpático, mas não exatamente a pessoa mais social apesar de ser um rapaz bonito, sua obsessão por arte e design faz com que ele enxergue o mundo de forma tão diferente que as vezes ele é perdido socialmente de alguns conceitos básicos do dia a dia.&nbsp;</p>",
         "visibility": "public",
         "position": 2
       },
       {
         "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
+        "content": "<ul><li>Um artista nato, capaz de pintar, compor e projetar designs invejáveis, mas raramente coloca suas obras a venda, tornando-se um luxo exclusivo daqueles que visitam o Bar e Lounge Salvatierra e a boate Al Compas</li></ul>",
         "visibility": "public",
         "position": 3
-      },
-      {
-        "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
-        "visibility": "public",
-        "position": 4
       }
     ],
     "created": true,
