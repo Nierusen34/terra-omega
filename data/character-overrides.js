@@ -1992,19 +1992,19 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "📖 História",
-        "content": "<p>Escreva aqui a história do personagem.</p>",
+        "content": "<p>Vindo de uma família mexicana que veio a algumas décadas atrás para Coral Gate, o próprio Augusto vive no lugar desde que nasceu. Cresceu admirando o sucesso e a determinação dos homens que tinham seu sobrenome como seu avô Santiago e seu pai Alonso. De acordo com o passar dos tempos, aprendeu a se comportar como estes homens de sucesso, fazer os amigos certos e manter a familia por perto e agora que seu avô está aposentado e seu pai preso, a oportunidade foi criada para ele mostrar do que é capaz.&nbsp;</p>",
         "visibility": "public",
         "position": 1
       },
       {
         "title": "🎯 Personalidade",
-        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "content": "<p>É extremamente sorridente, gentil, bem apresentável, mas com um tom bem hostil mesmo que usando sarcasmo ou brincadeiras em seu tom. É capaz de deixar silencios desconfortáveis com suas brincadeiras em situações sérias e vive por seus próprios critérios, códigos e regras com um excesso de confiança.&nbsp;</p>",
         "visibility": "public",
         "position": 2
       },
       {
         "title": "⚔️ Habilidades",
-        "content": "<ul><li>Adicione uma habilidade.</li></ul>",
+        "content": "<ul><li>É um exímio homem de negócios, capaz de proteger os negócios e as riquezas do império sem depender dos outros.</li><li>É um homem carismático que possui uma beleza rara capaz de convencer apenas com sua presença.</li><li>É um atirador nato, com foco e precisão absoluta que não hesita em usar armas de fogo quando precisa.&nbsp;</li></ul>",
         "visibility": "public",
         "position": 3
       },
