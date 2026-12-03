@@ -1140,7 +1140,27 @@ window.TerraOmegaData.characterMedia = {
     "src": "images/characters/millie-reed.jpg",
     "alt": "Millie Reed",
     "source": "local",
-    "credit": ""
+    "credit": "",
+    "framing": {
+      "card": {
+        "fit": "cover",
+        "x": 50,
+        "y": 0,
+        "zoom": 2
+      },
+      "sheet": {
+        "fit": "cover",
+        "x": 50,
+        "y": 50,
+        "zoom": 1
+      },
+      "graph": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      }
+    }
   }
 };
 
