@@ -703,6 +703,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Sofia Navarro": {
       "featured": false,
       "nuclei": [
+        "bloody-mary",
         "vanguard"
       ],
       "type": "civilian",
