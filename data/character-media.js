@@ -1137,7 +1137,7 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Millie Reed": {
-    "src": "",
+    "src": "images/characters/millie-reed.jpg",
     "alt": "Millie Reed",
     "source": "local",
     "credit": ""
