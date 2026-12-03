@@ -1745,7 +1745,7 @@ window.TerraOmegaData.characterOverrides = {
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> Sofia Navarro<br><strong>Idade:</strong> 33 anos<br><strong>Função:</strong> Repórter de campo da VBN<br><strong>Local:</strong> Vanguard Bay – Downtown</p>",
+        "content": "<p><strong>Nome:</strong> Sofia Navarro<br><strong>Idade:</strong>&nbsp;19 anos<br><strong>Função:</strong> Repórter de campo da VBN<br><strong>Local:</strong> Vanguard Bay – Downtown</p>",
         "visibility": "public",
         "position": 0
       },
@@ -1757,7 +1757,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "📖 Perfil",
-        "content": "<p>Serva da verdade, inspirada em Lois Lane. Não tem medo de batalhas.</p>",
+        "content": "<p>Serva da verdade,tem Lois Lane como grande inspiração. Não tem medo de batalhas e situações de risco, é um prodígio da área do jornalismo, onde mesmo já tendo tido oportunidades de trabalhar como réporter geral, prefiriu continuar trabalhando no campo. Possui um passado conturbado com Millie Reed</p>",
         "visibility": "public",
         "position": 2
       }
