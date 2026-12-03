@@ -2295,6 +2295,49 @@ window.TerraOmegaData.characterOverrides = {
       "origin": "Humano",
       "status": "Ativo"
     }
+  },
+  "Millie Reed": {
+    "eyebrow": "O Sangue Rejeitado",
+    "sections": [
+      {
+        "title": "📋 Ficha Básica",
+        "content": "<p><strong>Nome: Millie Reed</strong><br><strong>Codinome: Bloody Mary</strong><br><strong>Idade: 20 anos</strong><br><strong>Origem: Metahumana</strong><br><strong>Status: Viva</strong><br><strong>Local: Vanguard Bay</strong></p>",
+        "visibility": "public",
+        "position": 0
+      },
+      {
+        "title": "📖 História",
+        "content": "<p>Nunca conheceu seus pais biológicas, foi abandonada antes mesmo de completar um ano de idade e passou a maior parte da sua vida no orfanato e passando de família em família em número recorde até que precisou viver sua própria vida sem amarras ao fazer 18 anos, durante esse período tomou decisões e escolhas moralmente questionáveis para sobreviver até conhecer o gerente te uma boate simplóriamente chamada de ''Subsolo''. Naquele lugar ela tinha onde comer, dormir e trabalhar até o dia que um incidente infeliz aconteceu por culpa de seus amigos Rafa e Tomi onde mortes ocorreram de maneira inexplicável e trágica.&nbsp;</p>",
+        "visibility": "public",
+        "position": 1
+      },
+      {
+        "title": "🎯 Personalidade",
+        "content": "<p>Descreva a personalidade do personagem.</p>",
+        "visibility": "public",
+        "position": 2
+      },
+      {
+        "title": "⚔️ Habilidades",
+        "content": "<ul><li>Hemocinese ou talvez algo que lembre Hemomancia</li><li>Hiperosmia</li><li>Audição Aguçada</li><li>Regeneração e Autossustenção</li></ul>",
+        "visibility": "public",
+        "position": 3
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Sua relação mais emblemática por assim dizer foi com famigerada vigésima sexta família, a família Navarro Reed, Lena, Daniel e a jovem Sofia, mas depois de um incidente estranho, ela nunca mais entrou em contato com eles.&nbsp;</li></ul>",
+        "visibility": "public",
+        "position": 4
+      }
+    ],
+    "created": true,
+    "card": {
+      "icon": "🩸",
+      "codename": "Bloody Mary",
+      "age": "20 anos",
+      "origin": "Metahumana",
+      "status": "Ativa"
+    }
   }
 };
 

@@ -1135,6 +1135,12 @@ window.TerraOmegaData.characterMedia = {
         "zoom": 1
       }
     }
+  },
+  "Millie Reed": {
+    "src": "",
+    "alt": "Millie Reed",
+    "source": "local",
+    "credit": ""
   }
 };
 

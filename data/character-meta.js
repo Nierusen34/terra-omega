@@ -874,6 +874,18 @@ window.TerraOmegaData.characterTaxonomy = {
       "status": "active",
       "tags": [],
       "visibility": "public"
+    },
+    "Millie Reed": {
+      "featured": true,
+      "nuclei": [
+        "bloody-mary"
+      ],
+      "type": "protagonist",
+      "status": "active",
+      "tags": [
+        "coral-gate"
+      ],
+      "visibility": "public"
     }
   }
 };
