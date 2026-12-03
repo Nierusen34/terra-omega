@@ -1766,7 +1766,7 @@ window.TerraOmegaData.characterOverrides = {
     "card": {
       "icon": "🎤",
       "codename": "Nenhum",
-      "age": "33 anos",
+      "age": "19 anos",
       "origin": "Humana",
       "status": "Ativa"
     }
