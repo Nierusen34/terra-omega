@@ -22,6 +22,10 @@ window.TerraOmegaData.characterTaxonomy = {
       "label": "Salvatierras"
     },
     {
+      "id": "bloody-mary",
+      "label": "Bloody Mary"
+    },
+    {
       "id": "vanguard",
       "label": "Vanguard Bay"
     },
