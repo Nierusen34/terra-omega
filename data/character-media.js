@@ -535,9 +535,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Roy Harper": {
-    "src": "",
+    "src": "images/characters/roy-harper.jpg",
     "alt": "Roy Harper",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "external-url",
