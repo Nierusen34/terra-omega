@@ -250,9 +250,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Connor Hawke": {
-    "src": "",
+    "src": "images/characters/connor-hawke.webp",
     "alt": "Connor Hawke",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "external-url",
