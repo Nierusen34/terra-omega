@@ -219,9 +219,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Dinah Lance": {
-    "src": "",
+    "src": "images/characters/dinah-lance.webp",
     "alt": "Dinah Lance",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "external-url",
