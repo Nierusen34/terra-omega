@@ -548,8 +548,8 @@ window.TerraOmegaData.characterMedia = {
     "framing": {
       "card": {
         "fit": "cover",
-        "x": 60,
-        "y": 18,
+        "x": 40,
+        "y": 5,
         "zoom": 2.5
       },
       "sheet": {
