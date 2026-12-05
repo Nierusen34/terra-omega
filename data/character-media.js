@@ -187,9 +187,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Oliver Queen": {
-    "src": "",
+    "src": "images/characters/oliver-queen.webp",
     "alt": "Oliver Queen",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "external-url",
