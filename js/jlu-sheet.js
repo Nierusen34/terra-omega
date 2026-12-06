@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc7";
+var VERSION="20261206-sheet-native-v5rc8";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -967,8 +967,12 @@ async function loadLocalBook(bytes){
 }
 // Extract the selected power from the verified, locally linked PDF.
 // PDF.js text items retain geometry; read each column top to bottom.
+// Geometric index generated from the exact, hash-verified local rulebook.
+// Public metadata contains only title hashes and page/column positions, not rules.
 const effectPageCache=new Map();
+let effectAnchorPromise=null;
 function effectKey(text){return refNorm(String(text||"").replace(/\u00ad/g,""));}
+function effectHash(text){let h=2166136261;for(const c of effectKey(text))h=Math.imul(h^c.charCodeAt(0),16777619);return h&65535;}
 function powerSections(entry){
   if(entry.kind!=="Poder")return entry.sections;
   const result=[];
@@ -980,77 +984,139 @@ function powerSections(entry){
   }
   return result;
 }
+
+function decodeEffectAnchors(data){
+  if(data.schema!==1||data.sourceSha256!=="ac563363cbccf0c3eb9758374292ea882964bc569d70e6926f6783a636edee06"||data.firstPage!==74||data.pages?.length!==109)throw Error("Índice geométrico incompatível");
+  const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const decode=s=>Array.from(s).reduce((n,c)=>{const digit=alphabet.indexOf(c);if(digit<0)throw Error("Índice inválido");return n*64+digit;},0);
+  const all=[];
+  for(const [i,row] of data.pages.entries()){
+    if(row.length%6)throw Error("Índice inválido");
+    for(let j=0;j<row.length;j+=6){
+      const hash=decode(row.slice(j,j+3)),v=decode(row.slice(j+3,j+6));
+      all.push({hash,page:data.firstPage+i,col:(v>>11)&1,kind:(v>>12)&3,y:(v&2047)/2,tail:((v>>14)&15)*2});
+    }
+  }
+  if(all.length!==1225)throw Error("Índice incompleto");
+  return all;
+}
+function loadEffectAnchors(){
+  if(!effectAnchorPromise)effectAnchorPromise=fetch("data/jlu-effect-anchors.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Índice de habilidades indisponível");return r.json();}).then(decodeEffectAnchors).catch(e=>{effectAnchorPromise=null;throw e;});
+  return effectAnchorPromise;
+}
+function effectColumn(page,x){return x>=(page%2===0?311:294)?1:0;}
 async function effectPage(doc,n){
-  const key=n;
-  if(effectPageCache.has(key))return effectPageCache.get(key);
-  const page=await doc.getPage(n),viewport=page.getViewport({scale:1}),content=await page.getTextContent();
-  const columns=[[],[]];
+  const cached=effectPageCache.get(n);if(cached)return cached;
+  const page=await doc.getPage(n),viewport=page.getViewport({scale:1}),content=await page.getTextContent(),columns=[[],[]];
   for(const item of content.items){
     if(!item.str?.trim()||!item.transform)continue;
-    const [a,b,c,d,x,y]=item.transform, size=Math.abs(item.height||d||a);
-    const top=viewport.height-y;
-    if(Math.abs(b)>1||Math.abs(c)>1||x<36||x>viewport.width-36||top<43||top>viewport.height-42||size<7)continue;
-    const col=x>=viewport.width/2-12?1:0;
+    const [a,b,c,d,x,y]=item.transform,top=viewport.height-y;
+    if(Math.abs(b)>1||Math.abs(c)>1||x<36||x>viewport.width-36||top<43||top>800||Math.hypot(c,d)<6)continue;
+    const col=effectColumn(n,x);
     let row=columns[col].find(r=>Math.abs(r.y-top)<2);
-    if(!row){row={y:top,x,size,parts:[],page:n,col};columns[col].push(row);}
-    row.parts.push({x,w:item.width||0,text:item.str,size});row.x=Math.min(row.x,x);
+    if(!row){row={y:top,parts:[],page:n,col};columns[col].push(row);}
+    const text=item.str;
+    if(!row.parts.some(p=>Math.abs(p.x-x)<.8&&p.text.trim()===text.trim()))row.parts.push({x,w:item.width||0,text});
   }
   const lines=columns.flatMap(rows=>rows.sort((a,b)=>a.y-b.y).map(row=>{
-    let text="",right=-Infinity;row.parts.sort((a,b)=>a.x-b.x);
-    for(const part of row.parts){
+    let text="",right=-Infinity;
+    for(const part of row.parts.sort((a,b)=>a.x-b.x)){
       if(text&&part.x-right>1.2&&!/\s$/.test(text)&&!/^\s/.test(part.text))text+=" ";
       text+=part.text;right=Math.max(right,part.x+part.w);
     }
-    const size=Math.max(...row.parts.map(p=>p.size));
-    return {text:text.trim(),size,page:row.page,col:row.col,y:row.y,x:row.x};
+    return {text:text.trim(),page:row.page,col:row.col,y:row.y};
   })).filter(row=>row.text);
-  if(doc===bookDocument)effectPageCache.set(key,lines);return lines;
-}
-function findEffectHeading(lines,name,start=0,end=lines.length){
-  const wanted=effectKey(name);
-  for(let i=start;i<end;i++){
-    const row=lines[i];if(row.size<12.2)continue;
-    let title=row.text;
-    for(let j=i;j<Math.min(end,i+3);j++){
-      if(j>i){const prev=lines[j-1],next=lines[j];if(next.size<12.2||next.page!==prev.page||next.col!==prev.col||next.y-prev.y>24||Math.abs(next.x-row.x)>18)break;title+=" "+next.text;}
-      if(effectKey(title)===wanted)return {start:i,end:j+1};
-    }
-  }
-  return null;
+  if(doc===bookDocument)effectPageCache.set(n,lines);
+  return lines;
 }
 function effectText(rows){
   let out="",prev=null;
   for(const row of rows){
-    const text=row.text.replace(/\u00ad/g,"");
+    let text=row.text;
     if(!out)out=text;
+    else if(/[\u00ad]$/.test(out))out=out.slice(0,-1)+text;
     else if(/[-\u2010]$/.test(out)&&/^\p{Ll}/u.test(text))out=out.slice(0,-1)+text;
     else if(/^\s*[•▪]/.test(text)||prev&&(row.page===prev.page&&row.col===prev.col&&row.y-prev.y>19))out+="\n"+text;
     else out+=" "+text;
     prev=row;
   }
-  return out.trim();
+  return out.replace(/\u00ad/g,"").trim();
+}
+function effectRanges(a,b){
+  const ranges=[];
+  for(let page=a.page;page<=b.page;page++){
+    for(let col=0;col<2;col++){
+      if(page===a.page&&col<a.col||page===b.page&&col>b.col)continue;
+      const y1=page===a.page&&col===a.col?a.y+a.tail+3:43;
+      const y2=page===b.page&&col===b.col?b.y-3:800;
+      if(y2-y1>4)ranges.push({page,col,y1,y2});
+    }
+  }
+  return ranges;
 }
 async function loadPowerEffects(entry,sections){
   const doc=bookDocument;if(!doc)return new Map();
-  const lines=[];
-  for(let n=entry.page;n<=Math.min(entry.end,doc.numPages);n++)lines.push(...await effectPage(doc,n));
-  if(doc!==bookDocument)return new Map();
-  const main=findEffectHeading(lines,entry.name);
-  let begin=main?.end||0,end=lines.length;
-  if(main){for(let i=begin;i<lines.length;i++)if(lines[i].size>=18){end=i;break;}}
-  const matches=new Map();let cursor=begin;
+  const all=await loadEffectAnchors();
+  const begin=all.findIndex(a=>a.kind===2&&a.hash===effectHash(entry.name)&&a.page>=entry.page&&a.page<=entry.end);
+  if(begin<0)throw Error("Poder ausente do índice geométrico");
+  let end=all.findIndex((a,i)=>i>begin&&a.kind>=2);if(end<0)end=all.length;
+  const matches=new Map(),result=new Map();let cursor=begin+1;
   for(const section of sections){
-    const match=findEffectHeading(lines,section.name,cursor,end);
-    if(match){matches.set(section.name,match);cursor=match.end;}
+    const i=all.findIndex((a,j)=>j>=cursor&&j<end&&a.hash===effectHash(section.name));
+    if(i>=0){matches.set(section.name,i);cursor=i+1;}
   }
-  const result=new Map();
-  for(const [name,match] of matches){
-    let stop=match.end;
-    while(stop<end&&lines[stop].size<12.2)stop++;
-    const text=effectText(lines.slice(match.end,stop));
-    if(text)result.set(name,{text,page:lines[match.start].page,end:lines[Math.max(match.end,stop-1)]?.page||lines[match.start].page});
+  if(!sections.length)matches.set(entry.name,begin);
+  for(const [name,i] of matches){
+    if(doc!==bookDocument)return new Map();
+    const a=all[i],b=all[i+1];if(!b)continue;
+    const ranges=effectRanges(a,b),rows=[];
+    for(const range of ranges){
+      // Read only the body bounded by real PDF headings; do not guess boundaries from font sizes.
+      const lines=await effectPage(doc,range.page);
+      rows.push(...lines.filter(line=>line.col===range.col&&line.y>range.y1&&line.y<range.y2));
+    }
+    const text=effectText(rows),heading=a.kind===1||name==="CARACTERÍSTICAS ÚNICAS";
+    result.set(name,{text,page:a.page,end:ranges.at(-1)?.page||a.page,ranges,heading});
   }
   return result;
+}
+async function renderEffectExcerpt(doc,ranges,host){
+  for(const range of ranges){
+    if(doc!==bookDocument||!host.isConnected)return;
+    const p=await doc.getPage(range.page),scale=2,view=p.getViewport({scale});
+    const full=document.createElement("canvas");full.width=Math.ceil(view.width);full.height=Math.ceil(view.height);
+    await p.render({canvasContext:full.getContext("2d"),viewport:view}).promise;
+    if(doc!==bookDocument||!host.isConnected){full.width=0;full.height=0;return;}
+    const left=range.page%2===0?78:61,second=range.page%2===0?313:296;
+    const x=range.col===0?left-3:second-3,right=range.col===0?second-7:view.width/scale-36;
+    // PDF coordinates are baselines; allow ascenders of the first body line.
+    const y=Math.max(43,range.y1-3),bottom=Math.min(800,range.y2-7);
+    if(bottom>y&&right>x){
+      const canvas=refElement("canvas");canvas.width=Math.ceil((right-x)*scale);canvas.height=Math.ceil((bottom-y)*scale);
+      canvas.style.cssText="display:block;max-width:100%;height:auto;margin:5px 0;background:white";
+      canvas.setAttribute("aria-label","Trecho original da página "+range.page);
+      canvas.getContext("2d").drawImage(full,x*scale,y*scale,(right-x)*scale,(bottom-y)*scale,0,0,canvas.width,canvas.height);
+      host.append(refElement("small","Página "+range.page,"jlu-ref-source"),canvas);
+    }
+    full.width=0;full.height=0;
+  }
+}
+function appendPowerEffect(card,effect,doc){
+  if(effect.text)card.append(refElement("p",effect.text,"jlu-ref-effect"));
+  else if(effect.heading){card.append(refElement("p","Seção do livro; consulte as habilidades seguintes.","jlu-ref-note"));return;}
+  const pageLabel="Livro básico · p. "+effect.page+(effect.end!==effect.page?"–"+effect.end:"");
+  card.append(refElement("small",pageLabel,"jlu-ref-source"));
+  if(!effect.ranges.length)return;
+  const box=refElement("div"),button=refElement("button",effect.text?"Ver trecho original":"Exibir trecho original da habilidade");button.type="button";
+  card.append(button,box);
+  button.onclick=async()=>{
+    if(box.childNodes.length){box.replaceChildren();button.textContent="Ver trecho original";return;}
+    button.disabled=true;button.textContent="Carregando trecho…";
+    try{await renderEffectExcerpt(doc,effect.ranges,box);button.textContent="Ocultar trecho original";}
+    catch(err){console.warn(err);button.textContent="Tentar trecho original novamente";}
+    finally{button.disabled=false;}
+  };
+  if(!effect.text)card.append(refElement("p","O texto não pôde ser extraído. O trecho exato está disponível acima.","jlu-ref-note"));
 }
 
 let restoringBook=null;
@@ -1172,7 +1238,8 @@ function renderReferenceDetail(d,e){
       card.append(refElement("small",label),refElement("strong",s.name));
       const meta=[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");if(meta)card.append(refElement("p",meta));
       const effect=effects?.get(s.name);
-      if(effect){card.append(refElement("p",effect.text,"jlu-ref-effect"),refElement("small","Livro básico · p. "+effect.page+(effect.end!==effect.page?"–"+effect.end:""),"jlu-ref-source"));}
+      if(effect){appendPowerEffect(card,effect,effectDoc);}
+      else if(isGrade&&effects!==null&&!s.summary)card.append(refElement("p","Habilidades deste Grau abaixo.","jlu-ref-note"));
       else if(e.kind==="Poder"&&effectDoc&&effects===null)card.append(refElement("p","Carregando descrição do livro…","jlu-ref-note"));
       else if(s.summary)card.append(refElement("p",s.summary));
       else if(!s.heading){const read=refElement("button","Ver regras no livro");read.type="button";read.onclick=()=>{if(!bookDocument){d.querySelector("[data-ref-file]").click();return;}const existing=h.querySelector(".jlu-ref-book-pages");if(existing){existing.scrollIntoView({block:"start"});return;}renderBookPages(d,e,h,read).then(()=>h.querySelector(".jlu-ref-book-pages")?.scrollIntoView({block:"start"})).catch(console.warn);};card.append(read);}
@@ -1180,11 +1247,16 @@ function renderReferenceDetail(d,e){
       if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={E:0,D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit??4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
       list.append(card);
     }
-    if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
+    if(!sections.length&&e.kind==="Poder"){
+      const effect=effects?.get(e.name);
+      if(effect){const card=refElement("section",undefined,"jlu-ref-ability");card.append(refElement("strong","Regra do poder"));appendPowerEffect(card,effect,effectDoc);list.append(card);}
+      else if(effectDoc&&effects===null)list.append(refElement("p","Carregando regra do livro…","jlu-ref-note"));
+      else list.append(refElement("p","Consulte as páginas originais para esta regra.","jlu-ref-note"));
+    }else if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
   }
   if(gradeSelect)gradeSelect.onchange=showSections;showSections();
   if(e.kind==="Poder"&&effectDoc){loadPowerEffects(e,sections).then(result=>{if(d._entry!==e||!h.contains(list)||bookDocument!==effectDoc)return;effects=result;showSections();}).catch(err=>{console.warn("Descrição local indisponível",err);if(d._entry===e&&h.contains(list)){effects=new Map();showSections();}});}
-  if(e.kind==="Poder")h.append(refElement("p",effectDoc?"Descrições extraídas do PDF local. Em casos de diagramação complexa, confira as páginas originais abaixo.":"Vincule o PDF do livro básico uma vez para exibir os efeitos de cada habilidade diretamente aqui. O arquivo permanece no seu dispositivo.","jlu-ref-note"));
+  if(e.kind==="Poder")h.append(refElement("p",effectDoc?"Descrições extraídas das posições verificadas no PDF local. Você também pode abrir o trecho original de cada habilidade.":"Vincule o PDF do livro básico uma vez para exibir os efeitos de cada habilidade diretamente aqui. O arquivo permanece no seu dispositivo.","jlu-ref-note"));
   else if(e.sections.some(s=>!s.summary&&!s.heading))h.append(refElement("p","As entradas sem resumo individual podem ser consultadas diretamente nas páginas do livro vinculado.","jlu-ref-note"));
   if(field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
