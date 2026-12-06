@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-v1b";
+var VERSION="20261206-sheet-v2";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -62,7 +62,8 @@ function persist(immediate){
     if(sheet){
       sheet.updatedAt=Date.now();
       var hero=trim(sheet.fields["HERO NAME"]);
-      if(hero&&(/^Nova ficha$/i.test(sheet.title)||!trim(sheet.title)))sheet.title=hero;
+      if(!sheet.manualTitle&&hero)sheet.title=hero;
+      if(!trim(sheet.title))sheet.title=hero||"Nova ficha";
     }
     try{
       localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
@@ -78,20 +79,20 @@ function setStatus(text,kind){var n=el("jluSheetStatus");if(!n)return;n.textCont
 
 function fieldSpec(name){return (schema.fields||[]).find(function(f){return f.name===name;})||null;}
 function get(name){var s=activeSheet();return s&&s.fields?String(s.fields[name]??""):"";}
+var TIER_RULES={
+  D:{pax:40,resolve:12,defense:15,attack:1,die:"D6",attributeMax:6,powerMax:"Grau 2"},
+  C:{pax:60,resolve:15,defense:18,attack:2,die:"D6",attributeMax:9,powerMax:"Grau 3"},
+  B:{pax:100,resolve:20,defense:21,attack:3,die:"D8",attributeMax:12,powerMax:"Grau 4"},
+  A:{pax:150,resolve:30,defense:25,attack:4,die:"D8",attributeMax:18,powerMax:"Grau 5"},
+  S:{pax:250,resolve:50,defense:30,attack:5,die:"D12",attributeMax:21,powerMax:"Sem limites"}
+};
 function applyTierDefaults(tier){
   var s=activeSheet();if(!s)return;
-  var map={
-    E:{pax:20,resolve:9},
-    D:{pax:40,resolve:12},
-    C:{pax:60,resolve:15},
-    B:{pax:100,resolve:20},
-    A:{pax:150,resolve:30},
-    S:{pax:250,resolve:50}
-  };
-  var preset=map[String(tier||"").toUpperCase()];
+  var preset=TIER_RULES[String(tier||"").toUpperCase()];
   if(!preset)return;
   s.fields["PAX TOTAL"]=String(preset.pax);
   s.fields["Resolve Base"]=String(preset.resolve);
+  s.fields["Damage Dice"]=preset.die;
 }
 function set(name,value,options){
   var s=activeSheet();if(!s)return;
@@ -99,20 +100,21 @@ function set(name,value,options){
   if(name==="Tier")applyTierDefaults(value);
   recalc();
   syncAllVisibleFields();
-  renderCover();renderMobileEditorValues();persist(options&&options.immediate);
+  renderCover();renderBudget();renderMobileEditorValues();persist(options&&options.immediate);
 }
 function recalc(){
   var s=activeSheet();if(!s)return;
   var f=s.fields,tier=trim(f.Tier)||"D";
-  var tierAtk={E:0,D:1,C:2,B:3,A:4,S:5},tierDef={E:12,D:15,C:18,B:21,A:25,S:30},archPick={E:0,D:2,C:2,B:3,A:3,S:4};
+  var tierRule=TIER_RULES[tier]||TIER_RULES.D;
+  var tierAtk={D:1,C:2,B:3,A:4,S:5},tierDef={D:15,C:18,B:21,A:25,S:30},archPick={D:2,C:2,B:3,A:3,S:4};
   var i;
   for(i=1;i<=6;i++)f["Attribute Total "+i]=String(num(f["Attribute Base "+i])+num(f["Attribute Modifier "+i]));
   f["Resolve Spirit"]=String(num(f["Attribute Total 6"])+num(f["Attribute Total 4"]));
   f["Resolve Total"]=String(num(f["Resolve Base"])+num(f["Resolve Spirit"])+num(f["Resolve Mod"]));
-  f["Attack Base"]=String(tierAtk[tier]??0);
+  f["Attack Base"]=String(tierAtk[tier]??tierRule.attack);
   f["Accuracy Mod"]=String(num(f["Attribute Total 2"]));
   f["Attack Total"]=String(num(f["Attack Base"])+num(f["Accuracy Mod"])+num(f["Attack Mod"]));
-  f["Defense Base"]=String(tierDef[tier]??0);
+  f["Defense Base"]=String(tierDef[tier]??tierRule.defense);
   f["Defense Total"]=String(num(f["Defense Base"])+num(f["Defense Mod"]));
   f["Block Base"]=String(num(f["Defense Total"]));
   f["Resistance Mod"]=String(num(f["Attribute Total 4"]));
@@ -120,12 +122,12 @@ function recalc(){
   f["Dodge Base"]=String(num(f["Defense Total"]));
   f["Agility Mod"]=String(num(f["Attribute Total 3"]));
   f["Dodge Total"]=String(num(f["Dodge Base"])+num(f["Agility Mod"])+num(f["Dodge Mod"]));
-  f["Archetype Pick"]="ESCOLHA "+(archPick[tier]??0);
+  f["Archetype Pick"]="ESCOLHA "+(archPick[tier]??2);
   var mind=num(f["Attribute Total 5"]),spirit=num(f["Attribute Total 6"]);
   f["Tactics Roll"]="ROLE "+signed(mind)+" P/ DAR A UM ALVO";
   f["Tactics Field 1"]=signed(mind)+" NA PRÓXIMA ESQUIVA";
   f["Tactics Field 2"]=signed(Math.floor(mind/2))+" NA INICIATIVA";
-  var cap=(tierAtk[tier]??mind)+3;
+  var cap=(tierAtk[tier]??tierRule.attack)+3;
   f["Tactics Field 3"]=signed(Math.min(mind,cap))+" NO PRÓXIMO ATAQUE";
   f["Tactics Field 4"]=signed(Math.floor(mind/2))+" NA REDUÇÃO DE DANO";
   f["Tactics Field 5"]=signed(Math.floor(mind/2))+" NO PRÓXIMO BLOQUEIO";
@@ -140,7 +142,13 @@ function recalc(){
   var hasExo=false;
   ["Powers Line 1","Powers Line 2"].concat(Array.from({length:29},function(_,x){return "Powers Line 3."+x;})).forEach(function(n){if(normalizeLetters(f[n]).indexOf("exo")>=0)hasExo=true;});
   var spent=0;
-  for(i=1;i<=6;i++){var base=num(f["Attribute Base "+i]);if(i===1&&hasExo&&[10,13,16,19,22].indexOf(base)>=0)continue;spent+=Math.floor(base/3)*5;}
+  for(i=1;i<=6;i++){
+    var base=num(f["Attribute Base "+i]);
+    if(i===1&&hasExo&&[10,13,16,19,22].indexOf(base)>=0)continue;
+    var steps=Math.max(0,Math.floor(base/3));
+    if(tier==="S"&&base>21)spent+=35+Math.max(0,steps-7)*10;
+    else spent+=steps*5;
+  }
   [["TRAIT ","TRAIT COST "],["KNOWLEDGE ","KNOWLEDGE COST "]].forEach(function(pair){
     for(var x=1;x<=9;x++){
       var name=pair[0]+x;
@@ -153,6 +161,35 @@ function recalc(){
   });
   ["Powers PAX 1","Powers PAX 2"].concat(Array.from({length:29},function(_,x){return "Powers PAX 3."+x;})).forEach(function(n){spent+=num(f[n]);});
   f["PAX AVAILABLE"]=String(num(f["PAX TOTAL"])-spent);
+  s._spentPax=spent;
+  s._validation=validateSheet(f,tier,spent);
+}
+function validateSheet(f,tier,spent){
+  var warnings=[];
+  var rule=TIER_RULES[tier];
+  if(tier==="E")warnings.push("Tier E aparece na ficha rápida, mas não integra a tabela padrão de criação de Heróis do Capítulo 4. Use D–S para criação oficial.");
+  for(var i=1;i<=6;i++){
+    var base=num(f["Attribute Base "+i]);
+    if(base%3!==0)warnings.push(ATTR_LABELS[i-1]+": compras diretas de Atributo devem progredir em múltiplos de +3.");
+    if(rule&&tier!=="S"&&base>rule.attributeMax)warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
+  }
+  var available=num(f["PAX TOTAL"])-spent;
+  if(available<0)warnings.push("PAX excedidos em "+Math.abs(available)+".");
+  return warnings;
+}
+function renderBudget(){
+  var s=activeSheet();if(!s)return;
+  var spent=Number(s._spentPax||0),available=num(s.fields["PAX AVAILABLE"]),total=num(s.fields["PAX TOTAL"]);
+  var budget=el("jluSheetBudget");
+  if(budget){
+    budget.innerHTML="<strong>"+spent+" PAX gastos</strong><span>"+available+" disponíveis de "+total+"</span>";
+    budget.setAttribute("data-state",available<0?"error":available<=5?"warning":"ok");
+  }
+  var warn=el("jluSheetWarnings"),messages=s._validation||[];
+  if(warn){
+    warn.hidden=!messages.length;
+    warn.innerHTML=messages.map(function(m){return "<div>⚠ "+escapeHtml(m)+"</div>";}).join("");
+  }
 }
 
 function textInput(field,widget){
@@ -231,12 +268,19 @@ function collectPowers(){var f=activeSheet().fields,out=[];["Powers Line 1","Pow
 
 function renderSheetList(){
   var select=el("jluSheetSelect");if(!select||!state)return;
-  select.innerHTML=state.items.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}).map(function(item){var hero=trim(item.fields&&item.fields["HERO NAME"]);return '<option value="'+escapeHtml(item.id)+'">'+escapeHtml(hero||item.title||"Sem nome")+'</option>';}).join("");
+  select.innerHTML=state.items.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}).map(function(item){var hero=trim(item.fields&&item.fields["HERO NAME"]),title=trim(item.title)||hero||"Sem nome";var label=hero&&title!==hero?title+" · "+hero:title;return '<option value="'+escapeHtml(item.id)+'">'+escapeHtml(label)+'</option>';}).join("");
   select.value=activeId;
 }
-function selectSheet(id){if(!state.items.some(function(x){return x.id===id;}))return;activeId=id;localStorage.setItem(ACTIVE_KEY,id);recalc();renderSheetList();renderPage();renderMobileEditor();setStatus("Ficha carregada","saved");}
-function createSheet(){var s=newSheet("Nova ficha");state.items.push(s);activeId=s.id;persist(true);renderPage();renderMobileEditor();}
-function duplicateSheet(){var src=activeSheet();if(!src)return;var copy=clone(src);copy.id=uid();copy.title=(src.title||trim(src.fields["HERO NAME"])||"Ficha")+" · cópia";copy.createdAt=Date.now();copy.updatedAt=Date.now();state.items.push(copy);activeId=copy.id;persist(true);renderPage();renderMobileEditor();}
+function selectSheet(id){if(!state.items.some(function(x){return x.id===id;}))return;activeId=id;localStorage.setItem(ACTIVE_KEY,id);recalc();renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Ficha carregada","saved");}
+function createSheet(){var s=newSheet("Nova ficha");state.items.push(s);activeId=s.id;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
+function duplicateSheet(){var src=activeSheet();if(!src)return;var copy=clone(src);copy.id=uid();copy.title=(src.title||trim(src.fields["HERO NAME"])||"Ficha")+" · cópia";copy.manualTitle=true;copy.createdAt=Date.now();copy.updatedAt=Date.now();state.items.push(copy);activeId=copy.id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
+function renameSheet(){
+  var s=activeSheet();if(!s)return;
+  var next=prompt("Nome desta ficha:",s.title||trim(s.fields["HERO NAME"])||"Nova ficha");
+  if(next===null)return;
+  next=trim(next);if(!next)return;
+  s.title=next;s.manualTitle=true;persist(true);renderSheetList();
+}
 function deleteSheet(){
   if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";persist(true);renderPage();renderMobileEditor();return;}
   if(!confirm("Excluir esta ficha salva neste navegador?"))return;state.items=state.items.filter(function(x){return x.id!==activeId;});activeId=state.items[0].id;persist(true);renderPage();renderMobileEditor();
@@ -261,8 +305,11 @@ function updatePageButtons(){document.querySelectorAll("[data-jlu-page]").forEac
 function setPage(n){currentPage=Math.max(1,Math.min(3,Number(n)||2));renderPage();}
 function applyZoom(){
   var host=el("jluSheetPageHost"),page=host&&host.querySelector(".jlu-sheet-page");if(!host||!page)return;
-  var available=Math.max(280,host.clientWidth-24),base=Math.min(900,available);
-  page.style.width=Math.round(base*zoom)+"px";var z=el("jluSheetZoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";
+  var available=Math.max(280,host.clientWidth-24);
+  var mobile=window.matchMedia&&window.matchMedia("(max-width:760px)").matches;
+  var base=mobile?Math.max(720,available):Math.min(900,available);
+  page.style.width=Math.round(base*zoom)+"px";
+  var z=el("jluSheetZoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";
 }
 function setZoom(v){zoom=Math.max(.75,Math.min(2,Number(v)||1));applyZoom();}
 
@@ -347,6 +394,7 @@ function bind(){
   el("jluSheetSelect")?.addEventListener("change",function(){selectSheet(this.value);});
   el("jluSheetNewBtn")?.addEventListener("click",createSheet);
   el("jluSheetDuplicateBtn")?.addEventListener("click",duplicateSheet);
+  el("jluSheetRenameBtn")?.addEventListener("click",renameSheet);
   el("jluSheetDeleteBtn")?.addEventListener("click",deleteSheet);
   el("jluSheetExportBtn")?.addEventListener("click",exportSheet);
   el("jluSheetImportBtn")?.addEventListener("click",function(){var i=el("jluSheetImportInput");i.value="";i.click();});
@@ -370,7 +418,7 @@ async function mount(){
     if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
     schema=decodeSchema(await res.json());loadState();recalc();
   }
-  renderSheetList();renderPage();renderMobileEditor();setStatus("Salvo neste navegador","saved");
+  renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Salvo neste navegador","saved");
 }
 window.TerraOmegaApp.jluSheet={mount:mount,version:VERSION};
 })();
