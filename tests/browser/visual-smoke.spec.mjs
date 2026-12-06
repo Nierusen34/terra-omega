@@ -979,3 +979,21 @@ test("Livro JLU: conhecimentos, traços e limitações",async({page})=>{
  await page.locator("#searchResults").getByRole("button",{name:"Fobia",exact:true}).click();
  await expect(page.locator("#jluGlobalBookDialog")).toContainText("Limitação");
 });
+
+test("Tier JLU: seleção nativa e orçamento E–S",async({page})=>{
+  test.setTimeout(90000);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  await page.locator('[data-jlu-page="2"]').click();
+  const f=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await expect(f("Tier")).toHaveCount(6,{timeout:45000});
+  await f("KNOWLEDGE 1").fill("Investigação");
+  await f("KNOWLEDGE 2").fill("Acrobacia");
+  for(const [tier,pax,resolve,def,atk,die] of [["E",20,9,12,0,"D6"],["D",40,12,15,1,"D6"],["C",60,15,18,2,"D6"],["B",100,20,21,3,"D8"],["A",150,30,25,4,"D8"],["S",250,50,30,5,"D12"]]){
+    const selected=f("Tier").filter({hasNot:page.locator("span")}).and(page.locator('[data-jlu-option="'+tier+'"]'));
+    await selected.click();
+    await expect(selected).toBeChecked();
+    await expect(f("Tier").and(page.locator(":checked"))).toHaveCount(1);
+    for(const [key,value] of [["PAX TOTAL",pax],["PAX AVAILABLE",pax-8],["Resolve Base",resolve],["Attack Base",atk],["Defense Base",def]])await expect.poll(()=>f(key).evaluate(n=>n.value??n.textContent)).toBe(String(value));
+    await expect(f("Damage Dice").and(page.locator('[data-jlu-option="'+die+'"]'))).toBeChecked();
+  }
+});

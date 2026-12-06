@@ -1635,7 +1635,7 @@ function checkJluSheet(){
     const bytes=Buffer.from(parts.map(p=>read(p).trim()).join(""),"base64");
     if(bytes.length!==5729109||bytes.subarray(0,5).toString()!=="%PDF-")fail("PDF original inválido");
   }
-  if(!html.includes('id="jluSheetPageHost"')||!nav.includes('JLU_SHEET_VERSION="20261206-sheet-native-v49"'))fail("Ficha original não conectada");
+  if(!html.includes('id="jluSheetPageHost"')||!nav.includes('JLU_SHEET_VERSION="20261206-sheet-native-v410"'))fail("Ficha original não conectada");
   if(sheet.includes("vectorBackdrop")||!sheet.includes("ENABLE_FORMS")||!sheet.includes("originalPdf")||!sheet.includes("terraOmega_jlu_sheets_v1"))fail("Renderização nativa ou persistência ausente");
   const catalogue=JSON.parse(read("data/jlu-reference-index.json"));const hydro=catalogue.entries.find(e=>e.name==="Hidrocinese");if(catalogue.entries.length!==205||catalogue.entries.filter(e=>e.kind==="Conhecimento").length!==19||catalogue.entries.find(e=>e.name==="Bilionário")?.fixedCost!==12||hydro?.cost!==5||hydro.sections.filter(s=>s.grade<=2).length!==5||!sheet.includes("restoreIndexedState"))fail("Catálogo ou persistência JLU incompletos");
   pass("Ficha JLU: PDF original, formulário nativo, catálogo e armazenamento local");

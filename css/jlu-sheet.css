@@ -198,3 +198,12 @@ body.jlu-sheet-panel-open{overflow:hidden}
 .jlu-sheet-purchases{margin:8px 0;padding:8px 12px;border:1px solid var(--line,#555);border-radius:7px;font-size:12px}.jlu-sheet-purchases summary{cursor:pointer}.jlu-sheet-purchases label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.jlu-sheet-purchases input[type=number]{width:84px}.jlu-art-editor canvas{touch-action:none;cursor:grab}.jlu-art-editor canvas:active{cursor:grabbing}.jlu-session-dialog{width:min(560px,94vw)}.jlu-session-resolve,.jlu-session-grid section{border:1px solid var(--line,#666);border-radius:6px;padding:12px}.jlu-session-resolve h2{margin:6px 0}.jlu-session-actions{display:flex;flex-wrap:wrap;gap:8px}.jlu-session-actions button[aria-pressed=true]{background:#7b3333;color:white}.jlu-session-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.jlu-session-grid section{display:grid;gap:4px}.jlu-session-grid strong{font-size:1.25rem}.jlu-ref-layout article>button,.jlu-session-dialog [data-session-body]>button{margin:5px 0}
 
 .jlu-knowledge-note{font-size:12px;line-height:1.55;margin:8px 0 10px;padding:8px 12px;border-left:2px solid var(--accent,#bba16e);color:var(--ink2,#ddd)}
+
+/* v4.10: original Tier tiles are smaller than overlapping AcroForm hitboxes.
+   Geometry derived from the original page 2, not a replacement drawing. */
+#jluSheetPageHost .annotationLayer section.jlu-pdf-tier-section{pointer-events:none!important;overflow:visible!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier{pointer-events:auto!important;position:absolute!important;inset:0!important;margin:0!important;padding:0!important;width:100%!important;height:100%!important;clip-path:polygon(25% 24%,91% 24%,75% 76%,9% 76%)!important;background:transparent!important;box-shadow:none!important;border:0!important;transform:none!important;outline:none!important;cursor:pointer}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier::before,#jluSheetPageHost .annotationLayer input.jlu-pdf-tier::after{content:none!important;display:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked{background:rgba(54,177,82,.34)!important;box-shadow:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:not(:checked):hover,#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:focus-visible{background:rgba(75,175,95,.17)!important;outline:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked:focus-visible{background:rgba(54,177,82,.44)!important}

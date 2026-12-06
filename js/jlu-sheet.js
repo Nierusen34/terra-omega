@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v49";
+var VERSION="20261206-sheet-native-v410";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -108,6 +108,7 @@ function setStatus(text,kind){var n=el("jluSheetStatus");if(!n)return;n.textCont
 function fieldSpec(name){return (schema.fields||[]).find(function(f){return f.name===name;})||null;}
 function get(name){var s=activeSheet();return s&&s.fields?String(s.fields[name]??""):"";}
 var TIER_RULES={
+  E:{pax:20,resolve:9,defense:12,attack:0,die:"D6",attributeMax:null,powerMax:null},
   D:{pax:40,resolve:12,defense:15,attack:1,die:"D6",attributeMax:6,powerMax:"Grau 2"},
   C:{pax:60,resolve:15,defense:18,attack:2,die:"D6",attributeMax:9,powerMax:"Grau 3"},
   B:{pax:100,resolve:20,defense:21,attack:3,die:"D8",attributeMax:12,powerMax:"Grau 4"},
@@ -124,17 +125,22 @@ function applyTierDefaults(tier){
 }
 function set(name,value,options){
   var s=activeSheet();if(!s)return;
-  s.fields[name]=value==null?"":String(value);
-  if(name==="Tier")applyTierDefaults(value);
+  const next=value==null?"":String(value);
+  if(name==="Tier"&&!Object.hasOwn(TIER_RULES,next))return;
+  const changed=s.fields[name]!==next;
+  s.fields[name]=next;
+  if(name==="Tier"&&changed)applyTierDefaults(next);
   recalc();
   syncNativeFields();
   renderCover();renderBudget();renderMobileEditorValues();updateReferenceHint();persist(options&&options.immediate);
 }
 function recalc(){
   var s=activeSheet();if(!s)return;
-  var f=s.fields,tier=trim(f.Tier)||"D";
+  var f=s.fields,tier=trim(f.Tier).toUpperCase();
+  if(!Object.hasOwn(TIER_RULES,tier))tier="D";
+  f.Tier=tier;
   var tierRule=TIER_RULES[tier]||TIER_RULES.D;
-  var tierAtk={D:1,C:2,B:3,A:4,S:5},tierDef={D:15,C:18,B:21,A:25,S:30},archPick={D:2,C:2,B:3,A:3,S:4};
+  var tierAtk={E:0,D:1,C:2,B:3,A:4,S:5},tierDef={E:12,D:15,C:18,B:21,A:25,S:30},archPick={E:0,D:2,C:2,B:3,A:3,S:4};
   var i;
   for(i=1;i<=6;i++)f["Attribute Total "+i]=String(num(f["Attribute Base "+i])+num(f["Attribute Modifier "+i]));
   f["Resolve Spirit"]=String(num(f["Attribute Total 6"])+num(f["Attribute Total 4"]));
@@ -198,12 +204,12 @@ function recalc(){
 function validateSheet(f,tier,spent){
   var warnings=[];
   var rule=TIER_RULES[tier];
-  if(tier==="E")warnings.push("Tier E aparece na ficha rápida, mas não integra a tabela padrão de criação de Heróis do Capítulo 4. Use D–S para criação oficial.");
+  if(tier==="E"){warnings.push("Tier E: humano comum ou ameaça básica (p. 37). Os valores base vêm da Ficha Rápida; a criação padrão de Heróis começa no Tier D (p. 49–50).");if(num(f["PAX TOTAL"])===40&&num(f["Resolve Base"])===12+Math.max(0,Math.floor(num(activeSheet().purchasedResolve))))warnings.push("Possível configuração antiga de Tier E com valores de D. Use Restaurar bases do Tier se não forem ajustes intencionais.");}
   for(var i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
     if(base<0)warnings.push(ATTR_LABELS[i-1]+": valor base negativo; confira a compra direta.");
     if(base%3!==0&&!(i===1&&[10,13,16,19,22].includes(base)&&activeSheet().exoForce===true))warnings.push(ATTR_LABELS[i-1]+": compras diretas de Atributo devem progredir em múltiplos de +3.");
-    if(rule&&tier!=="S"&&base>rule.attributeMax)warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
+    if(rule&&rule.attributeMax!=null&&tier!=="S"&&base>rule.attributeMax)warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
   }
   Object.keys(f).filter(k=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)).forEach(k=>{const v=trim(f[k]);if(v&&!/^(free|gratis|grátis)$/i.test(v)&&(!Number.isFinite(Number(v))||Number(v)<0))warnings.push("Custo inválido em "+labelFor(k)+": "+v+".");});
   var available=num(f["PAX TOTAL"])-spent;
@@ -215,7 +221,7 @@ function renderBudget(){
   var spent=Number(s._spentPax||0),available=num(s.fields["PAX AVAILABLE"]),total=num(s.fields["PAX TOTAL"]);
   var budget=el("jluSheetBudget");
   if(budget){
-    budget.innerHTML="<strong>"+spent+" PAX gastos</strong><span>"+available+" disponíveis de "+total+"</span>";
+    budget.innerHTML="<strong>Tier "+escapeHtml(s.fields.Tier)+" · "+spent+" PAX gastos</strong><span>"+available+" disponíveis de "+total+"</span>";
     budget.setAttribute("data-state",available<0?"error":available<=5?"warning":"ok");
   }
   const bought=el("jluResolvePurchase");if(bought&&document.activeElement!==bought)bought.value=String(Math.max(0,Math.floor(num(s.purchasedResolve))));
@@ -424,6 +430,7 @@ function styleNativeWidget(node,name,w,option){
     if(label){
       node.classList.add("jlu-pdf-selector");
       node.classList.add(name==="Tier"?"jlu-pdf-tier":"jlu-pdf-damage-stat");
+      if(name==="Tier")node.closest("section")?.classList.add("jlu-pdf-tier-section");
       node.setAttribute("aria-label",label);
       node.title=label;
       node.dataset.label=label;
@@ -455,6 +462,24 @@ function fitNativeText(node){
   const measured=ctx.measureText(value).width;
   if(measured>available)node.style.setProperty("font-size",Math.max(3*scale,maxSize*available/measured)+"px","important");
 }
+/* AcroForm widget IDs from the unmodified official PDF. Never assume
+   getFieldObjects() has the same ordering as the geometry schema. */
+const NATIVE_RADIO_OPTIONS={
+  Tier:{"378R":"E","373R":"D","375R":"C","377R":"B","380R":"A","386R":"S"},
+  "Damage Dice":{"366R":"D6","369R":"D8","381R":"D12"},
+  "Damage Stat":{"401R":"1","408R":"2","411R":"3","409R":"4","406R":"5","412R":"6"}
+};
+function nativeOption(name,w,widgets=[]){
+  const known=NATIVE_RADIO_OPTIONS[name],id=String(w?.id||"");
+  if(known&&Object.hasOwn(known,id))return known[id];
+  const allowed=known?Object.values(known):null;
+  const direct=[w?.buttonValue,w?.exportValue,...(Array.isArray(w?.exportValues)&&w.exportValues.length===1?w.exportValues:[])].filter(v=>v!=null&&v!=="Off"&&v!=="on");
+  const match=direct.find(v=>!allowed||allowed.includes(String(v)));
+  if(match!=null)return String(match);
+  const idx=widgets.indexOf(w);
+  const fallback=fieldSpec(name)?.widgets?.[idx]?.option;
+  return fallback??"Yes";
+}
 function syncNativeFields(){
   if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
   const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
@@ -464,15 +489,14 @@ function syncNativeFields(){
     for(const w of widgets){
       if(!w.id||!["text","checkbox","radiobutton","combobox","listbox"].includes(w.type))continue;
       const button=w.type==="checkbox"||w.type==="radiobutton";
-      const index=widgets.indexOf(w);
-      const option=fieldSpec(name)?.widgets?.[index]?.option??w.buttonValue??w.exportValue??w.exportValues?.[0]??"Yes";
+      const option=nativeOption(name,w,widgets);
       const selected=value===String(option);
       nativeDoc.annotationStorage.setValue(w.id,{value:button?selected:value});
       const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
       for(const node of nodes){
         styleNativeWidget(node,name,w,option);
-        if(document.activeElement===node&&!node.readOnly)continue;
-        if(button&&node.matches("input"))node.checked=selected;
+        if(button&&node.matches("input")){node.dataset.jluOption=String(option);node.value=String(option);node.checked=selected;}
+        else if(document.activeElement===node&&!node.readOnly)continue;
         else if(node.matches("input,textarea,select"))node.value=value;
         else if(w.type==="text"&&node.matches("div,span"))node.textContent=value;
         fitNativeText(node);
@@ -486,8 +510,7 @@ function nativeChange(event){
   if(!Object.hasOwn(activeSheet().fields,node.name)||CALCULATED.has(node.name)||fieldSpec(node.name)?.readonly)return;
   if(node.type==="radio"&&!node.checked)return;
   const widget=(nativeFields?.[node.name]||[]).find(w=>w.id===node.dataset.elementId);
-  const index=(nativeFields?.[node.name]||[]).indexOf(widget);
-  const option=node.value&&node.value!=="on"?node.value:fieldSpec(node.name)?.widgets?.[index]?.option??widget?.buttonValue??widget?.exportValue??widget?.exportValues?.[0]??node.value;
+  const option=node.dataset.jluOption||nativeOption(node.name,widget,nativeFields?.[node.name]||[]);
   const value=node.type==="radio"||node.type==="checkbox"?(node.checked?option:"Off"):node.value;
   set(node.name,value);
   fitNativeText(node);
@@ -686,7 +709,7 @@ function highlightPanelField(name){var panel=el("jluSheetMobileEditor");if(!pane
 /* The reference is a separate UI. It never draws or modifies the official sheet. */
 let referenceData=null,referenceLoad=null,referenceField="",bookDocument=null,bookTask=null,bookGeneration=0;
 function refNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
-function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line \d+$/.test(field)?"Poder":/^TRAIT \d+$/i.test(field)?"Traço":/^KNOWLEDGE \d+$/i.test(field)?"Conhecimento":/^LIMITATION \d+$/i.test(field)?"Limitação":"";}
+function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line \d+(?:\.\d+)?$/.test(field)?"Poder":/^TRAIT \d+$/i.test(field)?"Traço":/^KNOWLEDGE \d+$/i.test(field)?"Conhecimento":/^LIMITATION \d+$/i.test(field)?"Limitação":"";}
 function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
 function refMatch(text,kind){
   const q=refNorm(text);if(!q||!referenceData)return null;
@@ -784,11 +807,11 @@ function renderReferenceDetail(d,e){
   const list=refElement("div",undefined,"jlu-ref-abilities");h.append(list);
   function showSections(){
     grade=gradeSelect?.value?Number(gradeSelect.value):null;list.replaceChildren();
-    const tier=get("Tier"),tierLimit={D:2,C:3,B:4,A:5,S:5}[tier];
+    const tier=get("Tier"),tierLimit={D:2,C:3,B:4,A:5}[tier];
     flags.textContent=e.kind==="Poder"?(grade==null?"Informe um Grau para separar habilidades atuais e futuras.":"Grau "+grade+" · Habilidades dos Graus adquiridos, salvo exceções específicas do livro."):"";
     if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
     if(e.kind==="Poder"&&grade&&tierLimit&&tier!=="S"&&grade===tierLimit)flags.textContent+=" O Grau máximo do Tier é reservado ao Kit de Origem; verifique se este poder pertence ao Kit.";
-    if(e.kind==="Arquétipo"){const count={D:2,C:2,B:3,A:3,S:4}[tier];flags.textContent="Escolha "+(count||"as")+" habilidades conforme o Tier; consultar não significa adquirir todas.";}
+    if(e.kind==="Arquétipo"){const count={E:0,D:2,C:2,B:3,A:3,S:4}[tier];flags.textContent="Escolha "+(count??"as")+" habilidades conforme o Tier; consultar não significa adquirir todas.";}
     for(const s of e.sections){
       const card=refElement("section",undefined,"jlu-ref-ability");
       if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?"current":"future";
@@ -797,7 +820,7 @@ function renderReferenceDetail(d,e){
       const meta=[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");if(meta)card.append(refElement("p",meta));
       if(s.summary)card.append(refElement("p",s.summary));
       if(s.kit?.length)card.append(refElement("p",s.kit.join(" · ")));
-      if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit||4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
+      if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={E:0,D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit??4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
       list.append(card);
     }
     if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
@@ -898,6 +921,7 @@ function bind(){
   el("jluSheetRecoverBtn")?.addEventListener("click",recoverPrevious);
   el("jluSessionOpen")?.addEventListener("click",openSession);
   el("jluResolvePurchase")?.addEventListener("change",changePurchasedResolve);
+  el("jluRestoreTierBases")?.addEventListener("click",()=>{if(!confirm("Restaurar PAX total, Determinação base e dado de dano aos valores iniciais do Tier? Compras e modificadores serão mantidos."))return;applyTierDefaults(get("Tier"));recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);});
   el("jluExoForce")?.addEventListener("change",e=>{activeSheet().exoForce=e.target.checked;recalc();syncNativeFields();renderBudget();persist(true);});
   el("jluSheetMobileFields")?.addEventListener("focusin",e=>refTrack(e.target));
   el("jluSheetSelect")?.addEventListener("change",function(){selectSheet(this.value);});
