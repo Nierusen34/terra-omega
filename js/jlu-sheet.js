@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-v2c";
+var VERSION="20261206-sheet-native-v4";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -99,7 +99,7 @@ function set(name,value,options){
   s.fields[name]=value==null?"":String(value);
   if(name==="Tier")applyTierDefaults(value);
   recalc();
-  syncAllVisibleFields();
+  syncNativeFields();
   renderCover();renderBudget();renderMobileEditorValues();persist(options&&options.immediate);
 }
 function recalc(){
@@ -192,115 +192,111 @@ function renderBudget(){
   }
 }
 
-function textInput(field,widget){
-  var input=document.createElement(field.multiline?"textarea":"input");
-  if(!field.multiline)input.type="text";
-  input.className="jlu-sheet-field"+(field.readonly?" is-readonly":"");
-  input.setAttribute("data-jlu-field",field.name);input.value=get(field.name);if(field.readonly)input.readOnly=true;
-  Object.assign(input.style,{left:widget.left+"%",top:widget.top+"%",width:widget.width+"%",height:widget.height+"%"});
-  input.addEventListener("input",function(){if(!field.readonly)set(field.name,input.value);});
-  input.addEventListener("focus",function(){highlightPanelField(field.name);});
-  return input;
+
+var nativeViewer=null,nativeDoc=null,nativeFields=null,nativeTask=null,nativeSheetId=null,nativeEpoch=0,pdfOriginal=null,nativeBus=null;
+const PDFJS_BASE="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
+async function originalPdf(){
+  if(pdfOriginal)return pdfOriginal;
+  const parts=await Promise.all(Array.from({length:16},async (_,i)=>{
+    const res=await fetch("data/jlu-original/part-"+String(i).padStart(2,"0")+".b64",{cache:"force-cache"});
+    if(!res.ok)throw Error("Parte do PDF indisponível: "+i);
+    return (await res.text()).trim();
+  }));
+  const bytes=Uint8Array.from(atob(parts.join("")),c=>c.charCodeAt(0));
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+  if(bytes.length!==5729109||hash!=="9a85731b155c541119bee1ac30c0c3552311044f62ee171b31a77301bfa5b911")throw Error("Integridade do PDF original não conferida.");
+  return pdfOriginal=bytes;
 }
-function buttonHit(field,widget){
-  var b=document.createElement("button");b.type="button";b.className="jlu-sheet-hit";
-  b.setAttribute("data-jlu-field",field.name);b.setAttribute("data-option",widget.option||"Yes");b.setAttribute("aria-label",field.name+" "+(widget.option||""));
-  Object.assign(b.style,{left:widget.left+"%",top:widget.top+"%",width:widget.width+"%",height:widget.height+"%"});
-  b.addEventListener("click",function(){
-    var opt=widget.option||"Yes",cur=get(field.name);
-    var lockedRadio=field.name==="Tier"||field.name==="Damage Dice";
-    set(field.name,(lockedRadio||cur!==opt)?opt:"Off");
-  });
-  return b;
+async function downloadNativePdf(){
+  try{
+    const bytes=nativeDoc?await nativeDoc.saveDocument():await originalPdf();
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+    const a=document.createElement("a");a.href=url;a.download=(trim(get("HERO NAME"))||"Ficha JLU")+".pdf";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch(e){setStatus("Falha ao exportar PDF","error");console.error(e);}
 }
-function syncVisibleFields(name){
-  document.querySelectorAll('[data-jlu-field="'+CSS.escape(name)+'"]').forEach(function(node){
-    if(node.matches("input,textarea")&&document.activeElement!==node)node.value=get(name);
-    if(node.classList.contains("jlu-sheet-hit")){
-      var opt=node.getAttribute("data-option")||"Yes";node.classList.toggle("selected",get(name)===opt);node.setAttribute("aria-pressed",get(name)===opt?"true":"false");
+function nativeCoverValues(){
+  const f=activeSheet().fields;
+  return {"Origin Cover":f.Origin,"Archetype Cover":f.Archetype,"Knowledge Cover":collectLines("KNOWLEDGE"),"Traits Cover":collectLines("TRAIT"),"Powers Cover":collectPowers(),"Limitations Cover":collectLines("LIMITATION"),"Potency Cover":signed(f["Attribute Total 1"]),"Accuracy Cover":signed(f["Attribute Total 2"]),"Agility Cover":signed(f["Attribute Total 3"]),"Resistance Cover":signed(f["Attribute Total 4"]),"Mind Cover":signed(f["Attribute Total 5"]),"Spirit Cover":signed(f["Attribute Total 6"]),"Attack Cover":signed(f["Attack Total"]),"Resolve Cover":f["Resolve Total"],"Defense Cover":f["Defense Total"],"DMG Reduction Cover":f["Damage Reduction"],"PAX Cover Total":f["PAX TOTAL"],"nameDriver":f["HERO NAME"],"tierDriver":f.Tier,"archDriver":f.Archetype};
+}
+function syncNativeFields(){
+  if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
+  const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
+  for(const [name,widgets] of Object.entries(nativeFields)){
+    if(!Object.hasOwn(values,name))continue;
+    const value=String(values[name]??"");
+    for(const w of widgets){
+      if(!w.id||!["text","checkbox","radiobutton","combobox","listbox"].includes(w.type))continue;
+      const button=w.type==="checkbox"||w.type==="radiobutton";
+      const option=w.exportValues?.[0]??w.exportValue??w.buttonValue??"Yes";
+      const selected=value===String(option);
+      nativeDoc.annotationStorage.setValue(w.id,{value:button?selected:value});
+      const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
+      for(const node of nodes){
+        if(document.activeElement===node)continue;
+        if(button&&node.matches("input"))node.checked=selected;
+        else if(node.matches("input,textarea,select"))node.value=value;
+      }
     }
-  });
-}
-function syncAllVisibleFields(){(schema.fields||[]).forEach(function(f){syncVisibleFields(f.name);});}
-function vectorBackdrop(page){
-  var d=document.createElement("div");
-  d.className="jlu-sheet-vector-backdrop";
-  d.setAttribute("aria-hidden","true");
-  if(page===1){
-    d.innerHTML='<div class="jlu-v-cover-frame"></div><div class="jlu-v-logo">JUSTICE LEAGUE <b>UNLIMITED</b></div><div class="jlu-v-sub">THE ROLEPLAYING GAME</div><div class="jlu-v-cover-title">FICHA DE HERÓI</div><div class="jlu-v-cover-rule"></div><div class="jlu-v-cover-foot">SISTEMA ENTROPIA · TERRA OMEGA</div>';
-  }else if(page===2){
-    d.innerHTML='<div class="jlu-v-logo">JUSTICE LEAGUE <b>UNLIMITED</b></div><div class="jlu-v-sub">THE ROLEPLAYING GAME</div>'+
-      '<div class="jlu-v-rule jlu-v-r1"></div><div class="jlu-v-rule jlu-v-r2"></div>'+
-      '<div class="jlu-v-head" style="left:39%;top:6.6%">NOME DO HERÓI</div>'+
-      '<div class="jlu-v-head" style="left:74%;top:16.6%">IDENTIDADE / TIER</div>'+
-      '<div class="jlu-v-section" style="left:11%;top:21%">ATRIBUTOS</div>'+
-      '<div class="jlu-v-section" style="left:38%;top:20%">DETERMINAÇÃO</div>'+
-      '<div class="jlu-v-section" style="left:67%;top:25%">ORIGEM</div>'+
-      '<div class="jlu-v-section" style="left:67%;top:47%">ARQUÉTIPO</div>'+
-      '<div class="jlu-v-section" style="left:67%;top:67%">LIMITAÇÕES</div>'+
-      '<div class="jlu-v-section" style="left:67%;top:82%">PERÍCIAS</div>'+
-      '<div class="jlu-v-section" style="left:10%;top:57%">COMBATE</div>'+
-      '<div class="jlu-v-section" style="left:36%;top:72%">TÁTICAS</div>'+
-      '<div class="jlu-v-section" style="left:36%;top:88%">INSPIRAR</div>'+
-      '<div class="jlu-v-section" style="left:10%;top:84%">TRAÇOS</div>'+
-      '<div class="jlu-v-attrlabels"><span>POTÊNCIA</span><span>PRECISÃO</span><span>AGILIDADE</span><span>RESISTÊNCIA</span><span>MENTE</span><span>ESPÍRITO</span></div>'+
-      '<div class="jlu-v-combatlabels"><span>BÔNUS DE ATAQUE</span><span>DEFESA</span><span>BLOQUEIO</span><span>ESQUIVA</span><span>REDUÇÃO DE DANO</span></div>'+
-      '<div class="jlu-v-gridbox jlu-v-g1"></div><div class="jlu-v-gridbox jlu-v-g2"></div><div class="jlu-v-gridbox jlu-v-g3"></div>';
-  }else{
-    var rows="";for(var i=0;i<31;i++)rows+='<i></i>';
-    d.innerHTML='<div class="jlu-v-logo">JUSTICE LEAGUE <b>UNLIMITED</b></div><div class="jlu-v-sub">THE ROLEPLAYING GAME</div>'+
-      '<div class="jlu-v-powers-title">PODERES</div><div class="jlu-v-powers-head"><span>PODER / HABILIDADE</span><span>PAX</span></div>'+
-      '<div class="jlu-v-powers-grid">'+rows+'</div><div class="jlu-v-powers-note">Registre aqui Poderes, Técnicas, Artefatos e seus custos em PAX.</div>';
   }
-  return d;
 }
+function nativeChange(event){
+  const node=event.target;
+  if(!node.matches("input,textarea,select")||!node.name||nativeSheetId!==activeId)return;
+  if(!Object.hasOwn(activeSheet().fields,node.name)||CALCULATED.has(node.name))return;
+  if(node.type==="radio"&&!node.checked)return;
+  const widget=(nativeFields?.[node.name]||[]).find(w=>w.id===node.dataset.elementId);
+  const option=widget?.exportValues?.[0]??widget?.exportValue??widget?.buttonValue??node.value;
+  const value=node.type==="radio"||node.type==="checkbox"?(node.checked?option:"Off"):node.value;
+  set(node.name,value);
+}
+async function initNative(){
+  const host=el("jluSheetPageHost");
+  if(!host)return;
+  if(!nativeViewer){
+    host.innerHTML="<p class='jlu-native-loading'>Carregando o PDF original…</p>";
+    const bytes=await originalPdf();
+    if(!document.getElementById("jluPdfViewerStyles")){
+      const link=document.createElement("link");link.id="jluPdfViewerStyles";link.rel="stylesheet";link.href=PDFJS_BASE+"web/pdf_viewer.css";
+      document.head.appendChild(link);
+      await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject;});
+    }
+    const lib=await import(PDFJS_BASE+"build/pdf.mjs");
+    globalThis.pdfjsLib=lib;
+    lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
+    const view=await import(PDFJS_BASE+"web/pdf_viewer.mjs");
+    host.replaceChildren();
+    const container=document.createElement("div");container.className="jlu-native-container";
+    const viewer=document.createElement("div");viewer.className="pdfViewer";container.appendChild(viewer);host.appendChild(container);
+    nativeBus=new view.EventBus();
+    const links=new view.PDFLinkService({eventBus:nativeBus});
+    nativeViewer=new view.PDFViewer({container,viewer,eventBus:nativeBus,linkService:links,annotationMode:lib.AnnotationMode.ENABLE_FORMS,textLayerMode:0,imageResourcesPath:PDFJS_BASE+"web/images/"});
+    links.setViewer(nativeViewer);
+    nativeTask=lib.getDocument({data:bytes.slice(),isEvalSupported:false,cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"});
+    nativeDoc=await nativeTask.promise;
+    if(nativeDoc.numPages!==3)throw Error("PDF inesperado");
+    nativeFields=await nativeDoc.getFieldObjects();
+    nativeBus.on("annotationlayerrendered",syncNativeFields);
+    nativeBus.on("pagechanging",e=>{currentPage=e.pageNumber;updatePageButtons();});
+    nativeBus.on("pagesinit",()=>{nativeViewer.currentScaleValue="page-width";nativeViewer.currentPageNumber=currentPage;});
+    container.addEventListener("input",nativeChange);
+    container.addEventListener("change",nativeChange);
+    nativeSheetId=activeId;
+    syncNativeFields();
+    links.setDocument(nativeDoc);nativeViewer.setDocument(nativeDoc);
+  }
+  nativeSheetId=activeId;syncNativeFields();updatePageButtons();
+}
+let nativeInitPromise=null;
 function renderPage(){
-  var host=el("jluSheetPageHost");if(!host)return;host.innerHTML="";
-  var sheet=document.createElement("div");sheet.className="jlu-sheet-page";sheet.setAttribute("data-page",String(currentPage));
-  sheet.appendChild(vectorBackdrop(currentPage));
-  var bg=document.createElement("img");
-  bg.className="jlu-sheet-bg";
-  bg.alt="";
-  bg.src="images/jlu-sheet/jlu-sheet-page-"+currentPage+".webp?v="+VERSION;
-  bg.addEventListener("load",function(){
-    if(bg.naturalWidth<500||bg.naturalHeight<700)bg.classList.add("is-broken");
+  if(!nativeInitPromise)nativeInitPromise=initNative().catch(error=>{
+    console.error(error);nativeInitPromise=null;nativeViewer=null;nativeDoc=null;
+    const host=el("jluSheetPageHost");if(host)host.textContent="Não foi possível abrir a ficha original. Reabra a aba para tentar novamente.";
+    setStatus("Falha ao carregar PDF original","error");
   });
-  bg.addEventListener("error",function(){bg.classList.add("is-broken");});
-  sheet.appendChild(bg);
-  host.appendChild(sheet);
-  if(currentPage===1)renderCover(sheet);
-  else{
-    (schema.fields||[]).filter(function(f){return f.page===currentPage;}).forEach(function(field){field.widgets.forEach(function(widget){sheet.appendChild(field.type==="button"?buttonHit(field,widget):textInput(field,widget));});});
-    syncAllVisibleFields();
-  }
-  applyZoom();updatePageButtons();
+  nativeInitPromise.then(()=>{if(nativeViewer){nativeSheetId=activeId;syncNativeFields();nativeViewer.currentPageNumber=currentPage;updatePageButtons();}});
 }
-function coverBox(name,text){
-  var r=schema.cover[name];if(!r)return null;
-  var n=document.createElement("div");n.className="jlu-cover-value";
-  Object.assign(n.style,{left:r.left+"%",top:r.top+"%",width:r.width+"%",height:r.height+"%"});n.textContent=text||"";n.title=name;return n;
-}
-function renderCover(existing){
-  if(currentPage!==1&&!existing)return;
-  var page=existing||document.querySelector('.jlu-sheet-page[data-page="1"]');if(!page)return;
-  page.querySelectorAll(".jlu-cover-dynamic").forEach(function(n){n.remove();});
-  var s=activeSheet();if(!s)return;var f=s.fields;
-  var artRect=schema.cover["Character Art"],art=document.createElement("div");art.className="jlu-cover-dynamic jlu-cover-art";
-  Object.assign(art.style,{left:artRect.left+"%",top:artRect.top+"%",width:artRect.width+"%",height:artRect.height+"%"});
-  if(s.art)art.innerHTML='<img src="'+escapeHtml(s.art)+'" alt="">';else art.innerHTML='<button type="button" data-jlu-art>＋ Arte do personagem</button>';
-  page.appendChild(art);var artBtn=art.querySelector("[data-jlu-art]");if(artBtn)artBtn.addEventListener("click",openArtPicker);
-  var hero=document.createElement("div");hero.className="jlu-cover-dynamic jlu-cover-hero-name";hero.textContent=f["HERO NAME"]||"";page.appendChild(hero);
-  var mirrors={
-    "Origin Cover":f.Origin,"Archetype Cover":f.Archetype,"Knowledge Cover":collectLines("KNOWLEDGE"),"Traits Cover":collectLines("TRAIT"),
-    "Powers Cover":collectPowers(),"Limitations Cover":collectLines("LIMITATION"),"Potency Cover":signed(f["Attribute Total 1"]),
-    "Accuracy Cover":signed(f["Attribute Total 2"]),"Agility Cover":signed(f["Attribute Total 3"]),"Resistance Cover":signed(f["Attribute Total 4"]),
-    "Mind Cover":signed(f["Attribute Total 5"]),"Spirit Cover":signed(f["Attribute Total 6"]),"Attack Cover":signed(f["Attack Total"]),
-    "Resolve Cover":f["Resolve Total"],"Defense Cover":f["Defense Total"],"DMG Reduction Cover":f["Damage Reduction"],"PAX Cover Total":f["PAX TOTAL"]
-  };
-  Object.keys(mirrors).forEach(function(k){var n=coverBox(k,mirrors[k]);if(n){n.classList.add("jlu-cover-dynamic");page.appendChild(n);}});
-  var tier=document.createElement("div");tier.className="jlu-cover-dynamic jlu-cover-tier";tier.textContent="TIER "+(f.Tier||"D");page.appendChild(tier);
-  var edit=document.createElement("button");edit.type="button";edit.className="jlu-cover-dynamic jlu-cover-art-edit";edit.textContent=s.art?"Trocar arte":"Adicionar arte";edit.addEventListener("click",openArtPicker);page.appendChild(edit);
-}
+function renderCover(){syncNativeFields();}
 function collectLines(prefix){
   var f=activeSheet().fields,out=[];
   for(var i=1;i<=9;i++){var key=prefix+" "+i;if(prefix==="TRAIT"&&i===9)key="Trait 9";if(prefix==="KNOWLEDGE"&&i===9)key="Knowledge 9";if(prefix==="LIMITATION"&&i===9)key="Limitation 9";if(trim(f[key]))out.push(trim(f[key]));}
@@ -344,15 +340,8 @@ function loadArt(file){
 
 function pageName(n){return n===1?"Capa":n===2?"Ficha":n===3?"Poderes":String(n);}
 function updatePageButtons(){document.querySelectorAll("[data-jlu-page]").forEach(function(b){b.classList.toggle("active",Number(b.dataset.jluPage)===currentPage);});var l=el("jluSheetPageLabel");if(l)l.textContent=pageName(currentPage);}
-function setPage(n){currentPage=Math.max(1,Math.min(3,Number(n)||2));renderPage();}
-function applyZoom(){
-  var host=el("jluSheetPageHost"),page=host&&host.querySelector(".jlu-sheet-page");if(!host||!page)return;
-  var available=Math.max(280,host.clientWidth-24);
-  var mobile=window.matchMedia&&window.matchMedia("(max-width:760px)").matches;
-  var base=mobile?Math.max(720,available):Math.min(900,available);
-  page.style.width=Math.round(base*zoom)+"px";
-  var z=el("jluSheetZoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";
-}
+function setPage(n){currentPage=Math.max(1,Math.min(3,Number(n)||2));if(nativeViewer)nativeViewer.currentPageNumber=currentPage;else renderPage();updatePageButtons();}
+function applyZoom(){if(nativeViewer){nativeViewer.currentScaleValue="page-width";if(zoom!==1)nativeViewer.currentScale=nativeViewer.currentScale*zoom;}var z=el("jluSheetZoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";}
 function setZoom(v){zoom=Math.max(.75,Math.min(2,Number(v)||1));applyZoom();}
 
 function labelFor(name){
@@ -450,7 +439,7 @@ function bind(){
   el("jluSheetZoomFit")?.addEventListener("click",function(){setZoom(1);});
   el("jluSheetMobileEditBtn")?.addEventListener("click",function(){el("jluSheetMobileEditor")?.classList.add("open");document.body.classList.add("jlu-sheet-panel-open");});
   el("jluSheetMobileClose")?.addEventListener("click",function(){el("jluSheetMobileEditor")?.classList.remove("open");document.body.classList.remove("jlu-sheet-panel-open");});
-  el("jluSheetPrintBtn")?.addEventListener("click",function(){window.print();});
+  el("jluSheetPrintBtn")?.addEventListener("click",downloadNativePdf);
   window.addEventListener("resize",applyZoom);
 }
 async function mount(){
@@ -460,7 +449,7 @@ async function mount(){
     if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
     schema=decodeSchema(await res.json());loadState();recalc();
   }
-  renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Salvo neste navegador","saved");
+  renderSheetList();renderPage();renderBudget();renderMobileEditor();await nativeInitPromise;
 }
 window.TerraOmegaApp.jluSheet={mount:mount,version:VERSION};
 })();

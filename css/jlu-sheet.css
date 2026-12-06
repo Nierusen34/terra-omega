@@ -23,23 +23,23 @@
 #jluSheetZoomLabel{min-width:44px;text-align:center;font:700 9px/1 'Share Tech Mono',monospace;color:var(--ink3)}
 .jlu-sheet-stage{position:relative;overflow:auto;max-height:min(84vh,980px);min-height:560px;padding:18px;background:#151318;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));overscroll-behavior:contain;scrollbar-width:thin}
 .jlu-sheet-page-host{display:flex;justify-content:center;align-items:flex-start;min-width:max-content}
-.jlu-sheet-page{position:relative;flex:0 0 auto;aspect-ratio:595.276/841.89;background-position:center;background-size:100% 100%;background-repeat:no-repeat;box-shadow:0 18px 54px rgba(0,0,0,.48);isolation:isolate}
-.jlu-sheet-field,.jlu-sheet-hit{position:absolute;z-index:4;box-sizing:border-box}
-.jlu-sheet-field{margin:0;padding:0 2px;border:1px solid transparent;outline:0;background:rgba(255,255,255,.03);color:#141414;font-family:Arial,Helvetica,sans-serif;font-size:clamp(6px,1.15vw,13px);line-height:1.05;resize:none}
-.jlu-sheet-field:hover:not(.is-readonly){background:rgba(255,240,180,.20);border-color:rgba(185,132,32,.45)}
-.jlu-sheet-field:focus{background:rgba(255,252,235,.92);border-color:#b98522;box-shadow:0 0 0 1px rgba(185,133,34,.18)}
-.jlu-sheet-field.is-readonly{color:#222;background:transparent;pointer-events:none;font-weight:600}
-.jlu-sheet-hit{padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%;outline:0}
-.jlu-sheet-hit:hover{box-shadow:inset 0 0 0 2px rgba(185,133,34,.55);background:rgba(255,226,134,.16)}
-.jlu-sheet-hit.selected{box-shadow:inset 0 0 0 3px rgba(155,30,47,.75);background:rgba(155,30,47,.16)}
-.jlu-cover-dynamic{position:absolute;z-index:5;white-space:pre-wrap;overflow:hidden}
-.jlu-cover-art{display:flex;align-items:flex-end;justify-content:center;z-index:2}
-.jlu-cover-art img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 18px rgba(0,0,0,.25))}
-.jlu-cover-art button{margin:auto;padding:9px 12px;border:1px solid rgba(76,44,20,.55);background:rgba(255,246,209,.45);color:#4a2c18;font:700 9px/1 'Share Tech Mono',monospace;cursor:pointer}
-.jlu-cover-value{display:flex;align-items:center;padding:2px 4px;color:#5b2817;font:700 clamp(6px,1.05vw,12px)/1.15 'Share Tech Mono',monospace;text-transform:uppercase}
-.jlu-cover-hero-name{left:18%;right:18%;top:7.6%;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;color:#4f2118;font:900 clamp(18px,4.5vw,54px)/.9 Impact,'Arial Black',sans-serif;letter-spacing:.5px;text-transform:uppercase;text-shadow:0 1px rgba(255,255,255,.24)}
-.jlu-cover-tier{left:5.5%;top:24%;padding:4px 7px;background:rgba(91,40,23,.13);color:#5b2817;border:1px solid rgba(91,40,23,.28);font:800 clamp(7px,1vw,11px)/1 'Share Tech Mono',monospace}
-.jlu-cover-art-edit{right:3.5%;top:3.5%;border:1px solid rgba(91,40,23,.35);background:rgba(255,244,199,.48);color:#5b2817;padding:5px 7px;font:700 7px/1 'Share Tech Mono',monospace;cursor:pointer}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .jlu-sheet-mobile-edit{display:none}
 .jlu-sheet-mobile-editor{position:fixed;inset:0;z-index:13000;display:none;background:rgba(10,8,10,.64);backdrop-filter:blur(4px)}
 .jlu-sheet-mobile-editor.open{display:flex;align-items:flex-end}
@@ -69,10 +69,10 @@ body.jlu-sheet-panel-open{overflow:hidden}
   .jlu-sheet-pagebar .spacer{display:none}
   .jlu-sheet-stage{max-height:none;min-height:0;padding:7px;overflow:auto;background:#0c0b0e}
   .jlu-sheet-page-host{justify-content:flex-start}
-  .jlu-sheet-field{font-size:7px}
+  
   .jlu-sheet-mobile-edit{display:inline-flex!important}
   .jlu-mobile-grid{grid-template-columns:1fr}
-  .jlu-cover-hero-name{font-size:clamp(18px,7vw,36px)}
+  
 }
 @media(min-width:761px){.jlu-sheet-mobile-editor{display:none!important}}
 @media print{
@@ -81,7 +81,7 @@ body.jlu-sheet-panel-open{overflow:hidden}
   #sub-capa-ficha{position:absolute;inset:0;background:#fff}
   .jlu-sheet-intro,.jlu-sheet-toolbar,.jlu-sheet-pagebar,.jlu-sheet-mobile-editor{display:none!important}
   .jlu-sheet-stage{border:0;max-height:none;overflow:visible;padding:0;background:#fff}
-  .jlu-sheet-page{box-shadow:none;width:100%!important}
+  
 }
 /* v2: legibilidade, orçamento e validação */
 .jlu-sheet-budget{display:flex;gap:8px;align-items:center;margin-left:auto;padding:7px 10px;border:1px solid var(--line);background:var(--paper2);font:700 8px/1.2 'Share Tech Mono',monospace;text-transform:uppercase}
@@ -93,51 +93,18 @@ body.jlu-sheet-panel-open{overflow:hidden}
 .jlu-sheet-warnings{padding:10px 12px;border:1px solid #b98522;background:color-mix(in srgb,#b98522 7%,var(--paper));color:var(--ink2);font-size:11px;line-height:1.5}
 .jlu-sheet-warnings div+div{margin-top:4px}
 .jlu-sheet-stage{touch-action:pan-x pan-y}
-.jlu-sheet-field[data-invalid="true"]{background:rgba(179,51,51,.12);border-color:#b33}
+
 @media(max-width:760px){
   .jlu-sheet-stage{min-height:68vh;max-height:78vh;padding:8px;scroll-behavior:smooth}
   .jlu-sheet-page-host{justify-content:flex-start}
-  .jlu-sheet-page{min-width:720px}
-  .jlu-sheet-field{font-size:10px}
+  
+  
   .jlu-sheet-budget{grid-column:1/-1;margin:0;justify-content:center;flex-wrap:wrap}
   .jlu-sheet-warnings{font-size:10px}
   #jluSheetMobileEditBtn{position:sticky;right:0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 }
 
-/* v2c · fundo vetorial de segurança da ficha oficial */
-.jlu-sheet-page{background:#f7f4ec!important;color:#171717;overflow:hidden}
-.jlu-sheet-bg{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:fill;pointer-events:none}
-.jlu-sheet-bg.is-broken{display:none}
-.jlu-sheet-vector-backdrop{position:absolute;inset:0;z-index:0;background:#f7f4ec;color:#171717;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-.jlu-v-logo{position:absolute;left:5.2%;top:3.1%;font:900 2.45em/1 Impact,'Arial Black',sans-serif;letter-spacing:-.035em;color:#101010}
-.jlu-v-logo b{display:block;font-size:.72em;letter-spacing:.16em}
-.jlu-v-sub{position:absolute;left:5.4%;top:9.5%;font:700 .62em/1.1 Arial,sans-serif;letter-spacing:.18em}
-.jlu-v-rule{position:absolute;left:5%;right:5%;height:2px;background:#151515}
-.jlu-v-r1{top:12.2%}.jlu-v-r2{top:13%}
-.jlu-v-head,.jlu-v-section{position:absolute;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.jlu-v-head{font-size:.72em}.jlu-v-section{font-size:.86em;border-bottom:2px solid #171717;padding-bottom:.25em}
-.jlu-v-attrlabels{position:absolute;left:10.5%;top:27%;width:23%;height:27%;display:grid;grid-template-rows:repeat(6,1fr);font-size:.52em;font-weight:800;letter-spacing:.04em;align-items:center}
-.jlu-v-combatlabels{position:absolute;left:9.5%;top:62%;width:24%;height:18%;display:grid;grid-template-rows:repeat(5,1fr);font-size:.49em;font-weight:800;align-items:center}
-.jlu-v-gridbox{position:absolute;border:1.5px solid rgba(20,20,20,.72);border-radius:2px}
-.jlu-v-g1{left:9%;top:24.5%;width:28%;height:31%}
-.jlu-v-g2{left:36%;top:24.5%;width:25%;height:42%}
-.jlu-v-g3{left:65.5%;top:23%;width:29%;height:70%}
-.jlu-v-powers-title{position:absolute;left:7%;top:15%;font:900 1.65em/1 Impact,'Arial Black',sans-serif;letter-spacing:.07em}
-.jlu-v-powers-head{position:absolute;left:7%;right:7%;top:20%;height:3.2%;display:grid;grid-template-columns:1fr 12%;align-items:center;background:#181818;color:#fff;font-size:.64em;font-weight:900;letter-spacing:.08em;padding:0 1.2%}
-.jlu-v-powers-head span:last-child{text-align:center}
-.jlu-v-powers-grid{position:absolute;left:7%;right:7%;top:23.2%;bottom:8%;border:1.5px solid #222;display:grid;grid-template-rows:repeat(31,1fr)}
-.jlu-v-powers-grid i{display:block;border-bottom:1px solid rgba(20,20,20,.38)}
-.jlu-v-powers-grid:after{content:"";position:absolute;top:0;bottom:0;right:12%;border-left:1.5px solid #222}
-.jlu-v-powers-note{position:absolute;left:7%;bottom:4.2%;font-size:.52em;font-style:italic;color:#444}
-.jlu-v-cover-frame{position:absolute;inset:4%;border:3px double #24201d}
-.jlu-v-cover-title{position:absolute;left:12%;right:12%;top:18%;text-align:center;font:900 2.1em/1 Impact,'Arial Black',sans-serif;letter-spacing:.08em}
-.jlu-v-cover-rule{position:absolute;left:17%;right:17%;top:25%;height:2px;background:#222}
-.jlu-v-cover-foot{position:absolute;left:10%;right:10%;bottom:5%;text-align:center;font-size:.58em;font-weight:800;letter-spacing:.15em}
-.jlu-sheet-field{z-index:4;background:rgba(255,255,255,.58);border-color:rgba(30,30,30,.12)}
-.jlu-sheet-field.is-readonly{background:rgba(247,244,236,.55)}
-.jlu-sheet-hit{z-index:5}
-.jlu-cover-dynamic{z-index:5}
-@media(max-width:760px){
- .jlu-v-logo{font-size:18px}.jlu-v-sub{font-size:5px}.jlu-v-head{font-size:6px}.jlu-v-section{font-size:7px}
- .jlu-v-attrlabels,.jlu-v-combatlabels,.jlu-v-powers-note{font-size:5px}.jlu-v-powers-title{font-size:15px}.jlu-v-powers-head{font-size:6px}
-}
+
+/* PDF.js owns all document geometry and form annotations. */
+.jlu-sheet-stage{height:78vh;min-height:420px;max-height:980px;overflow:hidden;padding:0!important}.jlu-sheet-page-host{display:block;position:relative;width:100%;height:100%;min-width:0!important}.jlu-native-container{position:absolute;inset:0;overflow:auto;direction:ltr;background:#242424;color:#111;--scale-factor:1}.jlu-native-container .pdfViewer{padding:8px 0}.jlu-native-container .annotationLayer input,.jlu-native-container .annotationLayer textarea,.jlu-native-container .annotationLayer select{color:#111;box-sizing:border-box;box-shadow:none;margin:0;min-height:0;min-width:0}.jlu-native-loading{color:#fff;padding:20px}.jlu-native-container .page{box-shadow:none}.jlu-sheet-stage .pdfViewer .page{overflow:visible}
+@media(max-width:760px){.jlu-sheet-stage{height:75dvh;min-height:360px;max-height:none}}
