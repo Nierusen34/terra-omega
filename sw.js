@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-sheet-zoom-effects-v5rc7";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-verified-power-effects-v5rc8";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -18,6 +18,7 @@ const CORE_ASSETS=[
   "./js/jlu-sheet.js",
   "./data/jlu-sheet-schema.json",
   "./data/jlu-reference-index.json",
+  "./data/jlu-effect-anchors.json",
   ...Array.from({length:16},(_,i)=>"./data/jlu-original/part-"+String(i).padStart(2,"0")+".b64"),
   "./terra-omega.js",
   "./config.js",
@@ -205,7 +206,7 @@ self.addEventListener("fetch",event=>{
   }
 
   if(
-    /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) || /\/data\/jlu-reference-index\.json$/.test(url.pathname) ||
+    /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) || /\/data\/jlu-(?:reference-index|effect-anchors)\.json$/.test(url.pathname) ||
     request.destination==="script" ||
     request.destination==="style" ||
     /\/data\/jlu-sheet-schema\.json$/.test(url.pathname) ||
