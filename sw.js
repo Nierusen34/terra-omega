@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-local-power-catalog-v5rc9";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-integrated-power-catalog-v5rc10";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
