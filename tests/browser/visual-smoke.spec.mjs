@@ -52,7 +52,7 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     return response.json();
   });
 
-  expect(manifest.name).toContain("Terra Z");
+  expect(manifest.name).toContain("Terra Omega");
   expect(manifest.display).toBe("standalone");
   expect(manifest.start_url).toBe("./#/capa");
   expect(manifest.icons.some(icon=>String(icon.sizes||"").includes("192x192"))).toBe(true);
@@ -215,6 +215,7 @@ test("DC Wiki oferece Card, Grafo e Card + Grafo ao editor",async({page})=>{
     app.backend.health=async()=>({
       ok:true,
       relations_graph_v3:true,
+      graph_nuclei_v1:true,
       relations_entity_editor:true,
       media_library_v1:true,
       graph_independent_media:true,
@@ -313,6 +314,7 @@ test("Relações renderiza Armek com mídia independente e painel de inspeção"
   const portrait=armek.locator(".graph-node-portrait-frame img");
   await expectImageLoaded(portrait);
 
+  await page.locator("#graphFitBtn").click();
   await armek.click();
   const inspector=page.locator("#graphInspector");
   await expect(inspector).toContainText("ARMEK");
@@ -335,6 +337,7 @@ test("editor conecta duas entidades diretamente pelo mapa",async({page})=>{
     app.backend.health=async()=>({
       ok:true,
       relations_graph_v3:true,
+      graph_nuclei_v1:true,
       relations_entity_editor:true,
       media_library_v1:true,
       graph_independent_media:true,
@@ -586,6 +589,7 @@ test("editor visual do grafo auto-organiza e permite arrastar, adicionar e remov
     window.TerraOmegaApp.backend.health=async()=>({
       ok:true,
       relations_graph_v3:true,
+      graph_nuclei_v1:true,
       relations_entity_editor:true,
       media_library_v1:true,
       graph_independent_media:true,
@@ -605,25 +609,30 @@ test("editor visual do grafo auto-organiza e permite arrastar, adicionar e remov
 
   await page.locator("#graphAutoArrangeBtn").click();
   const arranged=await page.evaluate(()=>{
-    function pos(id){
-      const n=document.querySelector('#graphLayoutSvg [data-layout-node-id="'+id+'"]');
-      const m=String(n&&n.getAttribute("transform")||"").match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
-      return m?{x:Number(m[1]),y:Number(m[2])}:null;
-    }
-    return {oliver:pos("oliver"),bruce:pos("bruce"),mgann:pos("mgann"),lobo:pos("lobo")};
+    const graph=window.TerraOmegaApp.graph.getData();
+    const registered=graph.nuclei.filter(n=>graph.nodes.some(node=>(node.nuclei||[]).includes(n.id)));
+    const groupIds=registered.map(n=>n.id);
+    if(graph.nodes.some(node=>!(node.nuclei||[]).some(id=>groupIds.includes(id))))groupIds.push("__other");
+    if(!groupIds.length)groupIds.push("__all");
+    const zones=Array.from(document.querySelectorAll("#graphLayoutSvg .ge-layout-zone rect")).map((rect,i)=>({id:groupIds[i],x:Number(rect.getAttribute("x")),y:Number(rect.getAttribute("y")),w:Number(rect.getAttribute("width")),h:Number(rect.getAttribute("height"))}));
+    const positions=graph.nodes.map(node=>{
+      const n=document.querySelector('#graphLayoutSvg [data-layout-node-id="'+CSS.escape(node.id)+'"]');
+      const m=String(n?.getAttribute("transform")||"").match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
+      const expected=(node.nuclei||[]).find(id=>groupIds.includes(id))|| (groupIds.includes("__other")?"__other":"__all");
+      const zone=zones.find(z=>z.id===expected);
+      const x=Number(m?.[1]),y=Number(m?.[2]);
+      return {id:node.id,expected,inside:!!(m&&zone&&x>=zone.x&&x<=zone.x+zone.w&&y>=zone.y&&y<=zone.y+zone.h)};
+    });
+    return {zones:zones.length,groups:groupIds.length,positions};
   });
-  expect(arranged.oliver.x).toBeLessThan(500);
-  expect(arranged.oliver.y).toBeLessThan(360);
-  expect(arranged.bruce.x).toBeGreaterThan(500);
-  expect(arranged.bruce.y).toBeLessThan(360);
-  expect(arranged.mgann.x).toBeLessThan(500);
-  expect(arranged.mgann.y).toBeGreaterThan(380);
-  expect(arranged.lobo.x).toBeGreaterThan(500);
-  expect(arranged.lobo.y).toBeGreaterThan(380);
+  expect(arranged.zones).toBe(arranged.groups);
+  expect(arranged.positions.length).toBeGreaterThan(10);
+  expect(arranged.positions.filter(p=>!p.inside),"Cada entidade deve ficar dentro de seu núcleo atual").toEqual([]);
 
   const movable=layout.locator('[data-layout-node-id="oliver"]');
   const before=await movable.getAttribute("transform");
-  const box=await movable.boundingBox();
+  await movable.scrollIntoViewIfNeeded();
+  const box=await movable.locator(".ge-layout-hit").boundingBox();
   expect(box).not.toBeNull();
   const sx=box.x+box.width/2;
   const sy=box.y+box.height/2;
@@ -754,7 +763,7 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
 
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
   await expect(page.locator("#adminLoggedIn")).toBeVisible();
-  await expect(page.locator(".admin-quick-actions button")).toHaveCount(5);
+  await expect(page.locator(".admin-quick-actions button")).toHaveCount(7);
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.close());
 
   await page.evaluate(()=>window.TerraOmegaApp.taxonomyManager.open());
@@ -898,28 +907,222 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
 });
 
 
-test("Ficha JLU abre, calcula PAX e permanece legível no mobile",async({page},testInfo)=>{
+test("Ficha JLU nativa: PDF, cálculos, regras e modo sessão",async({page},testInfo)=>{
+  test.setTimeout(90000);
   const errors=watchRuntimeErrors(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   await expect(page.locator("#sub-capa-ficha")).toHaveClass(/active/);
-  await expect(page.locator("#jluSheetPageHost .jlu-sheet-page")).toBeVisible();
-  await expect(page.locator("#jluSheetBudget")).toContainText("PAX gastos");
-
-  await page.locator('[data-jlu-field="HERO NAME"]').fill("Herói de Teste");
-  await page.locator('[data-jlu-field="Attribute Base 2"]').fill("6");
-  await expect.poll(()=>page.locator('[data-jlu-field="Attack Total"]').inputValue()).toBe("7");
+  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+  await page.locator('[data-jlu-page="2"]').click();
+  const field=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await expect(field("HERO NAME")).toBeVisible({timeout:30000});
+  await field("HERO NAME").fill("Herói de Teste");
+  await field("Attribute Base 2").fill("6");
+  await expect.poll(async()=>field("Attack Total").evaluate(n=>n.value??n.textContent)).toBe("7");
   await expect(page.locator("#jluSheetBudget")).toContainText("10 PAX gastos");
-
-  await page.locator('[data-jlu-field="Attribute Base 2"]').fill("9");
-  await expect(page.locator("#jluSheetWarnings")).not.toBeHidden();
+  await field("Attribute Base 2").fill("9");
   await expect(page.locator("#jluSheetWarnings")).toContainText("ultrapassa o limite");
-
+  await page.locator('[data-jlu-page="3"]').click();
+  await expect(field("Powers Line 1")).toBeVisible({timeout:30000});
+  await field("Powers Line 1").fill("hidrocinese grau 2");
+  await expect(page.locator("#jluReferenceContext")).toContainText("Hidrocinese");
+  await page.locator("#jluReferenceContext").click();
+  const dialog=page.locator("#jluReferenceDialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-availability="current"]')).toHaveCount(5);
+  await expect(dialog.locator('[data-availability="future"]')).toHaveCount(5);
+  await expect(dialog).toContainText("Escudo Torrencial");
+  await dialog.locator("[data-ref-close]").click();
+  await page.locator("#jluSessionOpen").click();
+  const session=page.locator("#jluSessionDialog");await expect(session).toBeVisible();
+  await expect(session).toContainText("Herói de Teste");
+  await session.getByRole("button",{name:"Iniciar com o máximo"}).click();
+  await session.getByRole("button",{name:"−1",exact:true}).click();
+  await expect(session).toContainText("11 / 12");
+  await session.locator("[data-session-close]").click();
   if(testInfo.project.name.includes("mobile")){
-    const width=await page.locator("#jluSheetPageHost .jlu-sheet-page").evaluate(el=>el.getBoundingClientRect().width);
-    expect(width).toBeGreaterThanOrEqual(700);
     await expect(page.locator("#jluSheetMobileEditBtn")).toBeVisible();
     await page.locator("#jluSheetMobileEditBtn").click();
     await expect(page.locator("#jluSheetMobileEditor")).toHaveClass(/open/);
   }
   await expectNoPageErrors(errors);
+});
+
+test("Busca global JLU consulta o catálogo sem abrir a ficha",async({page})=>{
+  await page.route("https://dc.fandom.com/api.php?**",async route=>{await route.fulfill({json:["metahuman",["Metahuman"],[""],["https://dc.fandom.com/wiki/Metahuman"]]});});
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await page.locator("#searchInput").fill("metahuman");
+  await page.locator("#searchPanel").waitFor({state:"visible"});
+  await page.locator('[data-mode="jlu"]').click();
+  await expect(page.locator("#searchResults")).toContainText("Metahumano");
+  await page.locator("#searchResults").getByRole("button",{name:"Metahumano",exact:true}).click();
+  await expect(page.locator("#jluGlobalBookDialog")).toContainText("p. 57");
+  await expect(page.locator("#jluGlobalBookDialog")).toContainText("KIT DE PODERES DO METAHUMANO");
+  await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#searchInput").fill("Hidrocinese Grau 2");
+  await expect(page.locator("#searchResults")).toContainText("Hidrocinese");
+  await page.locator("#searchResults").getByRole("button",{name:"Hidrocinese",exact:true}).click();
+  await expect(page.locator("#jluGlobalBookDialog select")).toHaveValue("2");
+  await expect(page.locator("#jluGlobalBookDialog [data-availability=current]")).toHaveCount(5);
+  await expect(page.locator("#jluGlobalBookDialog [data-availability=future]")).toHaveCount(5);
+  await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#searchInput").fill("PAX");
+  await expect(page.locator("#searchResults")).toContainText("Pontos de Ascensão");
+  expect(await page.locator("script[data-jlu-sheet]").count()).toBe(0);
+});
+
+test("Livro JLU: conhecimentos, traços e limitações",async({page})=>{
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.locator("#searchInput").fill("Investigação");
+ await page.locator("#searchPanel").waitFor({state:"visible"});
+ await page.locator('[data-mode="jlu"]').click();
+ await page.locator("#searchResults").getByRole("button",{name:"Investigação",exact:true}).click();
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("4 PAX");
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("Lupa na Mão");
+ await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+ await page.locator("#searchInput").fill("Bilionário");
+ await page.locator("#searchResults").getByRole("button",{name:"Bilionário",exact:true}).click();
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("12 PAX");
+ await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+ await page.locator("#searchInput").fill("Fobia");
+ await page.locator("#searchResults").getByRole("button",{name:"Fobia",exact:true}).click();
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("Limitação");
+});
+
+test("Tier JLU: seleção nativa e orçamento E–S",async({page})=>{
+  test.setTimeout(90000);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  await page.locator('[data-jlu-page="2"]').click();
+  const f=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await expect(f("Tier")).toHaveCount(6,{timeout:45000});
+  await f("KNOWLEDGE 1").fill("Investigação");
+  await f("KNOWLEDGE 2").fill("Acrobacia");
+  for(const [tier,pax,resolve,def,atk,die] of [["E",20,9,12,0,"D6"],["D",40,12,15,1,"D6"],["C",60,15,18,2,"D6"],["B",100,20,21,3,"D8"],["A",150,30,25,4,"D8"],["S",250,50,30,5,"D12"]]){
+    const selected=f("Tier").filter({hasNot:page.locator("span")}).and(page.locator('[data-jlu-option="'+tier+'"]'));
+    await selected.click();
+    await expect(selected).toBeChecked();
+    await expect(f("Tier").and(page.locator(":checked"))).toHaveCount(1);
+    for(const [key,value] of [["PAX TOTAL",pax],["PAX AVAILABLE",pax-8],["Resolve Base",resolve],["Attack Base",atk],["Defense Base",def]])await expect.poll(()=>f(key).evaluate(n=>n.value??n.textContent)).toBe(String(value));
+    await expect(f("Damage Dice").and(page.locator('[data-jlu-option="'+die+'"]'))).toBeChecked();
+  }
+});
+
+test("JLU: custos automáticos, assistente e revisão",async({page})=>{
+  test.setTimeout(90000);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+  const f=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await f("TRAIT 1").fill("Bilionário");
+  await f("TRAIT 2").fill("Mentor");
+  await f("KNOWLEDGE 1").fill("Investigação");
+  await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
+  await f("TRAIT COST 1").fill("0");
+  await expect(page.locator("#jluSheetBudget")).toContainText("10 PAX gastos");
+  await page.locator("#jluReviewOpen").click();
+  await expect(page.locator("#jluReviewDialog")).toContainText("Bilionário: custo base 12 PAX");
+  await page.locator("#jluReviewDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#jluWizardOpen").click();
+  await expect(page.locator("#jluWizardDialog")).toContainText("1 de 7");
+  await page.locator("#jluWizardDialog").getByRole("button",{name:"Próximo"}).click();
+  await expect(page.locator("#jluWizardDialog")).toContainText("2 de 7");
+  await page.locator("#jluWizardDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#jluSessionOpen").click();
+  await page.locator("#jluSessionDialog").getByRole("button",{name:"Rolar",exact:true}).click();
+  await expect(page.locator(".jlu-roll-result")).toContainText("d20:");
+});
+
+test("JLU: persistência do retrato, exportação e reimportação do PDF",async({page},testInfo)=>{
+  test.setTimeout(150000);
+  page.on("dialog",d=>d.accept());
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  const field=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+  await page.locator('[data-jlu-page="2"]').click();
+  await field("HERO NAME").fill("Guardião de Teste");
+  await field("Origin").fill("Atlante");
+  await field("Archetype").fill("O Anti-Herói");
+  await field("Tier").and(page.locator('[data-jlu-option="B"]')).click();
+  await field("Attribute Base 2").fill("6");
+  await field("TRAIT 1").fill("Bilionário");
+  await field("Damage Dice").and(page.locator('[data-jlu-option="D12"]')).click();
+  await field("Damage Stat").and(page.locator('[data-jlu-option="2"]')).click();
+  await field("Tired").check();
+  await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
+  const image=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=120;c.height=180;const x=c.getContext("2d");x.fillStyle="#ad2525";x.fillRect(12,18,96,144);return c.toDataURL("image/png").split(",")[1];});
+  await page.locator("#jluSheetArtInput").setInputFiles({name:"portrait.png",mimeType:"image/png",buffer:Buffer.from(image,"base64")});
+  const art=page.locator("#jluArtEditor");
+  await expect(art).toBeVisible();
+  await art.locator("[data-art-mode]").selectOption("fill");
+  await art.locator("[data-art-zoom]").fill("120");
+  await art.locator("[data-art-apply]").click();
+  await expect(art).not.toBeVisible({timeout:45000});
+  await expect(page.locator("#jluSheetStatus")).toContainText("IndexedDB",{timeout:15000});
+  await page.reload({waitUntil:"domcontentloaded"});
+  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+  await page.locator('[data-jlu-page="2"]').click();
+  await expect(field("HERO NAME")).toHaveValue("Guardião de Teste");
+  await expect(field("Tier").and(page.locator('[data-jlu-option="B"]'))).toBeChecked();
+  await expect(field("Damage Dice").and(page.locator('[data-jlu-option="D12"]'))).toBeChecked();
+  await expect(field("Damage Stat").and(page.locator('[data-jlu-option="2"]'))).toBeChecked();
+  await expect(field("Tired")).toBeChecked();
+  await expect(field("TRAIT COST 1")).toHaveValue("12");
+  await page.locator("#jluSheetAdjustArtBtn").click();
+  await expect(art.locator("[data-art-mode]")).toHaveValue("fill");
+  await expect(art.locator("[data-art-zoom]")).toHaveValue("120");
+  await art.locator("[data-art-cancel]").first().click();
+  const downloadPromise=page.waitForEvent("download",{timeout:45000});
+  await page.locator("#jluSheetPrintBtn").click();
+  const download=await downloadPromise;
+  const pdfPath=testInfo.outputPath("roundtrip.pdf");
+  await download.saveAs(pdfPath);
+  const {readFile}=await import("node:fs/promises");
+  const bytes=await readFile(pdfPath);
+  expect(bytes.subarray(0,5).toString()).toBe("%PDF-");
+  expect(bytes.length).toBeGreaterThan(5000000);
+  const cover=await page.evaluate(async encoded=>{
+    const lib=await import("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm"),{PDFName,PDFNumber,PDFDict,PDFArray,PDFDocument}=lib;
+    const doc=await PDFDocument.load(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))),form=doc.getForm();
+    const flags=name=>form.getField(name).acroField.dict.lookup(PDFName.of("F"),PDFNumber).asNumber();
+    const title=Array.from({length:17},(_,i)=>form.getTextField("nm"+i).getText()||"").join("");
+    const props=doc.catalog.lookup(PDFName.of("OCProperties"),PDFDict),config=props.lookup(PDFName.of("D"),PDFDict),groups=props.lookup(PDFName.of("OCGs"),PDFArray),off=config.lookup(PDFName.of("OFF"),PDFArray);
+    const hidden=new Set(Array.from({length:off.size()},(_,i)=>String(off.get(i))));
+    const layers=Array.from({length:groups.size()},(_,i)=>groups.get(i)).map(ref=>({name:doc.context.lookup(ref,PDFDict).get(PDFName.of("Name")).decodeText(),hidden:hidden.has(String(ref))}));
+    return {title,tier:form.getRadioGroup("Tier").getSelected(),dotB:flags("tierDot_B"),dotD:flags("tierDot_D"),glowB:flags("tierGlow_B"),shadow:form.getTextField("nms0").getText(),anti:layers.find(x=>x.name==="Anti-Hero")?.hidden,enraged:layers.find(x=>x.name==="Enraged")?.hidden,appearance:form.getField("nm0").acroField.dict.has(PDFName.of("AP"))};
+  },bytes.toString("base64"));
+  expect(cover).toEqual({title:"GUARDIÃO DE TESTE",tier:"B",dotB:4,dotD:6,glowB:4,shadow:"G",anti:false,enraged:true,appearance:true});
+  await page.locator("#jluSheetImportInput").setInputFiles(pdfPath);
+  await expect(page.locator("#jluSheetSelect option")).toHaveCount(2,{timeout:45000});
+  await page.locator('[data-jlu-page="2"]').click();
+  await expect(field("HERO NAME")).toHaveValue("Guardião de Teste");
+  await expect(field("Tier").and(page.locator('[data-jlu-option="B"]'))).toBeChecked();
+  await expect(field("Damage Dice").and(page.locator('[data-jlu-option="D12"]'))).toBeChecked();
+  await expect(field("Damage Stat").and(page.locator('[data-jlu-option="2"]'))).toBeChecked();
+  await expect(field("Tired")).toBeChecked();
+  await expect(field("Attribute Base 2")).toHaveValue("6");
+  await expect(field("TRAIT COST 1")).toHaveValue("12");
+  await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
+});
+
+test("JLU: ficha e catálogo reabrem offline após carregamento inicial",async({page})=>{
+  test.setTimeout(120000);
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(async()=>{await navigator.serviceWorker.ready;return Boolean(navigator.serviceWorker.controller);}),{timeout:30000}).toBe(true);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  const field=page.locator('#jluSheetPageHost [name="HERO NAME"]');
+  await expect(field).toBeVisible({timeout:45000});
+  await field.fill("Herói offline");
+  await expect(page.locator("#jluSheetStatus")).toContainText("IndexedDB",{timeout:15000});
+  await page.locator("#jluReferenceOpen").click();
+  await expect(page.locator("#jluReferenceDialog")).toBeVisible();
+  await page.locator("#jluReferenceDialog [data-ref-close]").click();
+  await page.context().setOffline(true);
+  try{
+    await page.reload({waitUntil:"domcontentloaded"});
+    await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+    await expect(field).toHaveValue("Herói offline");
+    await page.locator("#jluReferenceOpen").click();
+    await expect(page.locator("#jluReferenceDialog")).toBeVisible();
+    await page.locator("#jluReferenceDialog [data-ref-query]").fill("Hidrocinese");
+    await expect(page.locator("#jluReferenceDialog [data-ref-results]")).toContainText("Hidrocinese");
+  }finally{await page.context().setOffline(false);}
 });

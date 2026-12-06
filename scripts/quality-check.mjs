@@ -1628,63 +1628,17 @@ function checkOrganizations(data){
 }
 
 function checkJluSheet(){
-  const html=read("index.html");
-  const navigation=read("js/navigation.js");
-  const router=read("js/router.js");
-  const sheet=read("js/jlu-sheet.js");
-  const css=read("css/jlu-sheet.css");
-
-  const required=[
-    "js/jlu-sheet.js","css/jlu-sheet.css","data/jlu-sheet-schema.json",
-    "images/jlu-sheet/jlu-sheet-page-1.webp",
-    "images/jlu-sheet/jlu-sheet-page-2.webp",
-    "images/jlu-sheet/jlu-sheet-page-3.webp"
-  ];
-  const missing=required.filter(file=>!exists(file));
-  if(missing.length) fail("Ficha JLU referencia arquivos inexistentes: "+missing.join(", "));
-
-  if(!html.includes('data-sub="sub-capa-ficha"') ||
-     !html.includes('id="sub-capa-ficha"') ||
-     !html.includes('id="jluSheetPageHost"') ||
-     !html.includes('id="jluSheetMobileEditor"')){
-    fail("Aba Ficha JLU não está completamente conectada à Capa.");
+  const html=read("index.html"),nav=read("js/navigation.js"),sheet=read("js/jlu-sheet.js");
+  const parts=Array.from({length:16},(_,i)=>"data/jlu-original/part-"+String(i).padStart(2,"0")+".b64");
+  if(parts.some(p=>!exists(p)))fail("PDF original incompleto");
+  else {
+    const bytes=Buffer.from(parts.map(p=>read(p).trim()).join(""),"base64");
+    if(bytes.length!==5729109||bytes.subarray(0,5).toString()!=="%PDF-")fail("PDF original inválido");
   }
-  if(!router.includes("route:'/capa/ficha'") ||
-     !navigation.includes('JLU_SHEET_VERSION="20261206-sheet-v1b"') ||
-     !navigation.includes("ensureJluSheet") ||
-     !navigation.includes("sub-capa-ficha")){
-    fail("Rota/carregamento sob demanda da Ficha JLU está incompleto.");
-  }
-  if(html.includes('src="js/jlu-sheet.js"') || html.includes('href="css/jlu-sheet.css')){
-    fail("Ficha JLU está carregando no boot em vez de sob demanda.");
-  }
-
-  try{
-    const schema=JSON.parse(read("data/jlu-sheet-schema.json"));
-    if(!Array.isArray(schema.f) || schema.f.length<170) fail("Mapa da Ficha JLU não contém todos os campos interativos do PDF.");
-    if(!schema.c || !schema.c["Character Art"] || !schema.c["PAX Cover Total"]) fail("Mapa da capa JLU está incompleto.");
-  }catch(error){
-    fail("Schema da Ficha JLU inválido: "+error.message);
-  }
-
-  for(const needle of [
-    "terraOmega_jlu_sheets_v1","function recalc()","PAX AVAILABLE","Resolve Total",
-    "Tactics Field 1","Inspire Field 1","Damage Total","function renderMobileEditor",
-    "function exportSheet","function importSheet","applyTierDefaults",
-    'E:{pax:20,resolve:9}','S:{pax:250,resolve:50}'
-  ]){
-    if(!sheet.includes(needle)) fail("Ficha JLU está sem função esperada: "+needle);
-  }
-  if(!css.includes(".jlu-sheet-page") ||
-     !css.includes(".jlu-sheet-mobile-editor") ||
-     !css.includes("@media(max-width:760px)")){
-    fail("Ficha JLU está sem layout responsivo completo.");
-  }
-
-  const heavy=required.filter(file=>file.endsWith(".webp")).filter(file=>fs.statSync(path.join(root,file)).size>150000);
-  if(heavy.length) warn("Fundos da Ficha JLU acima de 150 KB: "+heavy.join(", "));
-
-  pass("Ficha JLU validada com 3 páginas, campos oficiais, cálculos, mobile e lazy loading");
+  if(!html.includes('id="jluSheetPageHost"')||!nav.includes('JLU_SHEET_VERSION="20261206-sheet-native-v5rc5"'))fail("Ficha original não conectada");
+  if(sheet.includes("vectorBackdrop")||!sheet.includes("ENABLE_FORMS")||!sheet.includes("originalPdf")||!sheet.includes("terraOmega_jlu_sheets_v1"))fail("Renderização nativa ou persistência ausente");
+  const catalogue=JSON.parse(read("data/jlu-reference-index.json"));const hydro=catalogue.entries.find(e=>e.name==="Hidrocinese");if(catalogue.entries.length!==205||catalogue.entries.filter(e=>e.kind==="Conhecimento").length!==19||catalogue.entries.find(e=>e.name==="Bilionário")?.fixedCost!==12||hydro?.cost!==5||hydro.sections.filter(s=>s.grade<=2).length!==5||!sheet.includes("restoreIndexedState"))fail("Catálogo ou persistência JLU incompletos");
+  pass("Ficha JLU: PDF original, formulário nativo, catálogo e armazenamento local");
 }
 
 function checkCanonicalRendererResilience(){

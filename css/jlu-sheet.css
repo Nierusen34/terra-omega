@@ -23,23 +23,23 @@
 #jluSheetZoomLabel{min-width:44px;text-align:center;font:700 9px/1 'Share Tech Mono',monospace;color:var(--ink3)}
 .jlu-sheet-stage{position:relative;overflow:auto;max-height:min(84vh,980px);min-height:560px;padding:18px;background:#151318;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));overscroll-behavior:contain;scrollbar-width:thin}
 .jlu-sheet-page-host{display:flex;justify-content:center;align-items:flex-start;min-width:max-content}
-.jlu-sheet-page{position:relative;flex:0 0 auto;aspect-ratio:595.276/841.89;background-position:center;background-size:100% 100%;background-repeat:no-repeat;box-shadow:0 18px 54px rgba(0,0,0,.48);isolation:isolate}
-.jlu-sheet-field,.jlu-sheet-hit{position:absolute;z-index:4;box-sizing:border-box}
-.jlu-sheet-field{margin:0;padding:0 2px;border:1px solid transparent;outline:0;background:rgba(255,255,255,.03);color:#141414;font-family:Arial,Helvetica,sans-serif;font-size:clamp(6px,1.15vw,13px);line-height:1.05;resize:none}
-.jlu-sheet-field:hover:not(.is-readonly){background:rgba(255,240,180,.20);border-color:rgba(185,132,32,.45)}
-.jlu-sheet-field:focus{background:rgba(255,252,235,.92);border-color:#b98522;box-shadow:0 0 0 1px rgba(185,133,34,.18)}
-.jlu-sheet-field.is-readonly{color:#222;background:transparent;pointer-events:none;font-weight:600}
-.jlu-sheet-hit{padding:0;border:0;background:transparent;cursor:pointer;border-radius:50%;outline:0}
-.jlu-sheet-hit:hover{box-shadow:inset 0 0 0 2px rgba(185,133,34,.55);background:rgba(255,226,134,.16)}
-.jlu-sheet-hit.selected{box-shadow:inset 0 0 0 3px rgba(155,30,47,.75);background:rgba(155,30,47,.16)}
-.jlu-cover-dynamic{position:absolute;z-index:5;white-space:pre-wrap;overflow:hidden}
-.jlu-cover-art{display:flex;align-items:flex-end;justify-content:center;z-index:2}
-.jlu-cover-art img{width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 12px 18px rgba(0,0,0,.25))}
-.jlu-cover-art button{margin:auto;padding:9px 12px;border:1px solid rgba(76,44,20,.55);background:rgba(255,246,209,.45);color:#4a2c18;font:700 9px/1 'Share Tech Mono',monospace;cursor:pointer}
-.jlu-cover-value{display:flex;align-items:center;padding:2px 4px;color:#5b2817;font:700 clamp(6px,1.05vw,12px)/1.15 'Share Tech Mono',monospace;text-transform:uppercase}
-.jlu-cover-hero-name{left:18%;right:18%;top:7.6%;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;color:#4f2118;font:900 clamp(18px,4.5vw,54px)/.9 Impact,'Arial Black',sans-serif;letter-spacing:.5px;text-transform:uppercase;text-shadow:0 1px rgba(255,255,255,.24)}
-.jlu-cover-tier{left:5.5%;top:24%;padding:4px 7px;background:rgba(91,40,23,.13);color:#5b2817;border:1px solid rgba(91,40,23,.28);font:800 clamp(7px,1vw,11px)/1 'Share Tech Mono',monospace}
-.jlu-cover-art-edit{right:3.5%;top:3.5%;border:1px solid rgba(91,40,23,.35);background:rgba(255,244,199,.48);color:#5b2817;padding:5px 7px;font:700 7px/1 'Share Tech Mono',monospace;cursor:pointer}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 .jlu-sheet-mobile-edit{display:none}
 .jlu-sheet-mobile-editor{position:fixed;inset:0;z-index:13000;display:none;background:rgba(10,8,10,.64);backdrop-filter:blur(4px)}
 .jlu-sheet-mobile-editor.open{display:flex;align-items:flex-end}
@@ -69,10 +69,10 @@ body.jlu-sheet-panel-open{overflow:hidden}
   .jlu-sheet-pagebar .spacer{display:none}
   .jlu-sheet-stage{max-height:none;min-height:0;padding:7px;overflow:auto;background:#0c0b0e}
   .jlu-sheet-page-host{justify-content:flex-start}
-  .jlu-sheet-field{font-size:7px}
+  
   .jlu-sheet-mobile-edit{display:inline-flex!important}
   .jlu-mobile-grid{grid-template-columns:1fr}
-  .jlu-cover-hero-name{font-size:clamp(18px,7vw,36px)}
+  
 }
 @media(min-width:761px){.jlu-sheet-mobile-editor{display:none!important}}
 @media print{
@@ -81,7 +81,7 @@ body.jlu-sheet-panel-open{overflow:hidden}
   #sub-capa-ficha{position:absolute;inset:0;background:#fff}
   .jlu-sheet-intro,.jlu-sheet-toolbar,.jlu-sheet-pagebar,.jlu-sheet-mobile-editor{display:none!important}
   .jlu-sheet-stage{border:0;max-height:none;overflow:visible;padding:0;background:#fff}
-  .jlu-sheet-page{box-shadow:none;width:100%!important}
+  
 }
 /* v2: legibilidade, orçamento e validação */
 .jlu-sheet-budget{display:flex;gap:8px;align-items:center;margin-left:auto;padding:7px 10px;border:1px solid var(--line);background:var(--paper2);font:700 8px/1.2 'Share Tech Mono',monospace;text-transform:uppercase}
@@ -93,51 +93,120 @@ body.jlu-sheet-panel-open{overflow:hidden}
 .jlu-sheet-warnings{padding:10px 12px;border:1px solid #b98522;background:color-mix(in srgb,#b98522 7%,var(--paper));color:var(--ink2);font-size:11px;line-height:1.5}
 .jlu-sheet-warnings div+div{margin-top:4px}
 .jlu-sheet-stage{touch-action:pan-x pan-y}
-.jlu-sheet-field[data-invalid="true"]{background:rgba(179,51,51,.12);border-color:#b33}
+
 @media(max-width:760px){
   .jlu-sheet-stage{min-height:68vh;max-height:78vh;padding:8px;scroll-behavior:smooth}
   .jlu-sheet-page-host{justify-content:flex-start}
-  .jlu-sheet-page{min-width:720px}
-  .jlu-sheet-field{font-size:10px}
+  
+  
   .jlu-sheet-budget{grid-column:1/-1;margin:0;justify-content:center;flex-wrap:wrap}
   .jlu-sheet-warnings{font-size:10px}
   #jluSheetMobileEditBtn{position:sticky;right:0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 }
 
-/* v2c · fundo vetorial de segurança da ficha oficial */
-.jlu-sheet-page{background:#f7f4ec!important;color:#171717;overflow:hidden}
-.jlu-sheet-bg{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:fill;pointer-events:none}
-.jlu-sheet-bg.is-broken{display:none}
-.jlu-sheet-vector-backdrop{position:absolute;inset:0;z-index:0;background:#f7f4ec;color:#171717;font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-.jlu-v-logo{position:absolute;left:5.2%;top:3.1%;font:900 2.45em/1 Impact,'Arial Black',sans-serif;letter-spacing:-.035em;color:#101010}
-.jlu-v-logo b{display:block;font-size:.72em;letter-spacing:.16em}
-.jlu-v-sub{position:absolute;left:5.4%;top:9.5%;font:700 .62em/1.1 Arial,sans-serif;letter-spacing:.18em}
-.jlu-v-rule{position:absolute;left:5%;right:5%;height:2px;background:#151515}
-.jlu-v-r1{top:12.2%}.jlu-v-r2{top:13%}
-.jlu-v-head,.jlu-v-section{position:absolute;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
-.jlu-v-head{font-size:.72em}.jlu-v-section{font-size:.86em;border-bottom:2px solid #171717;padding-bottom:.25em}
-.jlu-v-attrlabels{position:absolute;left:10.5%;top:27%;width:23%;height:27%;display:grid;grid-template-rows:repeat(6,1fr);font-size:.52em;font-weight:800;letter-spacing:.04em;align-items:center}
-.jlu-v-combatlabels{position:absolute;left:9.5%;top:62%;width:24%;height:18%;display:grid;grid-template-rows:repeat(5,1fr);font-size:.49em;font-weight:800;align-items:center}
-.jlu-v-gridbox{position:absolute;border:1.5px solid rgba(20,20,20,.72);border-radius:2px}
-.jlu-v-g1{left:9%;top:24.5%;width:28%;height:31%}
-.jlu-v-g2{left:36%;top:24.5%;width:25%;height:42%}
-.jlu-v-g3{left:65.5%;top:23%;width:29%;height:70%}
-.jlu-v-powers-title{position:absolute;left:7%;top:15%;font:900 1.65em/1 Impact,'Arial Black',sans-serif;letter-spacing:.07em}
-.jlu-v-powers-head{position:absolute;left:7%;right:7%;top:20%;height:3.2%;display:grid;grid-template-columns:1fr 12%;align-items:center;background:#181818;color:#fff;font-size:.64em;font-weight:900;letter-spacing:.08em;padding:0 1.2%}
-.jlu-v-powers-head span:last-child{text-align:center}
-.jlu-v-powers-grid{position:absolute;left:7%;right:7%;top:23.2%;bottom:8%;border:1.5px solid #222;display:grid;grid-template-rows:repeat(31,1fr)}
-.jlu-v-powers-grid i{display:block;border-bottom:1px solid rgba(20,20,20,.38)}
-.jlu-v-powers-grid:after{content:"";position:absolute;top:0;bottom:0;right:12%;border-left:1.5px solid #222}
-.jlu-v-powers-note{position:absolute;left:7%;bottom:4.2%;font-size:.52em;font-style:italic;color:#444}
-.jlu-v-cover-frame{position:absolute;inset:4%;border:3px double #24201d}
-.jlu-v-cover-title{position:absolute;left:12%;right:12%;top:18%;text-align:center;font:900 2.1em/1 Impact,'Arial Black',sans-serif;letter-spacing:.08em}
-.jlu-v-cover-rule{position:absolute;left:17%;right:17%;top:25%;height:2px;background:#222}
-.jlu-v-cover-foot{position:absolute;left:10%;right:10%;bottom:5%;text-align:center;font-size:.58em;font-weight:800;letter-spacing:.15em}
-.jlu-sheet-field{z-index:4;background:rgba(255,255,255,.58);border-color:rgba(30,30,30,.12)}
-.jlu-sheet-field.is-readonly{background:rgba(247,244,236,.55)}
-.jlu-sheet-hit{z-index:5}
-.jlu-cover-dynamic{z-index:5}
-@media(max-width:760px){
- .jlu-v-logo{font-size:18px}.jlu-v-sub{font-size:5px}.jlu-v-head{font-size:6px}.jlu-v-section{font-size:7px}
- .jlu-v-attrlabels,.jlu-v-combatlabels,.jlu-v-powers-note{font-size:5px}.jlu-v-powers-title{font-size:15px}.jlu-v-powers-head{font-size:6px}
-}
+
+/* PDF.js owns all document geometry and form annotations. */
+.jlu-sheet-stage{height:78vh;min-height:420px;max-height:980px;overflow:hidden;padding:0!important}.jlu-sheet-page-host{display:block;position:relative;width:100%;height:100%;min-width:0!important}.jlu-native-container{position:absolute;inset:0;overflow:auto;direction:ltr;background:#242424;color:#111;--scale-factor:1}.jlu-native-container .pdfViewer{padding:8px 0}.jlu-native-container .annotationLayer input,.jlu-native-container .annotationLayer textarea,.jlu-native-container .annotationLayer select{color:#111;box-sizing:border-box;box-shadow:none;margin:0;min-height:0;min-width:0}.jlu-native-loading{color:#fff;padding:20px}.jlu-native-container .page{box-shadow:none}.jlu-sheet-stage .pdfViewer .page{overflow:visible}
+@media(max-width:760px){.jlu-sheet-stage{height:75dvh;min-height:360px;max-height:none}}
+
+/* v4.1: preserve PDF geometry; refine native AcroForm controls only. */
+#jluSheetPageHost .annotationLayer{color-scheme:light;--input-unfocused-border-color:transparent;--input-unfocused-background:transparent;--input-hover-border-color:transparent}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select){background-color:transparent!important;border:0!important;box-shadow:none!important;color:#111;padding:0 1px;line-height:normal;outline:none;border-radius:0}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select):not(.jlu-pdf-readonly):hover{background-color:rgba(80,80,80,.07)!important}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select):not(.jlu-pdf-readonly):focus-visible{outline:1px solid #777;outline-offset:-1px;background-color:rgba(255,255,255,.35)!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-readonly{background:transparent!important;outline:none!important;cursor:default}
+#jluSheetPageHost .annotationLayer .jlu-pdf-number{text-align:center;font-weight:800;font-family:Exo,Arial,sans-serif}
+#jluSheetPageHost .annotationLayer .jlu-pdf-tactics{font-family:"Throlacon-Slant","Arial Narrow",Arial,sans-serif;font-weight:700;font-style:italic;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;padding:0 1px}
+#jluSheetPageHost .annotationLayer .jlu-pdf-effect{text-align:right}
+#jluSheetPageHost .annotationLayer .jlu-pdf-roll{color:white;text-align:center}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector{appearance:none!important;-webkit-appearance:none!important;display:grid;place-items:center;cursor:pointer;position:absolute;inset:0;width:100%;height:100%;padding:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);background:#e4e5e6!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector::before{content:attr(data-label);position:static!important;inset:auto!important;width:auto!important;height:auto!important;background:none!important;color:#191919;font-family:"Throlacon-Slant","Arial Narrow",Arial,sans-serif;font-style:italic;font-weight:800;font-size:calc(8px * var(--total-scale-factor,var(--scale-factor,1)));line-height:1;white-space:nowrap;transform:none!important;border:0!important;clip-path:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector:checked{background:#343434!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector:checked::before{color:white}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier{background:transparent!important;clip-path:none}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier::before{content:none}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked{background:rgba(65,175,82,.35)!important;box-shadow:inset 0 0 0 2px #4aaf55!important}
+
+/* v4.2: PDF.js paints the highlight as a background IMAGE, not just a color. */
+#jluSheetPageHost .annotationLayer{--input-unfocused-background:transparent!important;--input-hover-border-color:transparent!important;--input-focus-border-color:transparent!important;--input-unfocused-border-color:transparent!important}
+#jluSheetPageHost .annotationLayer :is(section,input,textarea,select){background-image:none!important}
+#jluSheetPageHost .annotationLayer section.jlu-pdf-widget-section{background-color:transparent!important}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select){background:transparent!important;min-width:0!important;min-height:0!important;max-width:100%;max-height:100%;filter:none!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-number{padding:0!important;text-align:center!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-tactics{line-height:1!important;padding:0 2px!important;font-size:calc(7px * var(--total-scale-factor,var(--scale-factor,1)));font-stretch:condensed;letter-spacing:-.04em}
+#jluSheetPageHost .annotationLayer .jlu-pdf-roll{color:#fff!important;text-align:right!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-native-toggle{appearance:none!important;-webkit-appearance:none!important;cursor:pointer;background:transparent!important;border-radius:0!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-native-toggle::before{content:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-native-toggle:checked{background:rgba(30,30,30,.26)!important;box-shadow:inset 0 0 0 1px #444!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-damage-stat{background:#e4e5e6!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-damage-stat:checked{background:#343434!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-damage-stat::before{font-size:calc(6.5px * var(--total-scale-factor,var(--scale-factor,1)))!important}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select):not(.jlu-pdf-readonly):focus-visible{outline:1px solid #777!important;outline-offset:-1px}
+
+/* v4.3: align text baselines with printed rules, without moving document art. */
+#jluSheetPageHost .annotationLayer .jlu-pdf-effect{transform:translateY(calc(-4px * var(--total-scale-factor,var(--scale-factor,1))));padding:0 2px!important;text-align:right!important;font-style:italic;font-weight:800}
+#jluSheetPageHost .annotationLayer .jlu-pdf-roll{transform:translateY(calc(-5px * var(--total-scale-factor,var(--scale-factor,1))));padding:0!important;text-align:center!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-line-entry{text-align:left!important;padding:0 3px!important;transform:translateY(calc(-3px * var(--total-scale-factor,var(--scale-factor,1))));font-weight:600}
+#jluSheetPageHost .annotationLayer .jlu-pdf-number{transform:translateY(calc(-2px * var(--total-scale-factor,var(--scale-factor,1))))}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-native-toggle:checked{background:rgba(20,20,20,.65)!important;border-radius:50%!important;box-shadow:inset 0 0 0 2px #fff!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-damage-stat{transform:translateY(calc(-1px * var(--total-scale-factor,var(--scale-factor,1))))}
+
+/* v4.4: original cover image action and precise native field styling. */
+#jluSheetPageHost .page .jlu-pdf-art-hit{position:absolute!important;display:block!important;z-index:12;box-sizing:border-box;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important;min-width:0!important;min-height:0!important;cursor:pointer}
+#jluSheetPageHost .page .jlu-pdf-art-hit:focus-visible{outline:2px dashed #fff!important;outline-offset:-3px}
+#jluSheetPageHost .annotationLayer .jlu-pdf-roll{transform:translateY(calc(-1px * var(--total-scale-factor,var(--scale-factor,1))))!important;line-height:1!important;color:#fff!important;overflow:visible!important;text-align:center!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-effect{transform:translateY(calc(-5px * var(--total-scale-factor,var(--scale-factor,1))))!important;line-height:1!important}
+#jluSheetPageHost .annotationLayer :is(div,span).jlu-pdf-tactics{display:flex!important;align-items:center;justify-content:flex-end}
+#jluSheetPageHost .annotationLayer :is(div,span).jlu-pdf-roll{justify-content:center}
+#jluSheetPageHost .annotationLayer .jlu-pdf-line-entry{font-weight:600;transform:translateY(calc(-4px * var(--total-scale-factor,var(--scale-factor,1))))}
+#jluSheetPageHost .annotationLayer .jlu-pdf-line-entry:focus-visible{outline:none!important;background:rgba(80,80,80,.045)!important;box-shadow:inset 0 -1px 0 #909090!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-condition:checked{border-radius:0!important;background:rgba(25,25,25,.3)!important;box-shadow:none!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-readonly{pointer-events:none}
+
+/* v4.5: native widget geometry, clipped page edges and portrait framing. */
+.jlu-sheet-shell,.jlu-sheet-stage,.jlu-sheet-page-host{min-width:0!important;max-width:100%;box-sizing:border-box}
+#jluSheetPageHost .jlu-native-container{scrollbar-gutter:stable;overscroll-behavior:contain}
+#jluSheetPageHost .pdfViewer{width:max-content;min-width:100%;box-sizing:border-box;padding:8px 10px}
+#jluSheetPageHost .pdfViewer .page{overflow:hidden!important;margin-left:auto!important;margin-right:auto!important;box-sizing:content-box}
+#jluSheetPageHost .annotationLayer .jlu-pdf-dice-section{padding:0!important;margin:0!important;overflow:visible}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-dice{position:absolute!important;inset:0!important;transform:none!important;width:100%!important;height:100%!important;margin:0!important;padding:0!important;box-shadow:none!important;border:0!important;border-radius:50%!important;background:transparent!important;display:block!important;appearance:none!important;cursor:pointer}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-dice::before,#jluSheetPageHost .annotationLayer input.jlu-pdf-dice::after{content:none!important;display:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-dice:checked{background:radial-gradient(circle at center,#222 0 34%,transparent 40%)!important;box-shadow:none!important}
+#jluSheetPageHost .annotationLayer :is(.jlu-pdf-roll-section,.jlu-pdf-effect-section){overflow:visible!important}
+#jluSheetPageHost .annotationLayer :is(.jlu-pdf-roll,.jlu-pdf-effect){position:absolute!important;inset:0!important;width:100%!important;height:100%!important;box-sizing:border-box!important;margin:0!important;line-height:1!important;letter-spacing:0!important;font-stretch:normal!important;transform:none!important;padding:0 1px!important;overflow:hidden!important;white-space:nowrap}
+#jluSheetPageHost .annotationLayer .jlu-pdf-roll{color:#fff!important;text-align:center!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-effect{color:#111!important;text-align:right!important;transform:translateY(calc(-1.5px * var(--total-scale-factor,var(--scale-factor,1))))!important}
+#jluSheetPageHost .annotationLayer :is(div,span).jlu-pdf-roll{display:flex!important;align-items:center!important;justify-content:center!important}
+#jluSheetPageHost .annotationLayer :is(div,span).jlu-pdf-effect{display:flex!important;align-items:center!important;justify-content:flex-end!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-cover-summary-section{overflow:hidden!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-cover-summary{color:white!important;font-weight:700;line-height:1.1!important;text-align:center!important;padding:2px 5px 2px 3px!important;box-sizing:border-box!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;overflow:hidden!important;transform:none!important}
+.jlu-art-editor{color:var(--ink,#eee);background:var(--paper,#202025);border:1px solid var(--line,#777);border-radius:10px;padding:16px;width:min(760px,94vw);max-height:92dvh;overflow:auto;box-sizing:border-box}
+.jlu-art-editor::backdrop{background:#000a}
+.jlu-art-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.jlu-art-editor-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.jlu-art-editor canvas{width:100%;max-height:65dvh;object-fit:contain;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0/16px 16px;border:1px solid #888}
+.jlu-art-options{display:grid;gap:12px}.jlu-art-options p{font-size:13px;line-height:1.4;margin:0}
+.jlu-art-options label{display:grid;gap:6px;font-size:13px}.jlu-art-options input[type=range]{width:100%;accent-color:var(--accent,#c29a63)}
+.jlu-art-editor button,.jlu-art-editor select{color:var(--ink,#eee);background:var(--paper2,#333);border:1px solid var(--line,#777);padding:9px;min-height:36px;cursor:pointer}
+.jlu-art-editor-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:600px){.jlu-art-editor-body{grid-template-columns:1fr}.jlu-art-editor canvas{max-height:40dvh}}
+
+/* Reference tools outside the original document. */
+.jlu-reference-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line,#555);border-radius:8px;margin:8px 0}.jlu-reference-bar span{flex:1;min-width:160px;font-size:12px;opacity:.9}.jlu-reference-bar button{cursor:pointer}
+.jlu-reference-dialog{width:min(980px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;background:var(--paper,#202025);color:var(--ink,#eee);border:1px solid var(--line,#666);border-radius:12px;padding:16px}.jlu-reference-dialog::backdrop{background:#000b}.jlu-reference-dialog header,.jlu-reference-dialog footer,.jlu-ref-tools,.jlu-ref-grade{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.jlu-reference-dialog header{justify-content:space-between}.jlu-reference-dialog button,.jlu-reference-dialog input,.jlu-reference-dialog select{background:var(--paper2,#333);color:var(--ink,#eee);border:1px solid var(--line,#777);padding:8px;border-radius:5px;min-height:34px;box-sizing:border-box}.jlu-reference-dialog button{cursor:pointer}.jlu-ref-tools{margin:12px 0}.jlu-ref-tools input{flex:1;min-width:160px}.jlu-ref-layout{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr);gap:16px}.jlu-ref-layout nav{display:flex;flex-direction:column;gap:5px;max-height:58dvh;overflow:auto}.jlu-ref-layout nav button{text-align:left}.jlu-ref-layout nav button.active{border-color:#a6c6e2;background:#23425c;color:white}.jlu-ref-layout article{min-width:0;max-height:58dvh;overflow:auto;padding:0 6px}.jlu-ref-layout article h2{font-size:1.25rem;margin:4px 0 8px}.jlu-ref-note{font-size:12px;opacity:.85}.jlu-ref-abilities{display:grid;gap:8px;margin:12px 0}.jlu-ref-ability{border:1px solid var(--line,#666);padding:10px;border-radius:6px;display:grid;gap:5px}.jlu-ref-ability[data-availability=current]{border-left:3px solid #72af86}.jlu-ref-ability[data-availability=future]{border-left:3px solid #a4a4a4;opacity:.8}.jlu-ref-ability small{font-size:11px}.jlu-ref-ability p{font-size:13px;line-height:1.45;margin:0}.jlu-ref-check{display:flex;align-items:center;gap:6px;margin:8px 0;font-size:12px}.jlu-ref-check input{min-height:0}.jlu-reference-dialog footer{margin-top:12px;font-size:12px}.jlu-ref-book-pages canvas{display:block;width:100%;height:auto;background:#fff}.jlu-ref-book-pages h4{margin:12px 0 4px}@media(max-width:650px){.jlu-ref-layout{grid-template-columns:1fr}.jlu-ref-layout nav{max-height:22dvh}.jlu-ref-layout article{max-height:48dvh}.jlu-reference-dialog{padding:10px}}
+
+.jlu-sheet-purchases{margin:8px 0;padding:8px 12px;border:1px solid var(--line,#555);border-radius:7px;font-size:12px}.jlu-sheet-purchases summary{cursor:pointer}.jlu-sheet-purchases label{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.jlu-sheet-purchases input[type=number]{width:84px}.jlu-art-editor canvas{touch-action:none;cursor:grab}.jlu-art-editor canvas:active{cursor:grabbing}.jlu-session-dialog{width:min(560px,94vw)}.jlu-session-resolve,.jlu-session-grid section{border:1px solid var(--line,#666);border-radius:6px;padding:12px}.jlu-session-resolve h2{margin:6px 0}.jlu-session-actions{display:flex;flex-wrap:wrap;gap:8px}.jlu-session-actions button[aria-pressed=true]{background:#7b3333;color:white}.jlu-session-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.jlu-session-grid section{display:grid;gap:4px}.jlu-session-grid strong{font-size:1.25rem}.jlu-ref-layout article>button,.jlu-session-dialog [data-session-body]>button{margin:5px 0}
+
+.jlu-knowledge-note{font-size:12px;line-height:1.55;margin:8px 0 10px;padding:8px 12px;border-left:2px solid var(--accent,#bba16e);color:var(--ink2,#ddd)}
+
+/* v4.10: original Tier tiles are smaller than overlapping AcroForm hitboxes.
+   Geometry derived from the original page 2, not a replacement drawing. */
+#jluSheetPageHost .annotationLayer section.jlu-pdf-tier-section{pointer-events:none!important;overflow:visible!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier{pointer-events:auto!important;position:absolute!important;inset:0!important;margin:0!important;padding:0!important;width:100%!important;height:100%!important;clip-path:polygon(25% 24%,91% 24%,75% 76%,9% 76%)!important;background:transparent!important;box-shadow:none!important;border:0!important;transform:none!important;outline:none!important;cursor:pointer}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier::before,#jluSheetPageHost .annotationLayer input.jlu-pdf-tier::after{content:none!important;display:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked{background:rgba(54,177,82,.34)!important;box-shadow:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:not(:checked):hover,#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:focus-visible{background:rgba(75,175,95,.17)!important;outline:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked:focus-visible{background:rgba(54,177,82,.44)!important}
+
+/* Auxiliary controls outside the official PDF. */
+.jlu-tool-body{display:grid;gap:9px;margin-top:12px}.jlu-wizard-fields{display:grid;gap:7px;max-height:55dvh;overflow:auto}.jlu-wizard-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.jlu-wizard-row span{flex:1;min-width:120px}.jlu-wizard-row input{flex:1;min-width:70px;max-width:260px}.jlu-wizard-row input[placeholder=PAX]{flex:0 1 72px}.jlu-session-actions input[type=number]{width:65px}.jlu-roll-result{font-weight:700}.jlu-art-options canvas[hidden]{display:none!important}

@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-jlu-sheet-v2c";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-jlu-v5rc5";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -17,9 +17,8 @@ const CORE_ASSETS=[
   "./css/jlu-sheet.css",
   "./js/jlu-sheet.js",
   "./data/jlu-sheet-schema.json",
-  "./images/jlu-sheet/jlu-sheet-page-1.webp",
-  "./images/jlu-sheet/jlu-sheet-page-2.webp",
-  "./images/jlu-sheet/jlu-sheet-page-3.webp",
+  "./data/jlu-reference-index.json",
+  ...Array.from({length:16},(_,i)=>"./data/jlu-original/part-"+String(i).padStart(2,"0")+".b64"),
   "./terra-omega.js",
   "./config.js",
   "./images/pwa/terra-omega-192.webp",
@@ -206,8 +205,10 @@ self.addEventListener("fetch",event=>{
   }
 
   if(
+    /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) || /\/data\/jlu-reference-index\.json$/.test(url.pathname) ||
     request.destination==="script" ||
     request.destination==="style" ||
+    /\/data\/jlu-sheet-schema\.json$/.test(url.pathname) ||
     request.destination==="manifest" ||
     /\/(?:data|js)\/.+\.js$/i.test(url.pathname) ||
     /\.(?:css|js|webmanifest)$/i.test(url.pathname)
