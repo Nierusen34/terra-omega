@@ -126,10 +126,31 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 var resizeTimer = null;
+var lastWidth = window.innerWidth;
+var pendingResize = false;
+function editingField(){
+  var node=document.activeElement;
+  return !!(node&&(node.isContentEditable||node.matches('input,textarea,select')));
+}
+function flushResize(){
+  if(!pendingResize||editingField())return;
+  pendingResize=false;
+  apply();
+}
 window.addEventListener('resize',function(){
+  var width=window.innerWidth;
+  // Opening the keyboard changes height, not the responsive table layout.
+  if(width===lastWidth)return;
+  lastWidth=width;
+  pendingResize=true;
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(apply,120);
+  resizeTimer=setTimeout(flushResize,120);
 },{passive:true});
+document.addEventListener('focusout',function(){
+  if(!pendingResize)return;
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(flushResize,150);
+});
 
 window.TerraOmegaApp.mobilePolish = {
   apply:apply,
