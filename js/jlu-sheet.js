@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v41";
+var VERSION="20261206-sheet-native-v42";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -223,6 +223,8 @@ function styleNativeWidget(node,name,w,option){
   const spec=fieldSpec(name);
   const readonly=CALCULATED.has(name)||spec?.readonly||!Object.hasOwn(activeSheet().fields,name);
   node.classList.add("jlu-pdf-widget");
+  node.closest("section")?.classList.add("jlu-pdf-widget-section");
+  if(name==="Damage Dice"||["Tired","Wounded","Defeated"].includes(name))node.classList.add("jlu-pdf-native-toggle");
   node.classList.toggle("jlu-pdf-readonly",!!readonly);
   if(node.matches("input:not([type=radio]):not([type=checkbox]),textarea")){
     node.readOnly=!!readonly;
@@ -235,7 +237,7 @@ function styleNativeWidget(node,name,w,option){
     }
   }
   if(node.type==="radio"&&(name==="Damage Stat"||name==="Tier")){
-    const label=name==="Damage Stat"?["POTÊNCIA","PRECISÃO","AGILIDADE","RESIST","MENTE","ESPÍRITO"][Number(option)-1]:option;
+    const label=name==="Damage Stat"?["POTÊNCIA","PRECISÃO","AGILIDADE","RESISTÊNCIA","MENTE","ESPÍRITO"][Number(option)-1]:option;
     if(label){
       node.classList.add("jlu-pdf-selector");
       node.classList.add(name==="Tier"?"jlu-pdf-tier":"jlu-pdf-damage-stat");
@@ -248,6 +250,7 @@ function styleNativeWidget(node,name,w,option){
 function fitNativeText(node){
   if(!node.classList.contains("jlu-pdf-tactics"))return;
   node.style.removeProperty("font-size");
+  node.style.setProperty("font-size","calc(7px * var(--total-scale-factor,var(--scale-factor,1)))","important");
   const width=node.clientWidth;
   if(!width)return;
   const ctx=fitNativeText.ctx||(fitNativeText.ctx=document.createElement("canvas").getContext("2d"));
@@ -255,7 +258,7 @@ function fitNativeText(node){
   const size=parseFloat(style.fontSize);
   ctx.font=style.fontWeight+" "+size+"px "+style.fontFamily;
   const measured=ctx.measureText(node.value).width;
-  if(measured>width-2)node.style.setProperty("font-size",Math.max(3,size*(width-2)/measured)+"px","important");
+  if(measured>width-2)node.style.setProperty("font-size",Math.max(2,size*(width-4)/measured)+"px","important");
 }
 function syncNativeFields(){
   if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
