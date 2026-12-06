@@ -240,3 +240,7 @@ body.jlu-sheet-panel-open{overflow:hidden}
 @media print{#jluSheetZoomRange{display:none}}
 
 @media(max-height:480px) and (pointer:coarse){.jlu-sheet-pagebar{position:relative;top:auto}.jlu-sheet-stage{min-height:65dvh!important;max-height:none}}
+
+/* Reference catalog: grade content must stay legible even before acquisition. */
+.jlu-ref-ability[data-availability=future]{opacity:1}.jlu-ref-grade-heading{margin:12px 0 0;font-size:1rem}.jlu-ref-source-notice{border:1px solid var(--line);border-left:3px solid var(--accent);padding:10px;margin:8px 0;display:grid;gap:8px}.jlu-ref-source-notice p{font-size:13px;margin:0;line-height:1.5}.jlu-reference-dialog footer span{flex-basis:100%}.jlu-reference-dialog [hidden]{display:none!important}
+@media(max-width:650px){.jlu-reference-dialog{width:min(96vw,620px);max-height:94dvh;margin:auto;padding:12px}.jlu-ref-layout{display:block}.jlu-ref-layout nav{max-height:20dvh;margin-bottom:12px}.jlu-ref-layout article{max-height:none;overflow:visible;padding:0}.jlu-ref-ability p{font-size:14px;line-height:1.55}.jlu-reference-dialog footer button{min-height:44px}.jlu-ref-source-notice button{min-height:44px}}
