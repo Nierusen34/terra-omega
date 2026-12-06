@@ -144,7 +144,7 @@ var jluTopics=[
 ["Grau e categorias",72,73,"superpoder treinamento marcial tecnologia magia artefato"],
 ["Treinamento Marcial",73,78,"técnicas"],
 ["Escalonamento de Poder",79,79,"grau superpoderes"],
-["Conhecimentos",182,187,"perícia perícias adquirir conhecimentos"],
+["Conhecimentos",182,188,"perícia perícias adquirir conhecimentos"],
 ["Traços",188,196,"simples intermediário avançado PAX bilionário"],
 ["Limitações",196,197,"fraqueza vulnerabilidade"],
 ["Identidade",198,199,"identidade pública secreta"],
@@ -170,6 +170,7 @@ function jluQuery(q){
 }
 function jluRank(entries,query){
   var q=jluQuery(query).text;if(!q)return [];
+  q=({pericia:"conhecimento",pericias:"conhecimento",conhecimentos:"conhecimento",tracos:"traco",limitacoes:"limitacao"})[q]||q;
   var tokens=q.split(" ");
   return entries.map(e=>{
     var name=jluNorm(e.name),short=name.replace(/^(o|a|os|as) /,""),kind=jluNorm(e.kind);
@@ -186,7 +187,7 @@ function jluRank(entries,query){
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.e.page-b.e.page||a.e.name.localeCompare(b.e.name,"pt-BR"));
 }
 function jluLoadCatalog(){
-  if(!jluCatalogPromise)jluCatalogPromise=fetch("data/jlu-reference-index.json?v=20261206-global-jlu-v1").then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(r=>{if(!Array.isArray(r.entries))throw Error("Catálogo inválido");return r.entries.concat(jluTopics);}).catch(e=>{jluCatalogPromise=null;throw e;});
+  if(!jluCatalogPromise)jluCatalogPromise=fetch("data/jlu-reference-index.json?v=20261206-global-jlu-v2").then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(r=>{if(!Array.isArray(r.entries))throw Error("Catálogo inválido");return r.entries.concat(jluTopics);}).catch(e=>{jluCatalogPromise=null;throw e;});
   return jluCatalogPromise;
 }
 function jluNode(tag,label,cls){var e=document.createElement(tag);if(label!==undefined)e.textContent=label;if(cls)e.className=cls;return e;}
@@ -239,6 +240,8 @@ function jluOpenEntry(entry,query){
   var range=entry.page+(entry.end&&entry.end!==entry.page?"–"+entry.end:"");
   host.append(jluNode("h2",entry.name),jluNode("p",entry.kind+" · Livro básico, p. "+range+(entry.cost!=null?" · "+entry.cost+" PAX/Grau":entry.fixedCost!=null?" · "+entry.fixedCost+" PAX por compra":""),"jlu-global-meta"));
   if(entry.summary)host.append(jluNode("p",entry.summary));
+  if(entry.category)host.append(jluNode("p","Categoria: "+entry.category));
+  if(entry.kind==="Conhecimento")host.append(jluNode("p","Na ficha oficial, Perícias corresponde aos Conhecimentos. A compra concede todas as habilidades; descontos e benefícios gratuitos podem alterar o custo.","jlu-global-meta"));
   var grades=[...new Set((entry.sections||[]).map(x=>x.grade).filter(Boolean))].sort((a,b)=>a-b),select=null;
   if(grades.length){var label=jluNode("label","Consultar Grau ");select=jluNode("select");var empty=jluNode("option","Todos os Graus");empty.value="";select.append(empty);grades.forEach(g=>{var opt=jluNode("option","Grau "+g);opt.value=String(g);select.append(opt);});select.value=String(jluQuery(query).grade||"");label.append(select);host.append(label);}
   var list=jluNode("div",undefined,"jlu-global-sections");host.append(list);
@@ -312,7 +315,7 @@ async function searchJlu(query,run){
       ri.append(jluButton(e.name,()=>jluOpenEntry(e,query),"r-title jlu-global-title"));
       if(e.summary)ri.append(jluNode("div",e.summary,"r-snippet"));
       if(hit.sections.length)ri.append(jluNode("div","Habilidades/regras: "+hit.sections.slice(0,3).map(a=>a.name).join(" · "),"r-snippet"));
-      ri.append(jluNode("div",e.kind+" · Livro JLU · p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau":""),"r-source"));
+      ri.append(jluNode("div",e.kind+" · Livro JLU · p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau":e.fixedCost!=null?" · "+e.fixedCost+" PAX":""),"r-source"));
       action.append(jluButton("Consultar",()=>jluOpenEntry(e,query),"primary"));row.append(ri,action);list.append(row);
     }}
     add(hits.slice(0,30));if(hits.length>30){var more=jluButton("Mostrar todos ("+hits.length+")",()=>{more.remove();add(hits.slice(30));});results.append(more);}

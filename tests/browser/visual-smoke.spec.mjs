@@ -961,3 +961,21 @@ test("Busca global JLU consulta o catálogo sem abrir a ficha",async({page})=>{
   await expect(page.locator("#searchResults")).toContainText("Pontos de Ascensão");
   expect(await page.locator("script[data-jlu-sheet]").count()).toBe(0);
 });
+
+test("Livro JLU: conhecimentos, traços e limitações",async({page})=>{
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.locator("#searchInput").fill("Investigação");
+ await page.locator("#searchPanel").waitFor({state:"visible"});
+ await page.locator('[data-mode="jlu"]').click();
+ await page.locator("#searchResults").getByRole("button",{name:"Investigação",exact:true}).click();
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("4 PAX");
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("Lupa na Mão");
+ await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+ await page.locator("#searchInput").fill("Bilionário");
+ await page.locator("#searchResults").getByRole("button",{name:"Bilionário",exact:true}).click();
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("12 PAX");
+ await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+ await page.locator("#searchInput").fill("Fobia");
+ await page.locator("#searchResults").getByRole("button",{name:"Fobia",exact:true}).click();
+ await expect(page.locator("#jluGlobalBookDialog")).toContainText("Limitação");
+});

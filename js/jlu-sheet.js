@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v48";
+var VERSION="20261206-sheet-native-v49";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -634,10 +634,10 @@ function labelFor(name){
   if(/^Origin Line/.test(name))return"Linha de Origem "+name.split(" ").pop();
   if(/^Archetype Line/.test(name))return"Linha de Arquétipo "+name.split(" ").pop();
   if(/^LIMITATION /.test(name)||name==="Limitation 9")return"Limitação "+(name.match(/\d+/)||["9"])[0];
-  if(/^TRAIT /.test(name)||name==="Trait 9")return"Traço "+(name.match(/\d+/)||["9"])[0];
+  if(/^TRAIT \d+$/i.test(name))return"Traço "+(name.match(/\d+/)||["9"])[0];
   if(/^TRAIT COST/.test(name))return"Custo do traço "+name.split(" ").pop();
-  if(/^KNOWLEDGE /.test(name)||name==="Knowledge 9")return"Perícia "+(name.match(/\d+/)||["9"])[0];
-  if(/^KNOWLEDGE COST/.test(name))return"Custo da perícia "+name.split(" ").pop();
+  if(/^KNOWLEDGE \d+$/i.test(name))return"Conhecimento (Perícia) "+(name.match(/\d+/)||["9"])[0];
+  if(/^KNOWLEDGE COST/.test(name))return"Custo do Conhecimento "+name.split(" ").pop();
   if(/^Powers Line/.test(name))return"Poder";
   if(/^Powers PAX/.test(name))return"PAX gasto";
   if(/^Tactics/.test(name))return name.replace("Tactics","Táticas");
@@ -656,7 +656,7 @@ function mobileGroups(){
     ["Táticas e Inspirar",["Tactics Roll","Tactics Field 1","Tactics Field 2","Tactics Field 3","Tactics Field 4","Tactics Field 5","Inspire Roll","Inspire Field 1","Inspire Field 2"]],
     ["Limitações",["LIMITATION 1","LIMITATION 2","LIMITATION 3","LIMITATION 4","LIMITATION 5","LIMITATION 6","LIMITATION 7","LIMITATION 8","Limitation 9"]],
     ["Traços",["TRAIT 1","TRAIT COST 1","TRAIT 2","TRAIT COST 2","TRAIT 3","TRAIT COST 3","TRAIT 4","TRAIT COST 4","TRAIT 5","TRAIT COST 5","TRAIT 6","TRAIT COST 6","TRAIT 7","TRAIT COST 7","TRAIT 8","TRAIT COST 8","Trait 9","TRAIT COST 9"]],
-    ["Perícias",["KNOWLEDGE 1","KNOWLEDGE COST 1","KNOWLEDGE 2","KNOWLEDGE COST 2","KNOWLEDGE 3","KNOWLEDGE COST 3","KNOWLEDGE 4","KNOWLEDGE COST 4","KNOWLEDGE 5","KNOWLEDGE COST 5","KNOWLEDGE 6","KNOWLEDGE COST 6","KNOWLEDGE 7","KNOWLEDGE COST 7","KNOWLEDGE 8","KNOWLEDGE COST 8","Knowledge 9","KNOWLEDGE COST 9"]],
+    ["Conhecimentos (Perícias)",["KNOWLEDGE 1","KNOWLEDGE COST 1","KNOWLEDGE 2","KNOWLEDGE COST 2","KNOWLEDGE 3","KNOWLEDGE COST 3","KNOWLEDGE 4","KNOWLEDGE COST 4","KNOWLEDGE 5","KNOWLEDGE COST 5","KNOWLEDGE 6","KNOWLEDGE COST 6","KNOWLEDGE 7","KNOWLEDGE COST 7","KNOWLEDGE 8","KNOWLEDGE COST 8","Knowledge 9","KNOWLEDGE COST 9"]],
     ["Poderes",["Powers Line 1","Powers PAX 1","Powers Line 2","Powers PAX 2"].concat(Array.from({length:29},function(_,i){return["Powers Line 3."+i,"Powers PAX 3."+i];}).flat())]
   ];
 }
@@ -686,12 +686,12 @@ function highlightPanelField(name){var panel=el("jluSheetMobileEditor");if(!pane
 /* The reference is a separate UI. It never draws or modifies the official sheet. */
 let referenceData=null,referenceLoad=null,referenceField="",bookDocument=null,bookTask=null,bookGeneration=0;
 function refNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
-function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line /.test(field)?"Poder":"";}
+function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line \d+$/.test(field)?"Poder":/^TRAIT \d+$/i.test(field)?"Traço":/^KNOWLEDGE \d+$/i.test(field)?"Conhecimento":/^LIMITATION \d+$/i.test(field)?"Limitação":"";}
 function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
 function refMatch(text,kind){
   const q=refNorm(text);if(!q||!referenceData)return null;
   const found=referenceData.entries.filter(e=>e.kind===kind).map(e=>({e,key:refNorm(e.name).replace(/^o /,"")}));
-  return found.sort((a,b)=>b.key.length-a.key.length).find(x=>q===x.key||q===refNorm(x.e.name)||(" "+q+" ").includes(" "+x.key+" "))?.e||null;
+  return (found.find(x=>q===x.key||q===refNorm(x.e.name))||found.sort((a,b)=>b.key.length-a.key.length).find(x=>(" "+q+" ").includes(" "+x.key+" ")))?.e||null;
 }
 async function loadReference(){
   if(referenceData)return referenceData;
@@ -702,7 +702,7 @@ function updateReferenceHint(){
   const hint=el("jluReferenceHint"),btn=el("jluReferenceContext");
   if(!hint||!btn)return;
   const kind=refKind(referenceField),value=kind?get(referenceField):"",entry=refMatch(value,kind);
-  hint.textContent=kind?(entry?entry.name+(kind==="Poder"?(refGrade(value)?" · Grau "+refGrade(value):" · Grau não informado"):""):value?"Pesquisar: "+value:"Digite o nome de "+kind.toLowerCase()+" no campo da ficha."):"Selecione um campo de Origem, Arquétipo ou Poder para consultar suas regras.";
+  hint.textContent=kind?(entry?entry.name+(kind==="Poder"?(refGrade(value)?" · Grau "+refGrade(value):" · Grau não informado"):""):value?"Pesquisar: "+value:"Digite o nome de "+kind.toLowerCase()+" no campo da ficha."):"Selecione Origem, Arquétipo, Poder, Traço, Limitação ou Perícia (Conhecimento).";
   btn.hidden=!kind;btn.disabled=!kind;btn.textContent=entry?"Consultar "+entry.name:"Consultar campo";
 }
 function refTrack(target){
@@ -732,7 +732,7 @@ async function unlinkBook(d){
 function refDialog(){
   let d=el("jluReferenceDialog");if(d)return d;
   d=document.createElement("dialog");d.id="jluReferenceDialog";d.className="jlu-reference-dialog";
-  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar poder, origem ou arquétipo" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>O livro permanece no seu dispositivo.</span></footer>';
+  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar regra, poder, traço ou conhecimento" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>O livro permanece no seu dispositivo.</span></footer>';
   document.body.appendChild(d);const q=s=>d.querySelector(s);
   q("[data-ref-close]").onclick=()=>d.close();
   q("[data-ref-query]").oninput=()=>renderReferenceList(d);
@@ -757,7 +757,7 @@ function refElement(tag,text,cls){const e=document.createElement(tag);if(text!==
 function renderReferenceList(d,selected){
   const q=refNorm(d.querySelector("[data-ref-query]").value),kind=d.querySelector("[data-ref-kind]").value;
   const host=d.querySelector("[data-ref-results]");host.replaceChildren();
-  const items=referenceData.entries.filter(e=>(!kind||e.kind===kind)&&(!q||refNorm(e.name).includes(q)||e.sections.some(s=>refNorm(s.name).includes(q))));
+  const items=referenceData.entries.filter(e=>(!kind||e.kind===kind)&&(!q||refNorm(e.name).includes(q)||e.sections.some(s=>refNorm(s.name).includes(q))||refNorm(e.summary).includes(q)||refNorm(e.keywords).includes(q)));
   for(const e of items){const b=refElement("button",e.name+" · p. "+e.page);b.type="button";b.classList.toggle("active",e===selected||e===d._entry);b.onclick=()=>{renderReferenceDetail(d,e);renderReferenceList(d,e);};host.append(b);}
   if(!items.length)host.append(refElement("p","Nenhuma entrada encontrada. Tente outro nome."));
 }
@@ -766,8 +766,11 @@ function renderReferenceDetail(d,e){
   const h=d.querySelector("[data-ref-detail]");h.replaceChildren();
   h.append(refElement("h2",e.name),refElement("p",e.kind+" · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau (custo indicado)":e.fixedCost!=null?" · "+e.fixedCost+" PAX por compra":"")));
   if(e.summary)h.append(refElement("p",e.summary));
+  if(e.category)h.append(refElement("p","Categoria: "+e.category));
+  if(e.kind==="Conhecimento")h.append(refElement("p","Perícias na ficha correspondem aos Conhecimentos do livro. A compra concede todas as habilidades listadas; benefícios gratuitos e descontos podem alterar o custo base.","jlu-ref-note"));
+  if(e.kind==="Limitação")h.append(refElement("p","Defina a fonte, a circunstância e a consequência com o Editor. Limitações personalizadas são permitidas. Nenhum efeito ou desconto é aplicado automaticamente.","jlu-ref-note"));
   const existing=schema.fields.find(x=>refKind(x.name)===e.kind&&refMatch(get(x.name),e.kind)===e)?.name;
-  const field=d._field||existing||(e.kind==="Origem"?"Origin":e.kind==="Arquétipo"?"Archetype":schema.fields.find(x=>/^Powers Line /.test(x.name)&&!trim(get(x.name)))?.name||""),matching=refMatch(get(field),refKind(field))===e;
+  const field=d._field||existing||(e.kind==="Origem"?"Origin":e.kind==="Arquétipo"?"Archetype":schema.fields.find(x=>refKind(x.name)===e.kind&&!trim(get(x.name)))?.name||""),matching=refMatch(get(field),refKind(field))===e;
   let grade=matching?refGrade(get(field)):null;
   const grades=[...new Set(e.sections.map(s=>s.grade).filter(Boolean))].sort((a,b)=>a-b);
   let gradeSelect=null;
@@ -797,20 +800,22 @@ function renderReferenceDetail(d,e){
       if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit||4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
       list.append(card);
     }
-    if(!e.sections.length)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
+    if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
   }
   if(gradeSelect)gradeSelect.onchange=showSections;showSections();
   if(field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
     const standard=refElement("label",undefined,"jlu-ref-check");let check=null;
-    if(e.kind==="Poder"&&((e.cost!=null&&gradeSelect)||e.fixedCost!=null)){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
+    if((e.kind==="Poder"&&((e.cost!=null&&gradeSelect)||e.fixedCost!=null))||(["Traço","Conhecimento"].includes(e.kind)&&e.fixedCost!=null)){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
     apply.onclick=()=>{
       if(d._sheetId!==activeId){d.close();return;}
       const degree=gradeSelect?.value?Number(gradeSelect.value):null;
       if(e.kind==="Poder"&&gradeSelect&&!degree){flags.textContent="Escolha o Grau antes de preencher.";return;}
       if(!d._field&&trim(get(field))&&!matching&&!confirm("Substituir o campo "+labelFor(field)+"?"))return;
+      const current=trim(get(field));
+      if(e.kind==="Limitação"&&matching&&current&&refNorm(current)!==refNorm(e.name)){if(!confirm("Substituir a descrição personalizada da Limitação pelo nome do catálogo?"))return;}
       set(field,e.name+(degree?" · Grau "+degree:""));
-      if(check?.checked&&(degree||e.fixedCost!=null)){const costField=field.replace("Powers Line ","Powers PAX ");if(fieldSpec(costField))set(costField,String(e.fixedCost??e.cost*degree),{immediate:true});}
+      if(check?.checked&&(degree||e.fixedCost!=null)){const costField=e.kind==="Traço"?"TRAIT COST "+field.match(/\d+$/)[0]:e.kind==="Conhecimento"?"KNOWLEDGE COST "+field.match(/\d+$/)[0]:field.replace("Powers Line ","Powers PAX ");if(fieldSpec(costField))set(costField,String(e.fixedCost??e.cost*degree),{immediate:true});}
       updateReferenceHint();d.close();
     };
   }
