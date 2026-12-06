@@ -896,3 +896,30 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
   await page.evaluate(()=>window.TerraOmegaApp.backupExport.close());
   await expectNoPageErrors(errors);
 });
+
+
+test("Ficha JLU abre, calcula PAX e permanece legível no mobile",async({page},testInfo)=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#sub-capa-ficha")).toHaveClass(/active/);
+  await expect(page.locator("#jluSheetPageHost .jlu-sheet-page")).toBeVisible();
+  await expect(page.locator("#jluSheetBudget")).toContainText("PAX gastos");
+
+  await page.locator('[data-jlu-field="HERO NAME"]').fill("Herói de Teste");
+  await page.locator('[data-jlu-field="Attribute Base 2"]').fill("6");
+  await expect.poll(()=>page.locator('[data-jlu-field="Attack Total"]').inputValue()).toBe("7");
+  await expect(page.locator("#jluSheetBudget")).toContainText("10 PAX gastos");
+
+  await page.locator('[data-jlu-field="Attribute Base 2"]').fill("9");
+  await expect(page.locator("#jluSheetWarnings")).not.toBeHidden();
+  await expect(page.locator("#jluSheetWarnings")).toContainText("ultrapassa o limite");
+
+  if(testInfo.project.name.includes("mobile")){
+    const width=await page.locator("#jluSheetPageHost .jlu-sheet-page").evaluate(el=>el.getBoundingClientRect().width);
+    expect(width).toBeGreaterThanOrEqual(700);
+    await expect(page.locator("#jluSheetMobileEditBtn")).toBeVisible();
+    await page.locator("#jluSheetMobileEditBtn").click();
+    await expect(page.locator("#jluSheetMobileEditor")).toHaveClass(/open/);
+  }
+  await expectNoPageErrors(errors);
+});
