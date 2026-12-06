@@ -1650,7 +1650,7 @@ function checkJluSheet(){
     fail("Aba Ficha JLU não está completamente conectada à Capa.");
   }
   if(!router.includes("route:'/capa/ficha'") ||
-     !navigation.includes('JLU_SHEET_VERSION="20261206-sheet-v1a"') ||
+     !navigation.includes('JLU_SHEET_VERSION="20261206-sheet-v1b"') ||
      !navigation.includes("ensureJluSheet") ||
      !navigation.includes("sub-capa-ficha")){
     fail("Rota/carregamento sob demanda da Ficha JLU está incompleto.");
