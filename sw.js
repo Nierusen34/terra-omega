@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-mobile-focus-v5rc6";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-sheet-zoom-effects-v5rc7";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
