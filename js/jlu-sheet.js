@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v47";
+var VERSION="20261206-sheet-native-v48";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -709,26 +709,43 @@ function refTrack(target){
   const name=target?.name||target?.getAttribute?.("data-jlu-mobile")||"";
   if(refKind(name)){referenceField=name;updateReferenceHint();}
 }
+async function saveLocalBook(bytes){
+  const db=await sheetDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readwrite");tx.objectStore("snapshots").put(bytes,"rulebook");tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+}
+async function loadLocalBook(bytes){
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+  if(hash!=="ac563363cbccf0c3eb9758374292ea882964bc569d70e6926f6783a636edee06")throw Error("Selecione a mesma edição do livro básico usada no projeto.");
+  const lib=nativeLib||await import(PDFJS_BASE+"build/pdf.mjs");lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
+  const task=lib.getDocument({data:bytes.slice(),isEvalSupported:false,cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"});
+  const doc=await task.promise;if(doc.numPages!==336){await task.destroy();throw Error("Livro incompatível");}
+  if(bookTask)await bookTask.destroy();bookTask=task;bookDocument=doc;
+}
+let restoringBook=null;
+function restoreLocalBook(d){
+  if(bookDocument||restoringBook)return;
+  restoringBook=(async()=>{try{const bytes=await readSnapshot("rulebook");if(!bytes)return;await loadLocalBook(bytes instanceof Uint8Array?bytes:new Uint8Array(bytes));d.querySelector("[data-ref-book-status]").textContent="Livro vinculado neste navegador. Nenhum arquivo enviado.";if(d.open&&d._entry)renderReferenceDetail(d,d._entry);}catch(e){console.warn("Livro local não disponível",e);}finally{restoringBook=null;}})();
+}
+async function unlinkBook(d){
+  if(!confirm("Remover a cópia local do livro? As fichas salvas não serão afetadas."))return;
+  try{const db=await sheetDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readwrite");tx.objectStore("snapshots").delete("rulebook");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});if(bookTask)await bookTask.destroy();bookTask=null;bookDocument=null;d.querySelector("[data-ref-book-status]").textContent="Livro desvinculado. O catálogo continua disponível.";if(d._entry)renderReferenceDetail(d,d._entry);}catch(e){console.warn(e);}
+}
 function refDialog(){
   let d=el("jluReferenceDialog");if(d)return d;
   d=document.createElement("dialog");d.id="jluReferenceDialog";d.className="jlu-reference-dialog";
-  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar poder, origem ou arquétipo" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>O livro permanece no seu dispositivo.</span></footer>';
+  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar poder, origem ou arquétipo" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>O livro permanece no seu dispositivo.</span></footer>';
   document.body.appendChild(d);const q=s=>d.querySelector(s);
   q("[data-ref-close]").onclick=()=>d.close();
   q("[data-ref-query]").oninput=()=>renderReferenceList(d);
   q("[data-ref-kind]").onchange=()=>renderReferenceList(d);
   q("[data-ref-book]").onclick=()=>q("[data-ref-file]").click();
+  q("[data-ref-unlink]").onclick=()=>unlinkBook(d);
   q("[data-ref-file]").onchange=async()=>{
     const file=q("[data-ref-file]").files?.[0];if(!file)return;
     const status=q("[data-ref-book-status]");status.textContent="Verificando livro…";
     try{
       const bytes=new Uint8Array(await file.arrayBuffer());
-      const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
-      if(hash!=="ac563363cbccf0c3eb9758374292ea882964bc569d70e6926f6783a636edee06")throw Error("Selecione a mesma edição do livro básico usada no projeto.");
-      const lib=nativeLib||await import(PDFJS_BASE+"build/pdf.mjs");lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
-      const task=lib.getDocument({data:bytes,isEvalSupported:false,cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"});
-      const doc=await task.promise;if(doc.numPages!==336){await task.destroy();throw Error("Livro incompatível");}
-      if(bookTask)await bookTask.destroy();bookTask=task;bookDocument=doc;status.textContent="Livro vinculado nesta sessão. Nenhum arquivo enviado.";
+      await loadLocalBook(bytes);
+      try{await saveLocalBook(bytes);status.textContent="Livro vinculado neste navegador. Nenhum arquivo enviado.";}catch(e){status.textContent="Livro vinculado nesta sessão; armazenamento permanente indisponível.";}
       if(d._entry)renderReferenceDetail(d,d._entry);
     }catch(e){status.textContent=e.message||"Não foi possível abrir o livro.";console.warn(e);}
     finally{q("[data-ref-file]").value="";}
@@ -747,9 +764,10 @@ function renderReferenceList(d,selected){
 function renderReferenceDetail(d,e){
   bookGeneration++;d._entry=e;
   const h=d.querySelector("[data-ref-detail]");h.replaceChildren();
-  h.append(refElement("h2",e.name),refElement("p",e.kind+" · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau (custo indicado)":"")));
+  h.append(refElement("h2",e.name),refElement("p",e.kind+" · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau (custo indicado)":e.fixedCost!=null?" · "+e.fixedCost+" PAX por compra":"")));
   if(e.summary)h.append(refElement("p",e.summary));
-  const field=d._field||(e.kind==="Origem"?"Origin":e.kind==="Arquétipo"?"Archetype":schema.fields.find(x=>/^Powers Line /.test(x.name)&&!trim(get(x.name)))?.name||""),matching=refMatch(get(field),refKind(field))===e;
+  const existing=schema.fields.find(x=>refKind(x.name)===e.kind&&refMatch(get(x.name),e.kind)===e)?.name;
+  const field=d._field||existing||(e.kind==="Origem"?"Origin":e.kind==="Arquétipo"?"Archetype":schema.fields.find(x=>/^Powers Line /.test(x.name)&&!trim(get(x.name)))?.name||""),matching=refMatch(get(field),refKind(field))===e;
   let grade=matching?refGrade(get(field)):null;
   const grades=[...new Set(e.sections.map(s=>s.grade).filter(Boolean))].sort((a,b)=>a-b);
   let gradeSelect=null;
@@ -776,7 +794,7 @@ function renderReferenceDetail(d,e){
       const meta=[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");if(meta)card.append(refElement("p",meta));
       if(s.summary)card.append(refElement("p",s.summary));
       if(s.kit?.length)card.append(refElement("p",s.kit.join(" · ")));
-      if(e.kind==="Arquétipo"&&s.name&&!/^(HABILIDADES|LIMITAÇÃO|VONTADE SUPERIOR)/i.test(s.name)&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit||4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
+      if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit||4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
       list.append(card);
     }
     if(!e.sections.length)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
@@ -785,14 +803,14 @@ function renderReferenceDetail(d,e){
   if(field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
     const standard=refElement("label",undefined,"jlu-ref-check");let check=null;
-    if(e.kind==="Poder"&&e.cost!=null&&gradeSelect){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
+    if(e.kind==="Poder"&&((e.cost!=null&&gradeSelect)||e.fixedCost!=null)){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
     apply.onclick=()=>{
       if(d._sheetId!==activeId){d.close();return;}
       const degree=gradeSelect?.value?Number(gradeSelect.value):null;
       if(e.kind==="Poder"&&gradeSelect&&!degree){flags.textContent="Escolha o Grau antes de preencher.";return;}
       if(!d._field&&trim(get(field))&&!matching&&!confirm("Substituir o campo "+labelFor(field)+"?"))return;
       set(field,e.name+(degree?" · Grau "+degree:""));
-      if(check?.checked&&degree){const costField=field.replace("Powers Line ","Powers PAX ");if(fieldSpec(costField))set(costField,String(e.cost*degree),{immediate:true});}
+      if(check?.checked&&(degree||e.fixedCost!=null)){const costField=field.replace("Powers Line ","Powers PAX ");if(fieldSpec(costField))set(costField,String(e.fixedCost??e.cost*degree),{immediate:true});}
       updateReferenceHint();d.close();
     };
   }
@@ -823,7 +841,7 @@ async function openReference(context=true){
     d.querySelector("[data-ref-query]").value=entry?entry.name:kind?get(field).replace(/\s*(?:·|-)?\s*grau\s+[1-5iv]+\s*$/i,""):"";
     d.querySelector("[data-ref-note]").textContent=referenceData.entries.length+" entradas · "+referenceData.source;
     d.querySelector("[data-ref-detail]").replaceChildren(refElement("p","Selecione uma entrada para consultar."));
-    renderReferenceList(d,entry);if(entry)renderReferenceDetail(d,entry);if(!d.open)d.showModal();
+    renderReferenceList(d,entry);if(entry)renderReferenceDetail(d,entry);if(!d.open)d.showModal();restoreLocalBook(d);
   }catch(e){setStatus("Não foi possível carregar o catálogo de regras","error");console.error(e);}
 }
 function backupAllSheets(){
