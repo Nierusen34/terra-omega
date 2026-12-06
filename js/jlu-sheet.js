@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc8";
+var VERSION="20261206-sheet-native-v5rc9";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -970,6 +970,19 @@ async function loadLocalBook(bytes){
 // Geometric index generated from the exact, hash-verified local rulebook.
 // Public metadata contains only title hashes and page/column positions, not rules.
 const effectPageCache=new Map();
+let localEffectPack=null,restoringEffects=null;
+const EFFECT_PACK_KEY="power-effects-v1";
+function validateEffectPack(data){
+  if(data?.schema!==1||data.type!=="terra-omega-jlu-power-effects-local"||data.sourceSha256!=="ac563363cbccf0c3eb9758374292ea882964bc569d70e6926f6783a636edee06")throw Error("Arquivo de descrições JLU incompatível.");
+  if(!data.pages||Object.keys(data.pages).length!==109)throw Error("Pacote de descrições incompleto.");
+  for(let p=74;p<=182;p++){const rows=data.pages[p];if(!Array.isArray(rows)||!rows.length||rows.length>300||rows.some(row=>!Array.isArray(row)||row.length!==3||![0,1].includes(row[0])||!Number.isFinite(row[1])||row[1]<43||row[1]>800||typeof row[2]!=="string"||row[2].length>1000))throw Error("Dados inválidos na página "+p+".");}
+  return data;
+}
+async function persistEffectPack(data){const db=await sheetDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readwrite");tx.objectStore("snapshots").put(data,EFFECT_PACK_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
+function refreshEffectPackStatus(d){const node=d.querySelector("[data-ref-pack-status]");if(node)node.textContent=localEffectPack?"Catálogo completo de poderes vinculado neste dispositivo.":"Catálogo leve não vinculado. Importe o arquivo JSON de descrições uma única vez.";
+ const remove=d.querySelector("[data-ref-pack-remove]");if(remove)remove.hidden=!localEffectPack;}
+function restoreEffectPack(d){if(localEffectPack||restoringEffects){refreshEffectPackStatus(d);return;}restoringEffects=(async()=>{try{const data=await readSnapshot(EFFECT_PACK_KEY);if(data){localEffectPack=validateEffectPack(data);refreshEffectPackStatus(d);if(d.open&&d._entry)renderReferenceDetail(d,d._entry);}}catch(e){console.warn("Pacote de poderes indisponível",e);}finally{restoringEffects=null;}})();}
+async function unlinkEffectPack(d){if(!confirm("Remover somente as descrições locais dos poderes? Nenhuma ficha será apagada."))return;try{const db=await sheetDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readwrite");tx.objectStore("snapshots").delete(EFFECT_PACK_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});localEffectPack=null;refreshEffectPackStatus(d);if(d._entry)renderReferenceDetail(d,d._entry);}catch(e){console.warn(e);}}
 let effectAnchorPromise=null;
 function effectKey(text){return refNorm(String(text||"").replace(/\u00ad/g,""));}
 function effectHash(text){let h=2166136261;for(const c of effectKey(text))h=Math.imul(h^c.charCodeAt(0),16777619);return h&65535;}
@@ -1055,7 +1068,7 @@ function effectRanges(a,b){
   return ranges;
 }
 async function loadPowerEffects(entry,sections){
-  const doc=bookDocument;if(!doc)return new Map();
+  const doc=bookDocument,pack=localEffectPack;if(!doc&&!pack)return new Map();
   const all=await loadEffectAnchors();
   const begin=all.findIndex(a=>a.kind===2&&a.hash===effectHash(entry.name)&&a.page>=entry.page&&a.page<=entry.end);
   if(begin<0)throw Error("Poder ausente do índice geométrico");
@@ -1067,12 +1080,12 @@ async function loadPowerEffects(entry,sections){
   }
   if(!sections.length)matches.set(entry.name,begin);
   for(const [name,i] of matches){
-    if(doc!==bookDocument)return new Map();
+    if(doc!==bookDocument||pack!==localEffectPack)return new Map();
     const a=all[i],b=all[i+1];if(!b)continue;
     const ranges=effectRanges(a,b),rows=[];
     for(const range of ranges){
       // Read only the body bounded by real PDF headings; do not guess boundaries from font sizes.
-      const lines=await effectPage(doc,range.page);
+      const lines=pack?pack.pages[range.page].map(([col,y,text])=>({page:range.page,col,y,text})):await effectPage(doc,range.page);
       rows.push(...lines.filter(line=>line.col===range.col&&line.y>range.y1&&line.y<range.y2));
     }
     const text=effectText(rows),heading=a.kind===1||name==="CARACTERÍSTICAS ÚNICAS";
@@ -1106,7 +1119,7 @@ function appendPowerEffect(card,effect,doc){
   else if(effect.heading){card.append(refElement("p","Seção do livro; consulte as habilidades seguintes.","jlu-ref-note"));return;}
   const pageLabel="Livro básico · p. "+effect.page+(effect.end!==effect.page?"–"+effect.end:"");
   card.append(refElement("small",pageLabel,"jlu-ref-source"));
-  if(!effect.ranges.length)return;
+  if(!effect.ranges.length||!doc){if(!effect.text)card.append(refElement("p","Trecho textual indisponível. Vincule o PDF original para conferir a página.","jlu-ref-note"));return;}
   const box=refElement("div"),button=refElement("button",effect.text?"Ver trecho original":"Exibir trecho original da habilidade");button.type="button";
   card.append(button,box);
   button.onclick=async()=>{
@@ -1131,13 +1144,16 @@ async function unlinkBook(d){
 function refDialog(){
   let d=el("jluReferenceDialog");if(d)return d;
   d=document.createElement("dialog");d.id="jluReferenceDialog";d.className="jlu-reference-dialog";
-  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar regra, poder, traço ou conhecimento" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>O livro permanece no seu dispositivo.</span></footer>';
+  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar regra, poder, traço ou conhecimento" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>PDF não vinculado. O arquivo permanece no seu dispositivo.</span><button type="button" data-ref-pack>Importar descrições dos poderes (.json)</button><button type="button" data-ref-pack-remove hidden>Remover descrições locais</button><input type="file" accept="application/json,.json" data-ref-pack-file hidden><span data-ref-pack-status>Catálogo leve não vinculado.</span></footer>';
   document.body.appendChild(d);const q=s=>d.querySelector(s);
   q("[data-ref-close]").onclick=()=>d.close();
   q("[data-ref-query]").oninput=()=>renderReferenceList(d);
   q("[data-ref-kind]").onchange=()=>renderReferenceList(d);
   q("[data-ref-book]").onclick=()=>q("[data-ref-file]").click();
   q("[data-ref-unlink]").onclick=()=>unlinkBook(d);
+  q("[data-ref-pack]").onclick=()=>q("[data-ref-pack-file]").click();
+  q("[data-ref-pack-remove]").onclick=()=>unlinkEffectPack(d);
+  q("[data-ref-pack-file]").onchange=async()=>{const input=q("[data-ref-pack-file]"),file=input.files?.[0],status=q("[data-ref-pack-status]");if(!file)return;status.textContent="Verificando catálogo de poderes…";try{if(file.size>2000000)throw Error("Selecione o pacote JSON de descrições, não o backup da ficha.");const data=validateEffectPack(JSON.parse(await file.text()));localEffectPack=data;try{await persistEffectPack(data);refreshEffectPackStatus(d);}catch(e){refreshEffectPackStatus(d);status.textContent="Descrições disponíveis nesta sessão; não foi possível salvar no dispositivo.";}if(d._entry)renderReferenceDetail(d,d._entry);}catch(e){status.textContent=e.message||"Falha ao importar descrições.";console.warn(e);}finally{input.value="";}};
   q("[data-ref-file]").onchange=async()=>{
     const file=q("[data-ref-file]").files?.[0];if(!file)return;
     const status=q("[data-ref-book-status]");status.textContent="Verificando livro…";
@@ -1222,7 +1238,8 @@ function renderReferenceDetail(d,e){
   const list=refElement("div",undefined,"jlu-ref-abilities");h.append(list);
   const sections=powerSections(e);
   let effects=null;
-  const effectDoc=bookDocument;
+  const effectDoc=bookDocument,effectPack=localEffectPack,hasEffectSource=!!(effectDoc||effectPack);
+  if(e.kind==="Poder"&&!hasEffectSource&&sections.some(s=>!s.summary&&!/^GRAU\s+\d+$/i.test(s.name))){const help=refElement("section",undefined,"jlu-ref-source-notice");help.append(refElement("strong","Descrições completas não vinculadas"),refElement("p","Os resumos disponíveis aparecem abaixo. Para consultar todos os efeitos, importe uma única vez o catálogo leve (.json) ou vincule o PDF oficial."));const b=refElement("button","Importar catálogo de descrições");b.type="button";b.onclick=()=>d.querySelector("[data-ref-pack-file]").click();const pdf=refElement("button","Vincular PDF");pdf.type="button";pdf.onclick=()=>d.querySelector("[data-ref-file]").click();help.append(b,pdf);h.insertBefore(help,list);}
   function showSections(){
     grade=gradeSelect?.value?Number(gradeSelect.value):null;list.replaceChildren();
     const tier=get("Tier"),tierLimit={D:2,C:3,B:4,A:5}[tier];
@@ -1230,8 +1247,11 @@ function renderReferenceDetail(d,e){
     if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
     if(e.kind==="Poder"&&grade&&tierLimit&&tier!=="S"&&grade===tierLimit)flags.textContent+=" O Grau máximo do Tier é reservado ao Kit de Origem; verifique se este poder pertence ao Kit.";
     if(e.kind==="Arquétipo"){const count={E:0,D:2,C:2,B:3,A:3,S:4}[tier];flags.textContent="Escolha "+(count??"as")+" habilidades conforme o Tier; consultar não significa adquirir todas.";}
+    let lastDisplayedGrade=null;
     for(const s of sections){
       const isGrade=e.kind==="Poder"&&/^GRAU\s+\d+$/i.test(s.name);
+      if(e.kind==="Poder"&&s.grade&&s.grade!==lastDisplayedGrade&&!isGrade){const heading=refElement("h3","Grau "+s.grade,"jlu-ref-grade-heading");list.append(heading);}
+      if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
       if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?"current":"future";
       const label=s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?"Grau "+s.grade+" · Disponível pelo Grau":"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
@@ -1240,8 +1260,8 @@ function renderReferenceDetail(d,e){
       const effect=effects?.get(s.name);
       if(effect){appendPowerEffect(card,effect,effectDoc);}
       else if(isGrade&&effects!==null&&!s.summary)card.append(refElement("p","Habilidades deste Grau abaixo.","jlu-ref-note"));
-      else if(e.kind==="Poder"&&effectDoc&&effects===null)card.append(refElement("p","Carregando descrição do livro…","jlu-ref-note"));
-      else if(s.summary)card.append(refElement("p",s.summary));
+      else if(s.summary){card.append(refElement("p",s.summary,"jlu-ref-effect"));if(s.summaryType==="resumo-editorial")card.append(refElement("small","Resumo de regras · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:""),"jlu-ref-source"));}
+      else if(e.kind==="Poder"&&hasEffectSource&&effects===null)card.append(refElement("p","Carregando descrição…","jlu-ref-note"));
       else if(!s.heading){const read=refElement("button","Ver regras no livro");read.type="button";read.onclick=()=>{if(!bookDocument){d.querySelector("[data-ref-file]").click();return;}const existing=h.querySelector(".jlu-ref-book-pages");if(existing){existing.scrollIntoView({block:"start"});return;}renderBookPages(d,e,h,read).then(()=>h.querySelector(".jlu-ref-book-pages")?.scrollIntoView({block:"start"})).catch(console.warn);};card.append(read);}
       if(s.kit?.length)card.append(refElement("p",s.kit.join(" · ")));
       if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={E:0,D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit??4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
@@ -1250,13 +1270,13 @@ function renderReferenceDetail(d,e){
     if(!sections.length&&e.kind==="Poder"){
       const effect=effects?.get(e.name);
       if(effect){const card=refElement("section",undefined,"jlu-ref-ability");card.append(refElement("strong","Regra do poder"));appendPowerEffect(card,effect,effectDoc);list.append(card);}
-      else if(effectDoc&&effects===null)list.append(refElement("p","Carregando regra do livro…","jlu-ref-note"));
+      else if(hasEffectSource&&effects===null)list.append(refElement("p","Carregando regra do livro…","jlu-ref-note"));
       else list.append(refElement("p","Consulte as páginas originais para esta regra.","jlu-ref-note"));
     }else if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
   }
   if(gradeSelect)gradeSelect.onchange=showSections;showSections();
-  if(e.kind==="Poder"&&effectDoc){loadPowerEffects(e,sections).then(result=>{if(d._entry!==e||!h.contains(list)||bookDocument!==effectDoc)return;effects=result;showSections();}).catch(err=>{console.warn("Descrição local indisponível",err);if(d._entry===e&&h.contains(list)){effects=new Map();showSections();}});}
-  if(e.kind==="Poder")h.append(refElement("p",effectDoc?"Descrições extraídas das posições verificadas no PDF local. Você também pode abrir o trecho original de cada habilidade.":"Vincule o PDF do livro básico uma vez para exibir os efeitos de cada habilidade diretamente aqui. O arquivo permanece no seu dispositivo.","jlu-ref-note"));
+  if(e.kind==="Poder"&&hasEffectSource){loadPowerEffects(e,sections).then(result=>{if(d._entry!==e||!h.contains(list)||bookDocument!==effectDoc||localEffectPack!==effectPack)return;effects=result;showSections();}).catch(err=>{console.warn("Descrição local indisponível",err);if(d._entry===e&&h.contains(list)){effects=new Map();showSections();}});}
+  if(e.kind==="Poder")h.append(refElement("p",effectPack?"Descrições do catálogo local, extraídas do livro básico.":effectDoc?"Descrições extraídas do PDF local.":"Resumos de regras disponíveis acima; para o catálogo completo, vincule o PDF ou importe o pacote de descrições.","jlu-ref-note"));
   else if(e.sections.some(s=>!s.summary&&!s.heading))h.append(refElement("p","As entradas sem resumo individual podem ser consultadas diretamente nas páginas do livro vinculado.","jlu-ref-note"));
   if(field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
@@ -1320,7 +1340,7 @@ async function openReference(context=true){
     d.querySelector("[data-ref-query]").value=entry?entry.name:kind?get(field).replace(/\s*(?:·|-)?\s*grau\s+[1-5iv]+\s*$/i,""):"";
     d.querySelector("[data-ref-note]").textContent=referenceData.entries.length+" entradas · "+referenceData.source;
     d.querySelector("[data-ref-detail]").replaceChildren(refElement("p","Selecione uma entrada para consultar."));
-    renderReferenceList(d,entry);if(entry)renderReferenceDetail(d,entry);if(!d.open)d.showModal();restoreLocalBook(d);
+    renderReferenceList(d,entry);if(entry)renderReferenceDetail(d,entry);if(!d.open)d.showModal();restoreLocalBook(d);restoreEffectPack(d);
   }catch(e){setStatus("Não foi possível carregar o catálogo de regras","error");console.error(e);}
 }
 function backupAllSheets(){
