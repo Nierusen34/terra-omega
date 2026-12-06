@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v42";
+var VERSION="20261206-sheet-native-v43";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -223,6 +223,8 @@ function styleNativeWidget(node,name,w,option){
   const spec=fieldSpec(name);
   const readonly=CALCULATED.has(name)||spec?.readonly||!Object.hasOwn(activeSheet().fields,name);
   node.classList.add("jlu-pdf-widget");
+  if(/^(TRAIT|KNOWLEDGE|LIMITATION) \d+$/.test(name))node.classList.add("jlu-pdf-line-entry");
+  if(name==="Damage Mod")node.classList.add("jlu-pdf-damage-mod");
   node.closest("section")?.classList.add("jlu-pdf-widget-section");
   if(name==="Damage Dice"||["Tired","Wounded","Defeated"].includes(name))node.classList.add("jlu-pdf-native-toggle");
   node.classList.toggle("jlu-pdf-readonly",!!readonly);
@@ -248,15 +250,15 @@ function styleNativeWidget(node,name,w,option){
   }
 }
 function fitNativeText(node){
-  if(!node.classList.contains("jlu-pdf-tactics"))return;
+  if(!node.classList.contains("jlu-pdf-tactics")&&!node.classList.contains("jlu-pdf-line-entry"))return;
   node.style.removeProperty("font-size");
-  node.style.setProperty("font-size","calc(7px * var(--total-scale-factor,var(--scale-factor,1)))","important");
+  node.style.setProperty("font-size",node.classList.contains("jlu-pdf-line-entry")?"calc(9px * var(--total-scale-factor,var(--scale-factor,1)))":"calc(8px * var(--total-scale-factor,var(--scale-factor,1)))","important");
   const width=node.clientWidth;
   if(!width)return;
   const ctx=fitNativeText.ctx||(fitNativeText.ctx=document.createElement("canvas").getContext("2d"));
   const style=getComputedStyle(node);
   const size=parseFloat(style.fontSize);
-  ctx.font=style.fontWeight+" "+size+"px "+style.fontFamily;
+  ctx.font=style.fontStyle+" "+style.fontWeight+" "+size+"px "+style.fontFamily;
   const measured=ctx.measureText(node.value).width;
   if(measured>width-2)node.style.setProperty("font-size",Math.max(2,size*(width-4)/measured)+"px","important");
 }
@@ -292,6 +294,7 @@ function nativeChange(event){
   const option=widget?.buttonValue??widget?.exportValue??widget?.exportValues?.[0]??node.value;
   const value=node.type==="radio"||node.type==="checkbox"?(node.checked?option:"Off"):node.value;
   set(node.name,value);
+  fitNativeText(node);
 }
 async function initNative(){
   const host=el("jluSheetPageHost");
@@ -320,7 +323,7 @@ async function initNative(){
     if(nativeDoc.numPages!==3)throw Error("PDF inesperado");
     nativeFields=await nativeDoc.getFieldObjects();
     nativeBus.on("annotationlayerrendered",syncNativeFields);
-    nativeBus.on("scalechanging",()=>requestAnimationFrame(()=>{document.querySelectorAll(".jlu-pdf-tactics").forEach(fitNativeText);}));
+    nativeBus.on("scalechanging",()=>requestAnimationFrame(()=>{document.querySelectorAll(".jlu-pdf-tactics,.jlu-pdf-line-entry").forEach(fitNativeText);}));
     nativeBus.on("pagechanging",e=>{currentPage=e.pageNumber;updatePageButtons();});
     nativeBus.on("pagesinit",()=>{nativeViewer.currentScaleValue="page-width";nativeViewer.currentPageNumber=currentPage;});
     container.addEventListener("input",nativeChange);
