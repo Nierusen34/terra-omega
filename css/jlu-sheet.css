@@ -210,3 +210,27 @@ body.jlu-sheet-panel-open{overflow:hidden}
 
 /* Auxiliary controls outside the official PDF. */
 .jlu-tool-body{display:grid;gap:9px;margin-top:12px}.jlu-wizard-fields{display:grid;gap:7px;max-height:55dvh;overflow:auto}.jlu-wizard-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.jlu-wizard-row span{flex:1;min-width:120px}.jlu-wizard-row input{flex:1;min-width:70px;max-width:260px}.jlu-wizard-row input[placeholder=PAX]{flex:0 1 72px}.jlu-session-actions input[type=number]{width:65px}.jlu-roll-result{font-weight:700}.jlu-art-options canvas[hidden]{display:none!important}
+
+/* Mobile zoom controls: all controls stay reachable without horizontal scrolling. */
+.jlu-sheet-page-controls,.jlu-sheet-zoom-controls{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+#jluSheetZoomRange{width:clamp(60px,9vw,115px);min-width:0;accent-color:var(--accent);cursor:pointer;margin:0;touch-action:pan-x}
+.jlu-ref-effect{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+.jlu-ref-source{display:block;color:var(--ink3);font-size:.78rem;margin-top:5px}
+.jlu-ref-grade-heading{border-left:3px solid var(--accent);padding:8px 10px;background:var(--paper2)}
+.jlu-ref-grade-heading p{margin:5px 0}
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){
+  .jlu-sheet-pagebar{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;overflow:visible;padding:7px;top:0;z-index:33}
+  .jlu-sheet-pagebar .spacer,#jluSheetPageLabel{display:none}
+  .jlu-sheet-page-controls{display:grid;grid-template-columns:44px repeat(3,minmax(0,1fr)) 44px;gap:4px}
+  .jlu-sheet-pagebar button{min-width:0;min-height:44px;height:auto;font-size:11px;padding:5px;touch-action:manipulation}
+  .jlu-sheet-zoom-controls{display:grid;grid-template-columns:44px minmax(0,1fr) 52px 44px;gap:5px}
+  #jluSheetZoomRange{width:100%;height:40px}
+  #jluSheetZoomLabel{min-width:0;font-size:11px}
+  #jluSheetZoomOut,#jluSheetZoomIn{font-size:22px;line-height:1}
+  #jluSheetFullPage{grid-column:1/3}
+  #jluSheetZoomFit{grid-column:3/5}
+  #jluSheetMobileEditBtn{grid-column:1/-1;position:static;justify-content:center;box-shadow:none}
+  .jlu-sheet-pagebar #jluSheetMobileEditBtn{display:flex!important}
+  .jlu-reference-dialog .jlu-ref-effect{font-size:14px}
+}
+@media print{#jluSheetZoomRange{display:none}}
