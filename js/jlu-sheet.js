@@ -79,10 +79,30 @@ function setStatus(text,kind){var n=el("jluSheetStatus");if(!n)return;n.textCont
 
 function fieldSpec(name){return (schema.fields||[]).find(function(f){return f.name===name;})||null;}
 function get(name){var s=activeSheet();return s&&s.fields?String(s.fields[name]??""):"";}
+function applyTierDefaults(tier){
+  var s=activeSheet();if(!s)return;
+  var map={
+    E:{pax:20,resolve:9},
+    D:{pax:40,resolve:12},
+    C:{pax:60,resolve:15},
+    B:{pax:100,resolve:20},
+    A:{pax:150,resolve:30},
+    S:{pax:250,resolve:50}
+  };
+  var preset=map[String(tier||"").toUpperCase()];
+  if(!preset)return;
+  s.fields["PAX TOTAL"]=String(preset.pax);
+  s.fields["Resolve Base"]=String(preset.resolve);
+}
 function set(name,value,options){
   var s=activeSheet();if(!s)return;
   s.fields[name]=value==null?"":String(value);
-  recalc();syncVisibleFields(name);renderCover();renderMobileEditorValues();persist(options&&options.immediate);
+  if(name==="Tier")applyTierDefaults(value);
+  recalc();
+  if(name==="Tier"){
+    ["PAX TOTAL","PAX AVAILABLE","Resolve Base","Resolve Total","Attack Base","Attack Total","Defense Base","Defense Total","Block Base","Block Total","Dodge Base","Dodge Total","Archetype Pick"].forEach(syncVisibleFields);
+  }else syncVisibleFields(name);
+  renderCover();renderMobileEditorValues();persist(options&&options.immediate);
 }
 function recalc(){
   var s=activeSheet();if(!s)return;
