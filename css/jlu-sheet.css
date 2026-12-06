@@ -108,3 +108,21 @@ body.jlu-sheet-panel-open{overflow:hidden}
 /* PDF.js owns all document geometry and form annotations. */
 .jlu-sheet-stage{height:78vh;min-height:420px;max-height:980px;overflow:hidden;padding:0!important}.jlu-sheet-page-host{display:block;position:relative;width:100%;height:100%;min-width:0!important}.jlu-native-container{position:absolute;inset:0;overflow:auto;direction:ltr;background:#242424;color:#111;--scale-factor:1}.jlu-native-container .pdfViewer{padding:8px 0}.jlu-native-container .annotationLayer input,.jlu-native-container .annotationLayer textarea,.jlu-native-container .annotationLayer select{color:#111;box-sizing:border-box;box-shadow:none;margin:0;min-height:0;min-width:0}.jlu-native-loading{color:#fff;padding:20px}.jlu-native-container .page{box-shadow:none}.jlu-sheet-stage .pdfViewer .page{overflow:visible}
 @media(max-width:760px){.jlu-sheet-stage{height:75dvh;min-height:360px;max-height:none}}
+
+/* v4.1: preserve PDF geometry; refine native AcroForm controls only. */
+#jluSheetPageHost .annotationLayer{color-scheme:light;--input-unfocused-border-color:transparent;--input-unfocused-background:transparent;--input-hover-border-color:transparent}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select){background-color:transparent!important;border:0!important;box-shadow:none!important;color:#111;padding:0 1px;line-height:normal;outline:none;border-radius:0}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select):not(.jlu-pdf-readonly):hover{background-color:rgba(80,80,80,.07)!important}
+#jluSheetPageHost .annotationLayer :is(input,textarea,select):not(.jlu-pdf-readonly):focus-visible{outline:1px solid #777;outline-offset:-1px;background-color:rgba(255,255,255,.35)!important}
+#jluSheetPageHost .annotationLayer .jlu-pdf-readonly{background:transparent!important;outline:none!important;cursor:default}
+#jluSheetPageHost .annotationLayer .jlu-pdf-number{text-align:center;font-weight:800;font-family:Exo,Arial,sans-serif}
+#jluSheetPageHost .annotationLayer .jlu-pdf-tactics{font-family:"Throlacon-Slant","Arial Narrow",Arial,sans-serif;font-weight:700;font-style:italic;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;padding:0 1px}
+#jluSheetPageHost .annotationLayer .jlu-pdf-effect{text-align:right}
+#jluSheetPageHost .annotationLayer .jlu-pdf-roll{color:white;text-align:center}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector{appearance:none!important;-webkit-appearance:none!important;display:grid;place-items:center;cursor:pointer;position:absolute;inset:0;width:100%;height:100%;padding:0;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);background:#e4e5e6!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector::before{content:attr(data-label);position:static!important;inset:auto!important;width:auto!important;height:auto!important;background:none!important;color:#191919;font-family:"Throlacon-Slant","Arial Narrow",Arial,sans-serif;font-style:italic;font-weight:800;font-size:calc(8px * var(--total-scale-factor,var(--scale-factor,1)));line-height:1;white-space:nowrap;transform:none!important;border:0!important;clip-path:none!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector:checked{background:#343434!important}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-selector:checked::before{color:white}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier{background:transparent!important;clip-path:none}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier::before{content:none}
+#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked{background:rgba(65,175,82,.35)!important;box-shadow:inset 0 0 0 2px #4aaf55!important}

@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v4";
+var VERSION="20261206-sheet-native-v41";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -219,6 +219,44 @@ function nativeCoverValues(){
   const f=activeSheet().fields;
   return {"Origin Cover":f.Origin,"Archetype Cover":f.Archetype,"Knowledge Cover":collectLines("KNOWLEDGE"),"Traits Cover":collectLines("TRAIT"),"Powers Cover":collectPowers(),"Limitations Cover":collectLines("LIMITATION"),"Potency Cover":signed(f["Attribute Total 1"]),"Accuracy Cover":signed(f["Attribute Total 2"]),"Agility Cover":signed(f["Attribute Total 3"]),"Resistance Cover":signed(f["Attribute Total 4"]),"Mind Cover":signed(f["Attribute Total 5"]),"Spirit Cover":signed(f["Attribute Total 6"]),"Attack Cover":signed(f["Attack Total"]),"Resolve Cover":f["Resolve Total"],"Defense Cover":f["Defense Total"],"DMG Reduction Cover":f["Damage Reduction"],"PAX Cover Total":f["PAX TOTAL"],"nameDriver":f["HERO NAME"],"tierDriver":f.Tier,"archDriver":f.Archetype};
 }
+function styleNativeWidget(node,name,w,option){
+  const spec=fieldSpec(name);
+  const readonly=CALCULATED.has(name)||spec?.readonly||!Object.hasOwn(activeSheet().fields,name);
+  node.classList.add("jlu-pdf-widget");
+  node.classList.toggle("jlu-pdf-readonly",!!readonly);
+  if(node.matches("input:not([type=radio]):not([type=checkbox]),textarea")){
+    node.readOnly=!!readonly;
+    if(/^(Tactics|Inspire) (Field|Roll)/.test(name)){
+      node.classList.add("jlu-pdf-tactics");
+      if(name.endsWith("Roll"))node.classList.add("jlu-pdf-roll");
+      else node.classList.add("jlu-pdf-effect");
+    }else if(/^(Attribute |Attack |Defense |Block |Dodge |Resolve |Damage |Accuracy Mod|Resistance Mod|Agility Mod|PAX |Powers PAX|TRAIT COST|KNOWLEDGE COST)/.test(name)&&!node.matches("textarea")){
+      node.classList.add("jlu-pdf-number");
+    }
+  }
+  if(node.type==="radio"&&(name==="Damage Stat"||name==="Tier")){
+    const label=name==="Damage Stat"?["POTÊNCIA","PRECISÃO","AGILIDADE","RESIST","MENTE","ESPÍRITO"][Number(option)-1]:option;
+    if(label){
+      node.classList.add("jlu-pdf-selector");
+      node.classList.add(name==="Tier"?"jlu-pdf-tier":"jlu-pdf-damage-stat");
+      node.setAttribute("aria-label",label);
+      node.title=label;
+      node.dataset.label=label;
+    }
+  }
+}
+function fitNativeText(node){
+  if(!node.classList.contains("jlu-pdf-tactics"))return;
+  node.style.removeProperty("font-size");
+  const width=node.clientWidth;
+  if(!width)return;
+  const ctx=fitNativeText.ctx||(fitNativeText.ctx=document.createElement("canvas").getContext("2d"));
+  const style=getComputedStyle(node);
+  const size=parseFloat(style.fontSize);
+  ctx.font=style.fontWeight+" "+size+"px "+style.fontFamily;
+  const measured=ctx.measureText(node.value).width;
+  if(measured>width-2)node.style.setProperty("font-size",Math.max(3,size*(width-2)/measured)+"px","important");
+}
 function syncNativeFields(){
   if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
   const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
@@ -228,14 +266,16 @@ function syncNativeFields(){
     for(const w of widgets){
       if(!w.id||!["text","checkbox","radiobutton","combobox","listbox"].includes(w.type))continue;
       const button=w.type==="checkbox"||w.type==="radiobutton";
-      const option=w.exportValues?.[0]??w.exportValue??w.buttonValue??"Yes";
+      const option=w.buttonValue??w.exportValue??w.exportValues?.[0]??"Yes";
       const selected=value===String(option);
       nativeDoc.annotationStorage.setValue(w.id,{value:button?selected:value});
       const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
       for(const node of nodes){
-        if(document.activeElement===node)continue;
+        styleNativeWidget(node,name,w,option);
+        if(document.activeElement===node&&!node.readOnly)continue;
         if(button&&node.matches("input"))node.checked=selected;
         else if(node.matches("input,textarea,select"))node.value=value;
+        fitNativeText(node);
       }
     }
   }
@@ -243,10 +283,10 @@ function syncNativeFields(){
 function nativeChange(event){
   const node=event.target;
   if(!node.matches("input,textarea,select")||!node.name||nativeSheetId!==activeId)return;
-  if(!Object.hasOwn(activeSheet().fields,node.name)||CALCULATED.has(node.name))return;
+  if(!Object.hasOwn(activeSheet().fields,node.name)||CALCULATED.has(node.name)||fieldSpec(node.name)?.readonly)return;
   if(node.type==="radio"&&!node.checked)return;
   const widget=(nativeFields?.[node.name]||[]).find(w=>w.id===node.dataset.elementId);
-  const option=widget?.exportValues?.[0]??widget?.exportValue??widget?.buttonValue??node.value;
+  const option=widget?.buttonValue??widget?.exportValue??widget?.exportValues?.[0]??node.value;
   const value=node.type==="radio"||node.type==="checkbox"?(node.checked?option:"Off"):node.value;
   set(node.name,value);
 }
@@ -277,6 +317,7 @@ async function initNative(){
     if(nativeDoc.numPages!==3)throw Error("PDF inesperado");
     nativeFields=await nativeDoc.getFieldObjects();
     nativeBus.on("annotationlayerrendered",syncNativeFields);
+    nativeBus.on("scalechanging",()=>requestAnimationFrame(()=>{document.querySelectorAll(".jlu-pdf-tactics").forEach(fitNativeText);}));
     nativeBus.on("pagechanging",e=>{currentPage=e.pageNumber;updatePageButtons();});
     nativeBus.on("pagesinit",()=>{nativeViewer.currentScaleValue="page-width";nativeViewer.currentPageNumber=currentPage;});
     container.addEventListener("input",nativeChange);
