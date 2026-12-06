@@ -83,3 +83,23 @@ body.jlu-sheet-panel-open{overflow:hidden}
   .jlu-sheet-stage{border:0;max-height:none;overflow:visible;padding:0;background:#fff}
   .jlu-sheet-page{box-shadow:none;width:100%!important}
 }
+/* v2: legibilidade, orçamento e validação */
+.jlu-sheet-budget{display:flex;gap:8px;align-items:center;margin-left:auto;padding:7px 10px;border:1px solid var(--line);background:var(--paper2);font:700 8px/1.2 'Share Tech Mono',monospace;text-transform:uppercase}
+.jlu-sheet-budget strong{color:var(--ink)}
+.jlu-sheet-budget span{color:var(--ink3)}
+.jlu-sheet-budget[data-state="warning"]{border-color:#b98522}
+.jlu-sheet-budget[data-state="error"]{border-color:#b33;background:color-mix(in srgb,#b33 8%,var(--paper2))}
+.jlu-sheet-budget[data-state="error"] strong,.jlu-sheet-budget[data-state="error"] span{color:#b33}
+.jlu-sheet-warnings{padding:10px 12px;border:1px solid #b98522;background:color-mix(in srgb,#b98522 7%,var(--paper));color:var(--ink2);font-size:11px;line-height:1.5}
+.jlu-sheet-warnings div+div{margin-top:4px}
+.jlu-sheet-stage{touch-action:pan-x pan-y}
+.jlu-sheet-field[data-invalid="true"]{background:rgba(179,51,51,.12);border-color:#b33}
+@media(max-width:760px){
+  .jlu-sheet-stage{min-height:68vh;max-height:78vh;padding:8px;scroll-behavior:smooth}
+  .jlu-sheet-page-host{justify-content:flex-start}
+  .jlu-sheet-page{min-width:720px}
+  .jlu-sheet-field{font-size:10px}
+  .jlu-sheet-budget{grid-column:1/-1;margin:0;justify-content:center;flex-wrap:wrap}
+  .jlu-sheet-warnings{font-size:10px}
+  #jluSheetMobileEditBtn{position:sticky;right:0;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+}
