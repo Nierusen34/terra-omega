@@ -4364,37 +4364,49 @@
           "name": "Corpo Robusto",
           "grade": 1,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "Por Grau adquirido, recebe +2 de Resistência, +1 de Redução de Dano e +1 de Defesa.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Aguentar o Tranco",
           "grade": 1,
           "activation": "2 Ações",
-          "resolve": 1
+          "resolve": 1,
+          "summary": "Até o início do próximo Turno do herói, adiciona o Grau de Resistência Aprimorada à RD contra o próximo ataque recebido.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Vigor Sobre-Humano",
           "grade": 2,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "Imunidade a venenos e doenças não mágicos, capacidade de prender a respiração por algumas horas e resistência a ambientes de calor e frio extremos.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Inabalável",
           "grade": 3,
           "activation": "Reação",
-          "resolve": 4
+          "resolve": 4,
+          "summary": "Anula um efeito que deslocaria o herói contra sua vontade, o derrubaria ou lhe aplicaria Atordoado.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Ignorar a Dor",
           "grade": 4,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "Elimina as penalidades nas rolagens de d20 causadas pela Condição Ferido.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Titã Indomável",
           "grade": 5,
           "activation": "Reação",
-          "resolve": null
+          "resolve": null,
+          "summary": "Uma vez por Edição, ao marcar K.O., ganha imediatamente um Turno, fica imune a Dano durante ele e recebe 1 de Determinação. Ao final desse Turno, marca K.O. Não exige Determinação.",
+          "summaryType": "resumo-editorial"
         }
       ],
       "summary": "Aumenta a resistência física por constituição sobre-humana ou revestimentos protetores."
@@ -5377,31 +5389,41 @@
           "name": "Regeneração Básica",
           "grade": 1,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "No início de cada Rodada, recupera Determinação igual ao Grau adquirido em Regeneração +1.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Metabolismo Purgante",
           "grade": 2,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "Venenos e doenças não mágicos que afetem o herói são curados por completo ao final da próxima Rodada dele.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Reconstrução Anatômica",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": 3
+          "resolve": 3,
+          "summary": "Uma vez por Cena, remove uma Condição marcada, até Ferido. Membros perdidos podem ser regenerados ao longo de uma Cena de Interlúdio.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Resiliência Absoluta",
           "grade": 4,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "Qualquer Status negativo aplicado ao herói termina no fim do próximo Turno dele, independentemente da duração normal.",
+          "summaryType": "resumo-editorial"
         },
         {
           "name": "Quase Imortal",
           "grade": 5,
           "activation": "Passiva",
-          "resolve": null
+          "resolve": null,
+          "summary": "Uma vez por Edição, quando um ataque ou efeito provocaria K.O., o herói se recupera no início de seu próximo Turno, remove todas as Condições até Ferido e restaura a Determinação à metade do máximo. Não funciona se o corpo for totalmente desintegrado. Também passa a eliminar doenças mágicas.",
+          "summaryType": "resumo-editorial"
         }
       ],
       "summary": "Recupera ferimentos, partes do corpo e, em Graus elevados, condições próximas da morte."
