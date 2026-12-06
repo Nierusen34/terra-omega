@@ -240,9 +240,73 @@ function ensureComicReader(){
   return comicReaderPromise;
 }
 
+var JLU_SHEET_VERSION="20261206-sheet-v1a";
+var jluSheetStylesPromise=null;
+var jluSheetPromise=null;
+
+function ensureJluSheetStyles(){
+  if(document.getElementById("jluSheetStylesheet"))return Promise.resolve(true);
+  if(jluSheetStylesPromise)return jluSheetStylesPromise;
+  jluSheetStylesPromise=new Promise(function(resolve,reject){
+    var link=document.createElement("link");
+    link.id="jluSheetStylesheet";
+    link.rel="stylesheet";
+    link.href="css/jlu-sheet.css?v="+encodeURIComponent(JLU_SHEET_VERSION);
+    link.addEventListener("load",function(){resolve(true);},{once:true});
+    link.addEventListener("error",function(){
+      jluSheetStylesPromise=null;
+      reject(new Error("Falha ao carregar os estilos da ficha JLU."));
+    },{once:true});
+    document.head.appendChild(link);
+  });
+  return jluSheetStylesPromise;
+}
+
+function ensureJluSheet(){
+  var styles=ensureJluSheetStyles();
+  if(window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet){
+    return styles.then(function(){
+      if(window.TerraOmegaApp.jluSheet.mount)return window.TerraOmegaApp.jluSheet.mount().then(function(){return window.TerraOmegaApp.jluSheet;});
+      return window.TerraOmegaApp.jluSheet;
+    });
+  }
+  if(jluSheetPromise)return jluSheetPromise;
+  jluSheetPromise=styles.then(function(){
+    return new Promise(function(resolve,reject){
+      var existing=document.querySelector("script[data-jlu-sheet]");
+      if(existing){
+        existing.addEventListener("load",function(){
+          var sheet=window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet;
+          Promise.resolve(sheet&&sheet.mount?sheet.mount():null).then(function(){resolve(sheet||null);});
+        },{once:true});
+        existing.addEventListener("error",reject,{once:true});
+        return;
+      }
+      var script=document.createElement("script");
+      script.src="js/jlu-sheet.js?v="+encodeURIComponent(JLU_SHEET_VERSION);
+      script.defer=true;
+      script.setAttribute("data-jlu-sheet",JLU_SHEET_VERSION);
+      script.addEventListener("load",function(){
+        var sheet=window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet;
+        Promise.resolve(sheet&&sheet.mount?sheet.mount():null).then(function(){resolve(sheet||null);});
+      },{once:true});
+      script.addEventListener("error",function(){
+        jluSheetPromise=null;
+        reject(new Error("Falha ao carregar a ficha JLU."));
+      },{once:true});
+      document.head.appendChild(script);
+    });
+  }).catch(function(error){
+    jluSheetPromise=null;
+    throw error;
+  });
+  return jluSheetPromise;
+}
+
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 window.TerraOmegaApp.ensureComicStyles=ensureComicStyles;
 window.TerraOmegaApp.ensureComicPhysics=ensureComicPhysics;
+window.TerraOmegaApp.ensureJluSheet=ensureJluSheet;
 
 document.querySelectorAll('.tab-btn').forEach(function(btn){
   btn.addEventListener('click', function(){
@@ -273,6 +337,7 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
     var el = document.getElementById(t); if(el) el.classList.add('active');
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media) window.TerraOmegaApp.media.hydrate(el);
     if(t === 'sub-capa-quadrinhos') ensureComicReader().catch(function(error){ console.error('Terra Omega Comics:',error); });
+    if(t === 'sub-capa-ficha') ensureJluSheet().catch(function(error){ console.error('Terra Omega JLU Sheet:',error); });
     var crumb = parent.querySelector('.breadcrumbs .current');
     if(crumb) crumb.textContent = item.textContent.replace(/[^\w\sÀ-ÿ]/g,'').trim();
     syncGlobalSidebar(parent.id, t);
@@ -284,7 +349,7 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
 
 var globalStructure = [
   { id:'tab-home', icon:'📰', label:'Capa', subs:[
-    {id:'sub-capa-visao', label:'Visão Geral'},{id:'sub-capa-quadrinhos', label:'Quadrinhos'}
+    {id:'sub-capa-visao', label:'Visão Geral'},{id:'sub-capa-quadrinhos', label:'Quadrinhos'},{id:'sub-capa-ficha', label:'Ficha JLU'}
   ] },
   { id:'tab-city', icon:'🏛️', label:'Cidade', subs:[
     {id:'sub-visao', label:'Visão Geral'},{id:'sub-distritos', label:'Distritos'},
