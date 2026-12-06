@@ -943,6 +943,7 @@
   <div class="sidebar">
     <button class="sidebar-item active" data-sub="sub-capa-visao"><span class="ico">📰</span>Visão Geral</button>
     <button class="sidebar-item" data-sub="sub-capa-quadrinhos"><span class="ico">📖</span>Quadrinhos</button>
+    <button class="sidebar-item" data-sub="sub-capa-ficha"><span class="ico">🎲</span>Ficha JLU</button>
   </div>
 
   <div class="content-area home-content-area">
@@ -1138,6 +1139,66 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.0 · JAN 2027
 
     <div class="comic-reader-thumbs-wrap" id="comicThumbsWrap">
       <div class="comic-reader-thumbs" id="comicThumbs" aria-label="Miniaturas das páginas"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sub-content" id="sub-capa-ficha">
+  <div class="section-title">🎲 Ficha JLU</div>
+
+  <section class="jlu-sheet-shell" aria-label="Ficha JLU interativa">
+    <section class="jlu-sheet-intro">
+      <div>
+        <div class="jlu-sheet-kicker">JUSTICE LEAGUE UNLIMITED · SISTEMA ENTROPIA</div>
+        <h3>Ficha de Personagem</h3>
+        <p>A ficha oficial do sistema preservada como interface interativa. Os campos são editáveis diretamente sobre o layout original, os totais derivados são calculados automaticamente e cada ficha fica salva neste navegador.</p>
+      </div>
+      <div class="jlu-sheet-badge">TERRA OMEGA · JLU</div>
+    </section>
+
+    <div class="jlu-sheet-toolbar">
+      <label>
+        <span>Ficha salva neste navegador</span>
+        <select id="jluSheetSelect" aria-label="Selecionar ficha JLU"></select>
+      </label>
+      <button id="jluSheetNewBtn" type="button">＋ Nova</button>
+      <button id="jluSheetDuplicateBtn" type="button">⧉ Duplicar</button>
+      <button id="jluSheetDeleteBtn" type="button">🗑 Limpar/Excluir</button>
+      <button id="jluSheetExportBtn" type="button">⇩ Exportar</button>
+      <button id="jluSheetImportBtn" type="button">⇧ Importar</button>
+      <button id="jluSheetPrintBtn" type="button">🖨 Imprimir</button>
+      <span id="jluSheetStatus" class="jlu-sheet-status" data-state="idle">Carregando…</span>
+      <input id="jluSheetImportInput" type="file" accept="application/json,.json" hidden>
+      <input id="jluSheetArtInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+
+    <div class="jlu-sheet-pagebar" aria-label="Navegação da ficha">
+      <button id="jluSheetPrevPage" type="button" title="Página anterior">←</button>
+      <button type="button" data-jlu-page="1">Capa</button>
+      <button type="button" data-jlu-page="2" class="active">Ficha</button>
+      <button type="button" data-jlu-page="3">Poderes</button>
+      <button id="jluSheetNextPage" type="button" title="Próxima página">→</button>
+      <span id="jluSheetPageLabel">Ficha</span>
+      <span class="spacer"></span>
+      <button id="jluSheetZoomOut" type="button" title="Diminuir">−</button>
+      <span id="jluSheetZoomLabel">100%</span>
+      <button id="jluSheetZoomIn" type="button" title="Aumentar">＋</button>
+      <button id="jluSheetZoomFit" type="button" title="Ajustar à largura">Ajustar</button>
+      <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button">✎ Editar campos</button>
+    </div>
+
+    <div class="jlu-sheet-stage" id="jluSheetStage">
+      <div class="jlu-sheet-page-host" id="jluSheetPageHost"></div>
+    </div>
+  </section>
+
+  <div class="jlu-sheet-mobile-editor" id="jluSheetMobileEditor">
+    <div class="jlu-sheet-mobile-card" role="dialog" aria-modal="true" aria-label="Editar ficha JLU">
+      <div class="jlu-sheet-mobile-head">
+        <strong>Editar ficha</strong>
+        <button id="jluSheetMobileClose" type="button" aria-label="Fechar editor">✕</button>
+      </div>
+      <div id="jluSheetMobileFields"></div>
     </div>
   </div>
 </div>
