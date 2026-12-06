@@ -240,7 +240,7 @@ function ensureComicReader(){
   return comicReaderPromise;
 }
 
-var JLU_SHEET_VERSION="20261206-sheet-native-v5rc5";
+var JLU_SHEET_VERSION="20261206-sheet-native-v5rc6";
 var jluSheetStylesPromise=null;
 var jluSheetPromise=null;
 
@@ -491,6 +491,11 @@ if(overlay) overlay.addEventListener('click', closeDrawer);
 
   document.addEventListener('touchstart',function(event){
     if(!mobile() || event.touches.length !== 1) return;
+    // Native fields, selection handles and open dialogs own their touch gestures.
+    var target=event.target;
+    if(target&&target.closest&&target.closest('input,textarea,select,button,[contenteditable]:not([contenteditable="false"]),dialog[open],#jluSheetPageHost,#jluSheetMobileEditor')) return;
+    var focused=document.activeElement;
+    if(focused&&(focused.isContentEditable||focused.matches('input,textarea,select'))) return;
 
     var touch=event.touches[0];
     var openSidebar=document.querySelector('.sidebar.open');
