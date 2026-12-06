@@ -1039,6 +1039,8 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
   await page.locator('[data-jlu-page="2"]').click();
   await field("HERO NAME").fill("Guardião de Teste");
+  await field("Origin").fill("Atlante");
+  await field("Archetype").fill("O Anti-Herói");
   await field("Tier").and(page.locator('[data-jlu-option="B"]')).click();
   await field("Attribute Base 2").fill("6");
   await field("TRAIT 1").fill("Bilionário");
@@ -1077,6 +1079,17 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   const bytes=await readFile(pdfPath);
   expect(bytes.subarray(0,5).toString()).toBe("%PDF-");
   expect(bytes.length).toBeGreaterThan(5000000);
+  const cover=await page.evaluate(async encoded=>{
+    const lib=await import("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm"),{PDFName,PDFNumber,PDFDict,PDFArray,PDFDocument}=lib;
+    const doc=await PDFDocument.load(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))),form=doc.getForm();
+    const flags=name=>form.getField(name).acroField.dict.lookup(PDFName.of("F"),PDFNumber).asNumber();
+    const title=Array.from({length:17},(_,i)=>form.getTextField("nm"+i).getText()||"").join("");
+    const props=doc.catalog.lookup(PDFName.of("OCProperties"),PDFDict),config=props.lookup(PDFName.of("D"),PDFDict),groups=props.lookup(PDFName.of("OCGs"),PDFArray),off=config.lookup(PDFName.of("OFF"),PDFArray);
+    const hidden=new Set(Array.from({length:off.size()},(_,i)=>String(off.get(i))));
+    const layers=Array.from({length:groups.size()},(_,i)=>groups.get(i)).map(ref=>({name:doc.context.lookup(ref,PDFDict).get(PDFName.of("Name")).decodeText(),hidden:hidden.has(String(ref))}));
+    return {title,tier:form.getRadioGroup("Tier").getSelected(),dotB:flags("tierDot_B"),dotD:flags("tierDot_D"),glowB:flags("tierGlow_B"),shadow:form.getTextField("nms0").getText(),anti:layers.find(x=>x.name==="Anti-Hero")?.hidden,enraged:layers.find(x=>x.name==="Enraged")?.hidden,appearance:form.getField("nm0").acroField.dict.has(PDFName.of("AP"))};
+  },bytes.toString("base64"));
+  expect(cover).toEqual({title:"GUARDIÃO DE TESTE",tier:"B",dotB:4,dotD:6,glowB:4,shadow:"G",anti:false,enraged:true,appearance:true});
   await page.locator("#jluSheetImportInput").setInputFiles(pdfPath);
   await expect(page.locator("#jluSheetSelect option")).toHaveCount(2,{timeout:45000});
   await page.locator('[data-jlu-page="2"]').click();
