@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc2";
+var VERSION="20261206-sheet-native-v5rc3";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -87,6 +87,7 @@ function loadState(){
 function activeSheet(){return state.items.find(function(x){return x.id===activeId;})||state.items[0];}
 function persist(immediate){
   var run=function(){
+    saveTimer=null;
     var sheet=activeSheet();
     if(sheet){
       sheet.updatedAt=Date.now();
@@ -100,7 +101,7 @@ function persist(immediate){
     storageQueue=storageQueue.catch(()=>{}).then(()=>writeSnapshot(snapshot)).then(()=>{if(seq===storageSequence)setStatus("Salvo neste navegador (IndexedDB)","saved");}).catch(e=>{if(seq===storageSequence)setStatus(fallback?"Salvo localmente · backup recomendado":"Não foi possível salvar · exporte um backup",fallback?"saved":"error");});
     renderSheetList();
   };
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer);saveTimer=null;
   if(immediate)run(); else {setStatus("Salvando…","working");saveTimer=setTimeout(run,260);}
 }
 function setStatus(text,kind){var n=el("jluSheetStatus");if(!n)return;n.textContent=text||"";n.setAttribute("data-state",kind||"idle");}
@@ -131,6 +132,7 @@ function set(name,value,options){
   const costKey=referenceCostField(name);
   if(changed&&costKey&&s.kitCredit?.field===name)delete s.kitCredit;
   if(changed&&name==="Origin"&&s.kitCredit){delete s.kitCredit;}
+  if(changed&&name==="Origin"&&s.originGrants){s.originGrantReview=true;}
   if(changed&&costKey&&s.autoCosts?.[costKey]===s.fields[costKey]){s.fields[costKey]="";delete s.autoCosts[costKey];}
   if(/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
   s.fields[name]=next;
@@ -238,6 +240,7 @@ function validateSheet(f,tier,spent){
       const expected=entry.fixedCost??(grade&&entry.cost!=null?entry.cost*Math.max(0,grade-free):null);
       if(expected!=null&&cost&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
+    if(activeSheet().originGrantReview)warnings.push("A Origem foi alterada. Revise os benefícios gratuitos registrados anteriormente; nenhuma compra foi removida automaticamente.");
     if(origin?.name==="Metahumano"&&!Object.keys(f).some(k=>/^LIMITATION \d+$/i.test(k)&&trim(f[k])))warnings.push("Metahumano exige uma Limitação (p. 57).");
   }
   var available=num(f["PAX TOTAL"])-spent;
@@ -331,6 +334,7 @@ async function openArtEditor(data,placement,id=activeId){
   q("[data-art-x]").value=placement.x;q("[data-art-y]").value=placement.y;
   q("[data-art-zoom-label]").textContent=Math.round(placement.zoom*100)+"%";
   drawPlacedArt(q("canvas"),img,placement);
+  const full=dialog.querySelector('canvas[aria-label="Capa original com imagem enquadrada"]');if(full)full.hidden=true;
   if(!dialog.open)dialog.showModal();
 }
 function adjustExistingArt(){
@@ -425,9 +429,11 @@ async function originalPdf(){
 }
 async function downloadNativePdf(){
   try{
+    await nativeInitPromise;
     await refreshNativeDocument();
+    if(!nativeDoc||nativeSheetId!==activeId)throw Error("A ficha ainda não foi carregada.");
     syncNativeFields();
-    const bytes=nativeDoc?await nativeDoc.saveDocument():await pdfWithArt(activeSheet().art);
+    const bytes=await nativeDoc.saveDocument();
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
     const a=document.createElement("a");a.href=url;a.download=(trim(get("HERO NAME"))||"Ficha JLU")+".pdf";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -610,8 +616,8 @@ function renderSheetList(){
   select.innerHTML=state.items.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}).map(function(item){var hero=trim(item.fields&&item.fields["HERO NAME"]),title=trim(item.title)||hero||"Sem nome";var label=hero&&title!==hero?title+" · "+hero:title;return '<option value="'+escapeHtml(item.id)+'">'+escapeHtml(label)+'</option>';}).join("");
   select.value=activeId;
 }
-function selectSheet(id){if(!state.items.some(function(x){return x.id===id;}))return;activeId=id;recalc();persist(true);renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Ficha carregada","saved");}
-function createSheet(){var s=newSheet("Nova ficha");state.items.push(s);activeId=s.id;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
+function selectSheet(id){if(!state.items.some(function(x){return x.id===id;}))return;if(saveTimer)persist(true);activeId=id;recalc();persist(true);renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Ficha carregada","saved");}
+function createSheet(){if(saveTimer)persist(true);var s=newSheet("Nova ficha");state.items.push(s);activeId=s.id;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
 function duplicateSheet(){var src=activeSheet();if(!src)return;var copy=clone(src);copy.id=uid();copy.title=(src.title||trim(src.fields["HERO NAME"])||"Ficha")+" · cópia";copy.manualTitle=true;copy.createdAt=Date.now();copy.updatedAt=Date.now();state.items.push(copy);activeId=copy.id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
 function renameSheet(){
   var s=activeSheet();if(!s)return;
@@ -1027,7 +1033,12 @@ async function importFilledPdf(file){
     const sheet=newSheet(file.name.replace(/\.pdf$/i,"")),f=sheet.fields;
     for(const k of Object.keys(f)){
       if(CALCULATED.has(k)||!fields[k]?.length)continue;
-      const field=fields[k][0],v=field.value;
+      const widgets=fields[k],field=widgets[0];let v=field.value;
+      if(field.type==="radiobutton"||field.type==="checkbox"){
+        const selected=widgets.find(w=>w.value===true||String(w.value)===String(nativeOption(k,w,widgets)));
+        if(selected)v=nativeOption(k,selected,widgets);
+        else if(v===false||v==null)v="Off";
+      }
       if(v!=null&&typeof v!=="object")f[k]=String(v).slice(0,20000);
     }
     if(!Object.hasOwn(TIER_RULES,f.Tier))throw Error("Tier inválido no PDF.");
