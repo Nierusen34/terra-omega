@@ -1635,7 +1635,7 @@ function checkJluSheet(){
     const bytes=Buffer.from(parts.map(p=>read(p).trim()).join(""),"base64");
     if(bytes.length!==5729109||bytes.subarray(0,5).toString()!=="%PDF-")fail("PDF original inválido");
   }
-  if(!html.includes('id="jluSheetPageHost"')||!nav.includes('JLU_SHEET_VERSION="20261206-sheet-native-v44"'))fail("Ficha original não conectada");
+  if(!html.includes('id="jluSheetPageHost"')||!nav.includes('JLU_SHEET_VERSION="20261206-sheet-native-v45"'))fail("Ficha original não conectada");
   if(sheet.includes("vectorBackdrop")||!sheet.includes("ENABLE_FORMS")||!sheet.includes("originalPdf")||!sheet.includes("terraOmega_jlu_sheets_v1"))fail("Renderização nativa ou persistência ausente");
   pass("Ficha JLU: PDF original, formulário nativo, armazenamento local");
 }
