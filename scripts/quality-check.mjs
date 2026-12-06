@@ -1627,6 +1627,66 @@ function checkOrganizations(data){
   pass(rows.length+" organizações/instituições de Vanguard Bay validadas");
 }
 
+function checkJluSheet(){
+  const html=read("index.html");
+  const navigation=read("js/navigation.js");
+  const router=read("js/router.js");
+  const sheet=read("js/jlu-sheet.js");
+  const css=read("css/jlu-sheet.css");
+
+  const required=[
+    "js/jlu-sheet.js","css/jlu-sheet.css","data/jlu-sheet-schema.json",
+    "images/jlu-sheet/jlu-sheet-page-1.webp",
+    "images/jlu-sheet/jlu-sheet-page-2.webp",
+    "images/jlu-sheet/jlu-sheet-page-3.webp"
+  ];
+  const missing=required.filter(file=>!exists(file));
+  if(missing.length) fail("Ficha JLU referencia arquivos inexistentes: "+missing.join(", "));
+
+  if(!html.includes('data-sub="sub-capa-ficha"') ||
+     !html.includes('id="sub-capa-ficha"') ||
+     !html.includes('id="jluSheetPageHost"') ||
+     !html.includes('id="jluSheetMobileEditor"')){
+    fail("Aba Ficha JLU não está completamente conectada à Capa.");
+  }
+  if(!router.includes("route:'/capa/ficha'") ||
+     !navigation.includes('JLU_SHEET_VERSION="20261206-sheet-v1a"') ||
+     !navigation.includes("ensureJluSheet") ||
+     !navigation.includes("sub-capa-ficha")){
+    fail("Rota/carregamento sob demanda da Ficha JLU está incompleto.");
+  }
+  if(html.includes('src="js/jlu-sheet.js"') || html.includes('href="css/jlu-sheet.css')){
+    fail("Ficha JLU está carregando no boot em vez de sob demanda.");
+  }
+
+  try{
+    const schema=JSON.parse(read("data/jlu-sheet-schema.json"));
+    if(!Array.isArray(schema.f) || schema.f.length<170) fail("Mapa da Ficha JLU não contém todos os campos interativos do PDF.");
+    if(!schema.c || !schema.c["Character Art"] || !schema.c["PAX Cover Total"]) fail("Mapa da capa JLU está incompleto.");
+  }catch(error){
+    fail("Schema da Ficha JLU inválido: "+error.message);
+  }
+
+  for(const needle of [
+    "terraOmega_jlu_sheets_v1","function recalc()","PAX AVAILABLE","Resolve Total",
+    "Tactics Field 1","Inspire Field 1","Damage Total","function renderMobileEditor",
+    "function exportSheet","function importSheet","applyTierDefaults",
+    'E:{pax:20,resolve:9}','S:{pax:250,resolve:50}'
+  ]){
+    if(!sheet.includes(needle)) fail("Ficha JLU está sem função esperada: "+needle);
+  }
+  if(!css.includes(".jlu-sheet-page") ||
+     !css.includes(".jlu-sheet-mobile-editor") ||
+     !css.includes("@media(max-width:760px)")){
+    fail("Ficha JLU está sem layout responsivo completo.");
+  }
+
+  const heavy=required.filter(file=>file.endsWith(".webp")).filter(file=>fs.statSync(path.join(root,file)).size>150000);
+  if(heavy.length) warn("Fundos da Ficha JLU acima de 150 KB: "+heavy.join(", "));
+
+  pass("Ficha JLU validada com 3 páginas, campos oficiais, cálculos, mobile e lazy loading");
+}
+
 function checkCanonicalRendererResilience(){
   const renderer=read("js/data-renderer.js");
   if(!renderer.includes("var edit=item && item.edit ? item.edit : {};")){
@@ -1647,6 +1707,7 @@ checkCanonRegressionGuards();
 const characters=checkCharacterData(data);
 checkMediaLibrary(data);
 checkComics();
+checkJluSheet();
 checkSessions(data,characters);
 checkTimeline(data,characters);
 checkGraph(data);
