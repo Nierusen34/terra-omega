@@ -975,7 +975,7 @@ const EFFECT_PACK_KEY="power-effects-v1";
 function validateEffectPack(data){
   if(data?.schema!==1||data.type!=="terra-omega-jlu-power-effects-local"||data.sourceSha256!=="ac563363cbccf0c3eb9758374292ea882964bc569d70e6926f6783a636edee06")throw Error("Arquivo de descrições JLU incompatível.");
   if(!data.pages||Object.keys(data.pages).length!==109)throw Error("Pacote de descrições incompleto.");
-  for(let p=74;p<=182;p++){const rows=data.pages[p];if(!Array.isArray(rows)||!rows.length||rows.length>300||rows.some(row=>!Array.isArray(row)||row.length!==3||![0,1].includes(row[0])||!Number.isFinite(row[1])||row[1]<43||row[1]>800||typeof row[2]!=="string"||row[2].length>1000))throw Error("Dados inválidos na página "+p+".");}
+  for(let p=74;p<=182;p++){const rows=data.pages[p];if(!Array.isArray(rows)||(!rows.length&&p!==165)||rows.length>300||rows.some(row=>!Array.isArray(row)||row.length!==3||![0,1].includes(row[0])||!Number.isFinite(row[1])||row[1]<43||row[1]>800||typeof row[2]!=="string"||row[2].length>1000))throw Error("Dados inválidos na página "+p+".");}
   return data;
 }
 async function persistEffectPack(data){const db=await sheetDatabase();return new Promise((resolve,reject)=>{const tx=db.transaction("snapshots","readwrite");tx.objectStore("snapshots").put(data,EFFECT_PACK_KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}
@@ -1216,7 +1216,7 @@ function appendOriginGrants(host,d,entry){
 }
 function renderReferenceDetail(d,e){
   bookGeneration++;d._entry=e;
-  const h=d.querySelector("[data-ref-detail]");h.replaceChildren();
+  const h=d.querySelector("[data-ref-detail]");h.replaceChildren();h.scrollTop=0;
   h.append(refElement("h2",e.name),refElement("p",e.kind+" · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau (custo indicado)":e.fixedCost!=null?" · "+e.fixedCost+" PAX por compra":"")));
   if(e.summary)h.append(refElement("p",e.summary));
   if(e.category)h.append(refElement("p","Categoria: "+e.category));
