@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc5";
+var VERSION="20261206-sheet-native-v5rc6";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -754,7 +754,48 @@ function pageName(n){return n===1?"Capa":n===2?"Ficha":n===3?"Poderes":String(n)
 function updatePageButtons(){document.querySelectorAll("[data-jlu-page]").forEach(function(b){b.classList.toggle("active",Number(b.dataset.jluPage)===currentPage);});var l=el("jluSheetPageLabel");if(l)l.textContent=pageName(currentPage);}
 function setPage(n){currentPage=Math.max(1,Math.min(3,Number(n)||2));if(nativeViewer)nativeViewer.currentPageNumber=currentPage;else renderPage();if(currentPage===1&&nativeDoc&&nativeArtValue!==artKey(activeSheet()))scheduleCoverRefresh();updatePageButtons();}
 let fitEntirePage=false;
-function applyZoom(){if(nativeViewer){if(fitEntirePage){nativeViewer.currentScaleValue="page-fit";const z=el("jluSheetZoomLabel");if(z)z.textContent="Página inteira";return;}nativeViewer.currentScaleValue="page-width";const container=el("jluSheetPageHost")?.querySelector(".jlu-native-container"),view=nativeViewer.getPageView(0);const baseWidth=view?.viewport?.width/(view?.scale||1);if(container&&baseWidth>0&&container.clientWidth>24)nativeViewer.currentScale=(container.clientWidth-20)/baseWidth*zoom;else if(zoom!==1)nativeViewer.currentScale=nativeViewer.currentScale*zoom;}var z=el("jluSheetZoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";}
+function applyZoom(){
+  if(nativeViewer){
+    if(fitEntirePage){nativeViewer.currentScaleValue="page-fit";const z=el("jluSheetZoomLabel");if(z)z.textContent="Página inteira";return;}
+    const container=el("jluSheetPageHost")?.querySelector(".jlu-native-container"),view=nativeViewer.getPageView(0);
+    const baseWidth=view?.viewport?.width/(view?.scale||1);
+    if(container&&baseWidth>0&&container.clientWidth>24){
+      const target=(container.clientWidth-20)/baseWidth*zoom;
+      // Do not temporarily reset to page-width: that recreates the annotation layer.
+      if(Math.abs(nativeViewer.currentScale-target)>0.0001)nativeViewer.currentScale=target;
+    }else if(nativeViewer.currentScaleValue!=="page-width"){
+      nativeViewer.currentScaleValue="page-width";
+    }
+  }
+  var z=el("jluSheetZoomLabel");if(z)z.textContent=Math.round(zoom*100)+"%";
+}
+function bindSheetResize(){
+  let width=window.innerWidth,height=window.innerHeight,timer=0,pending=false;
+  function editing(){
+    const node=document.activeElement;
+    return !!(node&&node.closest&&node.closest("#jluSheetPageHost,#jluSheetMobileEditor,dialog[open]")&&(node.isContentEditable||node.matches("input,textarea,select")));
+  }
+  function flush(){
+    if(editing())return;
+    if(!pending)return;
+    pending=false;
+    const host=el("jluSheetPageHost");
+    if(host&&host.getBoundingClientRect().width>0)applyZoom();
+  }
+  window.addEventListener("resize",()=>{
+    const w=window.innerWidth,h=window.innerHeight;
+    const widthChanged=w!==width,heightChanged=h!==height;
+    width=w;height=h;
+    // The virtual keyboard changes height without changing the available page width.
+    if(!widthChanged&&!(fitEntirePage&&heightChanged))return;
+    pending=true;
+    clearTimeout(timer);timer=setTimeout(flush,180);
+  },{passive:true});
+  document.addEventListener("focusout",()=>{
+    if(!pending)return;
+    clearTimeout(timer);timer=setTimeout(flush,250);
+  });
+}
 function setZoom(v){fitEntirePage=false;zoom=Math.max(.75,Math.min(2,Number(v)||1));applyZoom();}
 
 function labelFor(name){
@@ -1278,7 +1319,7 @@ function bind(){
   el("jluSheetMobileEditBtn")?.addEventListener("click",function(){el("jluSheetMobileEditor")?.classList.add("open");document.body.classList.add("jlu-sheet-panel-open");});
   el("jluSheetMobileClose")?.addEventListener("click",function(){el("jluSheetMobileEditor")?.classList.remove("open");document.body.classList.remove("jlu-sheet-panel-open");});
   el("jluSheetPrintBtn")?.addEventListener("click",downloadNativePdf);
-  window.addEventListener("resize",applyZoom);
+  bindSheetResize();
   window.addEventListener("pagehide",()=>{if(saveTimer)persist(true);});
 }
 async function mount(){
