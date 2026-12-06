@@ -898,25 +898,40 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
 });
 
 
-test("Ficha JLU abre, calcula PAX e permanece legível no mobile",async({page},testInfo)=>{
+test("Ficha JLU nativa: PDF, cálculos, regras e modo sessão",async({page},testInfo)=>{
+  test.setTimeout(90000);
   const errors=watchRuntimeErrors(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   await expect(page.locator("#sub-capa-ficha")).toHaveClass(/active/);
-  await expect(page.locator("#jluSheetPageHost .jlu-sheet-page")).toBeVisible();
-  await expect(page.locator("#jluSheetBudget")).toContainText("PAX gastos");
-
-  await page.locator('[data-jlu-field="HERO NAME"]').fill("Herói de Teste");
-  await page.locator('[data-jlu-field="Attribute Base 2"]').fill("6");
-  await expect.poll(()=>page.locator('[data-jlu-field="Attack Total"]').inputValue()).toBe("7");
+  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+  await page.locator('[data-jlu-page="2"]').click();
+  const field=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await expect(field("HERO NAME")).toBeVisible({timeout:30000});
+  await field("HERO NAME").fill("Herói de Teste");
+  await field("Attribute Base 2").fill("6");
+  await expect.poll(async()=>field("Attack Total").evaluate(n=>n.value??n.textContent)).toBe("7");
   await expect(page.locator("#jluSheetBudget")).toContainText("10 PAX gastos");
-
-  await page.locator('[data-jlu-field="Attribute Base 2"]').fill("9");
-  await expect(page.locator("#jluSheetWarnings")).not.toBeHidden();
+  await field("Attribute Base 2").fill("9");
   await expect(page.locator("#jluSheetWarnings")).toContainText("ultrapassa o limite");
-
+  await page.locator('[data-jlu-page="3"]').click();
+  await expect(field("Powers Line 1")).toBeVisible({timeout:30000});
+  await field("Powers Line 1").fill("hidrocinese grau 2");
+  await expect(page.locator("#jluReferenceContext")).toContainText("Hidrocinese");
+  await page.locator("#jluReferenceContext").click();
+  const dialog=page.locator("#jluReferenceDialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[data-availability="current"]')).toHaveCount(5);
+  await expect(dialog.locator('[data-availability="future"]')).toHaveCount(5);
+  await expect(dialog).toContainText("Escudo Torrencial");
+  await dialog.locator("[data-ref-close]").click();
+  await page.locator("#jluSessionOpen").click();
+  const session=page.locator("#jluSessionDialog");await expect(session).toBeVisible();
+  await expect(session).toContainText("Herói de Teste");
+  await session.getByRole("button",{name:"Iniciar com o máximo"}).click();
+  await session.getByRole("button",{name:"−1",exact:true}).click();
+  await expect(session).toContainText("11 / 12");
+  await session.locator("[data-session-close]").click();
   if(testInfo.project.name.includes("mobile")){
-    const width=await page.locator("#jluSheetPageHost .jlu-sheet-page").evaluate(el=>el.getBoundingClientRect().width);
-    expect(width).toBeGreaterThanOrEqual(700);
     await expect(page.locator("#jluSheetMobileEditBtn")).toBeVisible();
     await page.locator("#jluSheetMobileEditBtn").click();
     await expect(page.locator("#jluSheetMobileEditor")).toHaveClass(/open/);
