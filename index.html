@@ -1186,19 +1186,24 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.0 · JAN 2027
     <div id="jluSheetWarnings" class="jlu-sheet-warnings" hidden></div>
 
     <div class="jlu-sheet-pagebar" aria-label="Navegação da ficha">
-      <button id="jluSheetPrevPage" type="button" title="Página anterior">←</button>
-      <button type="button" data-jlu-page="1">Capa</button>
-      <button type="button" data-jlu-page="2" class="active">Ficha</button>
-      <button type="button" data-jlu-page="3">Poderes</button>
-      <button id="jluSheetNextPage" type="button" title="Próxima página">→</button>
-      <span id="jluSheetPageLabel">Ficha</span>
+      <div class="jlu-sheet-page-controls">
+        <button id="jluSheetPrevPage" type="button" title="Página anterior" aria-label="Página anterior">←</button>
+        <button type="button" data-jlu-page="1">Capa</button>
+        <button type="button" data-jlu-page="2" class="active">Ficha</button>
+        <button type="button" data-jlu-page="3">Poderes</button>
+        <button id="jluSheetNextPage" type="button" title="Próxima página" aria-label="Próxima página">→</button>
+        <span id="jluSheetPageLabel">Ficha</span>
+      </div>
       <span class="spacer"></span>
-      <button id="jluSheetZoomOut" type="button" title="Diminuir">−</button>
-      <span id="jluSheetZoomLabel">100%</span>
-      <button id="jluSheetZoomIn" type="button" title="Aumentar">＋</button>
-      <button id="jluSheetFullPage" type="button">Página inteira</button>
-      <button id="jluSheetZoomFit" type="button" title="Ajustar à largura">Ajustar</button>
-      <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button">✎ Editar campos</button>
+      <div class="jlu-sheet-zoom-controls" role="group" aria-label="Zoom da ficha">
+        <button id="jluSheetZoomOut" type="button" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+        <input id="jluSheetZoomRange" type="range" min="50" max="300" step="5" value="100" aria-label="Zoom da ficha">
+        <span id="jluSheetZoomLabel" aria-live="polite">100%</span>
+        <button id="jluSheetZoomIn" type="button" title="Aumentar zoom" aria-label="Aumentar zoom">＋</button>
+        <button id="jluSheetFullPage" type="button" title="Mostrar a página inteira">Página inteira</button>
+        <button id="jluSheetZoomFit" type="button" title="Ajustar à largura">Ajustar</button>
+        <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button">✎ Editar campos</button>
+      </div>
     </div>
 
     <div class="jlu-sheet-stage" id="jluSheetStage">
