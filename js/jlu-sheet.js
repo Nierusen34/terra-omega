@@ -1116,7 +1116,7 @@ function appendPowerEffect(card,effect,doc){
     catch(err){console.warn(err);button.textContent="Tentar trecho original novamente";}
     finally{button.disabled=false;}
   };
-  if(!effect.text)card.append(refElement("p","O texto não pôde ser extraído. O trecho exato está disponível acima.","jlu-ref-note"));
+  if(!effect.text){card.append(refElement("p","O texto não pôde ser extraído; exibindo o trecho exato do livro.","jlu-ref-note"));requestAnimationFrame(()=>{if(card.isConnected&&doc===bookDocument)button.click();});}
 }
 
 let restoringBook=null;
