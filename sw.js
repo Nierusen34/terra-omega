@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-sheet-native-v45";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-sheet-native-v46";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -17,6 +17,7 @@ const CORE_ASSETS=[
   "./css/jlu-sheet.css",
   "./js/jlu-sheet.js",
   "./data/jlu-sheet-schema.json",
+  "./data/jlu-reference-index.json",
   "./terra-omega.js",
   "./config.js",
   "./images/pwa/terra-omega-192.webp",
@@ -203,7 +204,7 @@ self.addEventListener("fetch",event=>{
   }
 
   if(
-    /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) ||
+    /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) || /\/data\/jlu-reference-index\.json$/.test(url.pathname) ||
     request.destination==="script" ||
     request.destination==="style" ||
     request.destination==="manifest" ||

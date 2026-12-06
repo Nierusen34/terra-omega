@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v45";
+var VERSION="20261206-sheet-native-v46";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -100,7 +100,7 @@ function set(name,value,options){
   if(name==="Tier")applyTierDefaults(value);
   recalc();
   syncNativeFields();
-  renderCover();renderBudget();renderMobileEditorValues();persist(options&&options.immediate);
+  renderCover();renderBudget();renderMobileEditorValues();updateReferenceHint();persist(options&&options.immediate);
 }
 function recalc(){
   var s=activeSheet();if(!s)return;
@@ -483,6 +483,9 @@ async function initNative(){
     nativeBus.on("pagesinit",()=>{applyZoom();nativeViewer.currentPageNumber=currentPage;});
     container.addEventListener("input",nativeChange);
     container.addEventListener("change",nativeChange);
+    container.addEventListener("focusin",e=>refTrack(e.target));
+    container.addEventListener("input",e=>refTrack(e.target));
+    container.addEventListener("dblclick",e=>{refTrack(e.target);if(refKind(e.target?.name)&&refMatch(get(e.target.name),refKind(e.target.name)))openReference(true);});
     container.addEventListener("focusout",e=>{if(e.target.matches("input,textarea,select"))fitNativeText(e.target);});
     await refreshNativeDocument();
   }
@@ -521,8 +524,8 @@ function renameSheet(){
   s.title=next;s.manualTitle=true;persist(true);renderSheetList();
 }
 function deleteSheet(){
-  if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";persist(true);renderPage();renderMobileEditor();return;}
-  if(!confirm("Excluir esta ficha salva neste navegador?"))return;state.items=state.items.filter(function(x){return x.id!==activeId;});activeId=state.items[0].id;persist(true);renderPage();renderMobileEditor();
+  if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";delete s.artPlacement;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();return;}
+  if(!confirm("Excluir esta ficha salva neste navegador?"))return;state.items=state.items.filter(function(x){return x.id!==activeId;});activeId=state.items[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
 }
 function exportSheet(){
   var s=activeSheet();if(!s)return;
@@ -531,7 +534,7 @@ function exportSheet(){
 }
 function importSheet(file){
   if(!file)return;var r=new FileReader();
-  r.onload=function(){try{var obj=JSON.parse(r.result),s=obj.sheet||obj;if(!s||!s.fields)throw new Error("Arquivo inválido");s=clone(s);s.id=uid();s.createdAt=Date.now();s.updatedAt=Date.now();var d=defaults();Object.keys(s.fields||{}).forEach(function(k){d[k]=String(s.fields[k]??"");});s.fields=d;s.art=s.art||"";state.items.push(s);activeId=s.id;recalc();persist(true);renderPage();renderMobileEditor();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
+  r.onload=function(){try{var obj=JSON.parse(r.result),items=obj.type==="terra-omega-jlu-backup"?obj.items:[obj.sheet||obj];if(!Array.isArray(items)||!items.length||items.length>200)throw Error("Arquivo inválido");var imported=items.map(function(s){if(!s||!s.fields||typeof s.fields!=="object")throw Error("Ficha inválida");var d=defaults();Object.keys(d).forEach(function(k){if(Object.hasOwn(s.fields,k))d[k]=String(s.fields[k]??"").slice(0,20000);});var n=newSheet(String(s.title||"Ficha importada").slice(0,120));n.fields=d;n.manualTitle=!!s.manualTitle;n.art=typeof s.art==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(s.art)&&s.art.length<=6000000?s.art:"";n.artPlacement=artSettings(s);return n;});state.items.push(...imported);activeId=imported[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
 }
 function openArtPicker(){var input=el("jluSheetArtInput");if(input){input.value="";input.click();}}
 async function loadArt(file){
@@ -634,14 +637,165 @@ function renderMobileEditor(){
   host.innerHTML=mobileGroups().map(function(group){return '<details class="jlu-mobile-group" '+(group[0]==="Dados"?"open":"")+'><summary>'+escapeHtml(group[0])+'</summary><div class="jlu-mobile-grid">'+group[1].map(mobileControl).join("")+'</div></details>';}).join("");
   host.querySelectorAll("[data-jlu-mobile]").forEach(function(ctrl){
     var name=ctrl.getAttribute("data-jlu-mobile");
-    ["input","change"].forEach(function(evt){ctrl.addEventListener(evt,function(){var v=ctrl.type==="checkbox"?(ctrl.checked?"Yes":"Off"):ctrl.value;if(!CALCULATED.has(name))set(name,v);});});
+    ["input","change"].forEach(function(evt){ctrl.addEventListener(evt,function(){var v=ctrl.type==="checkbox"?(ctrl.checked?"Yes":"Off"):ctrl.value;if(!CALCULATED.has(name)&&!fieldSpec(name)?.readonly){set(name,v);refTrack(ctrl);}});});
   });
 }
 function renderMobileEditorValues(){var host=el("jluSheetMobileFields");if(!host)return;host.querySelectorAll("[data-jlu-mobile]").forEach(function(ctrl){var name=ctrl.getAttribute("data-jlu-mobile"),val=get(name);if(ctrl.type==="checkbox")ctrl.checked=val==="Yes";else if(document.activeElement!==ctrl)ctrl.value=val;});}
 function highlightPanelField(name){var panel=el("jluSheetMobileEditor");if(!panel)return;var ctrl=panel.querySelector('[data-jlu-mobile="'+CSS.escape(name)+'"]');if(!ctrl)return;var details=ctrl.closest("details");if(details)details.open=true;}
 
+
+/* The reference is a separate UI. It never draws or modifies the official sheet. */
+let referenceData=null,referenceLoad=null,referenceField="",bookDocument=null,bookTask=null,bookGeneration=0;
+function refNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line /.test(field)?"Poder":"";}
+function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
+function refMatch(text,kind){
+  const q=refNorm(text);if(!q||!referenceData)return null;
+  const found=referenceData.entries.filter(e=>e.kind===kind).map(e=>({e,key:refNorm(e.name).replace(/^o /,"")}));
+  return found.sort((a,b)=>b.key.length-a.key.length).find(x=>q===x.key||q===refNorm(x.e.name)||(" "+q+" ").includes(" "+x.key+" "))?.e||null;
+}
+async function loadReference(){
+  if(referenceData)return referenceData;
+  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;updateReferenceHint();return x;}).catch(e=>{referenceLoad=null;throw e;});
+  return referenceLoad;
+}
+function updateReferenceHint(){
+  const hint=el("jluReferenceHint"),btn=el("jluReferenceContext");
+  if(!hint||!btn)return;
+  const kind=refKind(referenceField),value=kind?get(referenceField):"",entry=refMatch(value,kind);
+  hint.textContent=kind?(entry?entry.name+(kind==="Poder"?(refGrade(value)?" · Grau "+refGrade(value):" · Grau não informado"):""):value?"Pesquisar: "+value:"Digite o nome de "+kind.toLowerCase()+" no campo da ficha."):"Selecione um campo de Origem, Arquétipo ou Poder para consultar suas regras.";
+  btn.hidden=!kind;btn.disabled=!kind;btn.textContent=entry?"Consultar "+entry.name:"Consultar campo";
+}
+function refTrack(target){
+  const name=target?.name||target?.getAttribute?.("data-jlu-mobile")||"";
+  if(refKind(name)){referenceField=name;updateReferenceHint();}
+}
+function refDialog(){
+  let d=el("jluReferenceDialog");if(d)return d;
+  d=document.createElement("dialog");d.id="jluReferenceDialog";d.className="jlu-reference-dialog";
+  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar poder, origem ou arquétipo" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>O livro permanece no seu dispositivo.</span></footer>';
+  document.body.appendChild(d);const q=s=>d.querySelector(s);
+  q("[data-ref-close]").onclick=()=>d.close();
+  q("[data-ref-query]").oninput=()=>renderReferenceList(d);
+  q("[data-ref-kind]").onchange=()=>renderReferenceList(d);
+  q("[data-ref-book]").onclick=()=>q("[data-ref-file]").click();
+  q("[data-ref-file]").onchange=async()=>{
+    const file=q("[data-ref-file]").files?.[0];if(!file)return;
+    const status=q("[data-ref-book-status]");status.textContent="Verificando livro…";
+    try{
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+      if(hash!=="ac563363cbccf0c3eb9758374292ea882964bc569d70e6926f6783a636edee06")throw Error("Selecione a mesma edição do livro básico usada no projeto.");
+      const lib=nativeLib||await import(PDFJS_BASE+"build/pdf.mjs");lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
+      const task=lib.getDocument({data:bytes,isEvalSupported:false,cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"});
+      const doc=await task.promise;if(doc.numPages!==336){await task.destroy();throw Error("Livro incompatível");}
+      if(bookTask)await bookTask.destroy();bookTask=task;bookDocument=doc;status.textContent="Livro vinculado nesta sessão. Nenhum arquivo enviado.";
+      if(d._entry)renderReferenceDetail(d,d._entry);
+    }catch(e){status.textContent=e.message||"Não foi possível abrir o livro.";console.warn(e);}
+    finally{q("[data-ref-file]").value="";}
+  };
+  d.addEventListener("close",()=>{bookGeneration++;});
+  return d;
+}
+function refElement(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function renderReferenceList(d,selected){
+  const q=refNorm(d.querySelector("[data-ref-query]").value),kind=d.querySelector("[data-ref-kind]").value;
+  const host=d.querySelector("[data-ref-results]");host.replaceChildren();
+  const items=referenceData.entries.filter(e=>(!kind||e.kind===kind)&&(!q||refNorm(e.name).includes(q)||e.sections.some(s=>refNorm(s.name).includes(q))));
+  for(const e of items){const b=refElement("button",e.name+" · p. "+e.page);b.type="button";b.classList.toggle("active",e===selected||e===d._entry);b.onclick=()=>{renderReferenceDetail(d,e);renderReferenceList(d,e);};host.append(b);}
+  if(!items.length)host.append(refElement("p","Nenhuma entrada encontrada. Tente outro nome."));
+}
+function renderReferenceDetail(d,e){
+  bookGeneration++;d._entry=e;
+  const h=d.querySelector("[data-ref-detail]");h.replaceChildren();
+  h.append(refElement("h2",e.name),refElement("p",e.kind+" · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau (custo indicado)":"")));
+  if(e.summary)h.append(refElement("p",e.summary));
+  const field=d._field,matching=refMatch(get(field),refKind(field))===e;
+  let grade=matching?refGrade(get(field)):null;
+  const grades=[...new Set(e.sections.map(s=>s.grade).filter(Boolean))].sort((a,b)=>a-b);
+  let gradeSelect=null;
+  if(e.kind==="Poder"&&grades.length){
+    const row=refElement("div",undefined,"jlu-ref-grade");const label=refElement("label","Grau atual ou em consulta ");
+    gradeSelect=refElement("select");const empty=refElement("option","Não informado");empty.value="";gradeSelect.append(empty);
+    for(let n=1;n<=Math.max(...grades);n++){const opt=refElement("option","Grau "+n);opt.value=String(n);gradeSelect.append(opt);}
+    gradeSelect.value=grade==null?"":String(grade);label.append(gradeSelect);row.append(label);h.append(row);
+  }
+  const flags=refElement("p",undefined,"jlu-ref-note");h.append(flags);
+  const list=refElement("div",undefined,"jlu-ref-abilities");h.append(list);
+  function showSections(){
+    grade=gradeSelect?.value?Number(gradeSelect.value):null;list.replaceChildren();
+    const tier=get("Tier"),tierLimit={D:2,C:3,B:4,A:5,S:5}[tier];
+    flags.textContent=e.kind==="Poder"?(grade==null?"Informe um Grau para separar habilidades atuais e futuras.":"Grau "+grade+" · Habilidades dos Graus adquiridos, salvo exceções específicas do livro."):"";
+    if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
+    if(e.kind==="Poder"&&grade&&tierLimit&&tier!=="S"&&grade===tierLimit)flags.textContent+=" O Grau máximo do Tier é reservado ao Kit de Origem; verifique se este poder pertence ao Kit.";
+    if(e.kind==="Arquétipo"){const count={D:2,C:2,B:3,A:3,S:4}[tier];flags.textContent="Escolha "+(count||"as")+" habilidades conforme o Tier; consultar não significa adquirir todas.";}
+    for(const s of e.sections){
+      const card=refElement("section",undefined,"jlu-ref-ability");
+      if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?"current":"future";
+      const label=s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?"Grau "+s.grade+" · Disponível pelo Grau":"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      card.append(refElement("small",label),refElement("strong",s.name));
+      const meta=[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");if(meta)card.append(refElement("p",meta));
+      if(s.summary)card.append(refElement("p",s.summary));
+      if(s.kit?.length)card.append(refElement("p",s.kit.join(" · ")));
+      list.append(card);
+    }
+    if(!e.sections.length)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
+  }
+  if(gradeSelect)gradeSelect.onchange=showSections;showSections();
+  if(field&&refKind(field)===e.kind){
+    const apply=refElement("button","Preencher nome na ficha");apply.type="button";h.append(apply);
+    const standard=refElement("label",undefined,"jlu-ref-check");let check=null;
+    if(e.kind==="Poder"&&e.cost!=null&&gradeSelect){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
+    apply.onclick=()=>{
+      if(d._sheetId!==activeId){d.close();return;}
+      const degree=gradeSelect?.value?Number(gradeSelect.value):null;
+      if(e.kind==="Poder"&&gradeSelect&&!degree){flags.textContent="Escolha o Grau antes de preencher.";return;}
+      set(field,e.name+(degree?" · Grau "+degree:""));
+      if(check?.checked&&degree){const costField=field.replace("Powers Line ","Powers PAX ");if(fieldSpec(costField))set(costField,String(e.cost*degree),{immediate:true});}
+      updateReferenceHint();d.close();
+    };
+  }
+  const exact=refElement("button",bookDocument?"Abrir páginas originais do livro":"Vincular PDF para ler as regras completas");exact.type="button";h.append(exact);
+  exact.onclick=()=>{if(!bookDocument){d.querySelector("[data-ref-file]").click();return;}renderBookPages(d,e,h,exact).catch(err=>{console.error(err);exact.textContent="Falha ao abrir páginas. Tentar novamente.";exact.disabled=false;});};
+  h.append(refElement("p","Índice auxiliar: conferir efeitos completos, requisitos e exceções no livro. Habilidades de magia, artefatos e tecnologia podem ter escolhas próprias.", "jlu-ref-note"));
+}
+async function renderBookPages(d,e,host,button){
+  const epoch=++bookGeneration;button.disabled=true;
+  const box=refElement("div",undefined,"jlu-ref-book-pages");host.append(box);
+  const end=Math.min(e.end,e.page+9,bookDocument.numPages);
+  for(let n=e.page;n<=end;n++){
+    if(epoch!==bookGeneration||!d.open)return;
+    const p=await bookDocument.getPage(n);if(epoch!==bookGeneration||!d.open)return;
+    const v=p.getViewport({scale:1.4}),canvas=refElement("canvas");
+    canvas.width=Math.ceil(v.width);canvas.height=Math.ceil(v.height);canvas.setAttribute("aria-label","Página "+n+" do livro");
+    box.append(refElement("h4","Página "+n),canvas);
+    await p.render({canvasContext:canvas.getContext("2d"),viewport:v}).promise;
+  }
+  if(epoch===bookGeneration)button.textContent="Páginas originais exibidas";
+}
+async function openReference(context=true){
+  try{
+    await loadReference();const d=refDialog(),field=context?referenceField:"";
+    d._field=field;d._sheetId=activeId;d._entry=null;
+    const kind=refKind(field),entry=refMatch(get(field),kind);
+    d.querySelector("[data-ref-kind]").value=kind;
+    d.querySelector("[data-ref-query]").value=entry?entry.name:kind?get(field).replace(/\s*(?:·|-)?\s*grau\s+[1-5iv]+\s*$/i,""):"";
+    d.querySelector("[data-ref-note]").textContent=referenceData.entries.length+" entradas · "+referenceData.source;
+    d.querySelector("[data-ref-detail]").replaceChildren(refElement("p","Selecione uma entrada para consultar."));
+    renderReferenceList(d,entry);if(entry)renderReferenceDetail(d,entry);if(!d.open)d.showModal();
+  }catch(e){setStatus("Não foi possível carregar o catálogo de regras","error");console.error(e);}
+}
+function backupAllSheets(){
+  const blob=new Blob([JSON.stringify({type:"terra-omega-jlu-backup",version:1,items:state.items},null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="terra-omega-fichas-jlu.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function bind(){
   if(mounted)return;mounted=true;
+  el("jluReferenceOpen")?.addEventListener("click",()=>openReference(false));
+  el("jluReferenceContext")?.addEventListener("click",()=>openReference(true));
+  el("jluSheetBackupBtn")?.addEventListener("click",backupAllSheets);
+  el("jluSheetMobileFields")?.addEventListener("focusin",e=>refTrack(e.target));
   el("jluSheetSelect")?.addEventListener("change",function(){selectSheet(this.value);});
   el("jluSheetNewBtn")?.addEventListener("click",createSheet);
   el("jluSheetDuplicateBtn")?.addEventListener("click",duplicateSheet);
@@ -672,7 +826,7 @@ async function mount(){
     if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
     schema=decodeSchema(await res.json());loadState();recalc();
   }
-  renderSheetList();renderPage();renderBudget();renderMobileEditor();await nativeInitPromise;
+  renderSheetList();renderPage();renderBudget();renderMobileEditor();loadReference().catch(console.warn);await nativeInitPromise;
 }
 window.TerraOmegaApp.jluSheet={mount:mount,version:VERSION};
 })();
