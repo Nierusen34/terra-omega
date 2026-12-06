@@ -40,7 +40,6 @@ function defaults(){
   var fields={};
   (schema.fields||[]).forEach(function(f){fields[f.name]=f.initial==null?"":String(f.initial);});
   if(!fields.Tier)fields.Tier="D";
-  if(!fields["Damage Dice"])fields["Damage Dice"]="D6";
   if(!fields["Damage Stat"])fields["Damage Stat"]="Off";
   return fields;
 }
@@ -99,9 +98,7 @@ function set(name,value,options){
   s.fields[name]=value==null?"":String(value);
   if(name==="Tier")applyTierDefaults(value);
   recalc();
-  if(name==="Tier"){
-    ["PAX TOTAL","PAX AVAILABLE","Resolve Base","Resolve Total","Attack Base","Attack Total","Defense Base","Defense Total","Block Base","Block Total","Dodge Base","Dodge Total","Archetype Pick"].forEach(syncVisibleFields);
-  }else syncVisibleFields(name);
+  syncAllVisibleFields();
   renderCover();renderMobileEditorValues();persist(options&&options.immediate);
 }
 function recalc(){
@@ -172,7 +169,11 @@ function buttonHit(field,widget){
   var b=document.createElement("button");b.type="button";b.className="jlu-sheet-hit";
   b.setAttribute("data-jlu-field",field.name);b.setAttribute("data-option",widget.option||"Yes");b.setAttribute("aria-label",field.name+" "+(widget.option||""));
   Object.assign(b.style,{left:widget.left+"%",top:widget.top+"%",width:widget.width+"%",height:widget.height+"%"});
-  b.addEventListener("click",function(){var opt=widget.option||"Yes",cur=get(field.name);set(field.name,cur===opt?"Off":opt);});
+  b.addEventListener("click",function(){
+    var opt=widget.option||"Yes",cur=get(field.name);
+    var lockedRadio=field.name==="Tier"||field.name==="Damage Dice";
+    set(field.name,(lockedRadio||cur!==opt)?opt:"Off");
+  });
   return b;
 }
 function syncVisibleFields(name){
@@ -325,8 +326,8 @@ function mobileControl(name){
   if(spec.type==="button"){
     var opts=spec.widgets.map(function(w){return w.option;}).filter(Boolean);
     if(opts.length===1&&opts[0]==="Yes")return '<label class="jlu-mobile-check"><input type="checkbox" data-jlu-mobile="'+escapeHtml(name)+'" '+(val==="Yes"?"checked":"")+'> '+escapeHtml(labelFor(name))+'</label>';
-    var displayOpts=opts.slice();if(name==="Damage Stat")displayOpts.unshift("Off");if(name==="Damage Dice"&&!displayOpts.includes("D6"))displayOpts.unshift("D6");
-    return '<label><span>'+escapeHtml(labelFor(name))+'</span><select data-jlu-mobile="'+escapeHtml(name)+'">'+displayOpts.map(function(o){return'<option value="'+escapeHtml(o)+'" '+(val===o?"selected":"")+'>'+escapeHtml(name==="Tier"?o:(name==="Damage Stat"?(o==="Off"?"Nenhum":ATTR_LABELS[Number(o)-1]||o):o))+'</option>';}).join("")+'</select></label>';
+    var displayOpts=opts.slice();if(name==="Damage Stat")displayOpts.unshift("Off");if(name==="Damage Dice"&&!val)displayOpts.unshift("");
+    return '<label><span>'+escapeHtml(labelFor(name))+'</span><select data-jlu-mobile="'+escapeHtml(name)+'">'+displayOpts.map(function(o){var label=name==="Tier"?o:(name==="Damage Stat"?(o==="Off"?"Nenhum":ATTR_LABELS[Number(o)-1]||o):(name==="Damage Dice"&&o===""?"Padrão (d6)":o));return'<option value="'+escapeHtml(o)+'" '+(val===o?"selected":"")+'>'+escapeHtml(label)+'</option>';}).join("")+'</select></label>';
   }
   return '<label><span>'+escapeHtml(labelFor(name))+'</span><input type="text" data-jlu-mobile="'+escapeHtml(name)+'" value="'+escapeHtml(val)+'" '+(disabled?"readonly":"")+'></label>';
 }
