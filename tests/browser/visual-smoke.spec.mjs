@@ -609,25 +609,30 @@ test("editor visual do grafo auto-organiza e permite arrastar, adicionar e remov
 
   await page.locator("#graphAutoArrangeBtn").click();
   const arranged=await page.evaluate(()=>{
-    function pos(id){
-      const n=document.querySelector('#graphLayoutSvg [data-layout-node-id="'+id+'"]');
-      const m=String(n&&n.getAttribute("transform")||"").match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
-      return m?{x:Number(m[1]),y:Number(m[2])}:null;
-    }
-    return {oliver:pos("oliver"),bruce:pos("bruce"),mgann:pos("mgann"),lobo:pos("lobo")};
+    const graph=window.TerraOmegaApp.graph.getData();
+    const registered=graph.nuclei.filter(n=>graph.nodes.some(node=>(node.nuclei||[]).includes(n.id)));
+    const groupIds=registered.map(n=>n.id);
+    if(graph.nodes.some(node=>!(node.nuclei||[]).some(id=>groupIds.includes(id))))groupIds.push("__other");
+    if(!groupIds.length)groupIds.push("__all");
+    const zones=Array.from(document.querySelectorAll("#graphLayoutSvg .ge-layout-zone rect")).map((rect,i)=>({id:groupIds[i],x:Number(rect.getAttribute("x")),y:Number(rect.getAttribute("y")),w:Number(rect.getAttribute("width")),h:Number(rect.getAttribute("height"))}));
+    const positions=graph.nodes.map(node=>{
+      const n=document.querySelector('#graphLayoutSvg [data-layout-node-id="'+CSS.escape(node.id)+'"]');
+      const m=String(n?.getAttribute("transform")||"").match(/translate\(([-\d.]+)\s+([-\d.]+)\)/);
+      const expected=(node.nuclei||[]).find(id=>groupIds.includes(id))|| (groupIds.includes("__other")?"__other":"__all");
+      const zone=zones.find(z=>z.id===expected);
+      const x=Number(m?.[1]),y=Number(m?.[2]);
+      return {id:node.id,expected,inside:!!(m&&zone&&x>=zone.x&&x<=zone.x+zone.w&&y>=zone.y&&y<=zone.y+zone.h)};
+    });
+    return {zones:zones.length,groups:groupIds.length,positions};
   });
-  expect(arranged.oliver.x).toBeLessThan(500);
-  expect(arranged.oliver.y).toBeLessThan(360);
-  expect(arranged.bruce.x).toBeGreaterThan(500);
-  expect(arranged.bruce.y).toBeLessThan(360);
-  expect(arranged.mgann.x).toBeLessThan(500);
-  expect(arranged.mgann.y).toBeGreaterThan(380);
-  expect(arranged.lobo.x).toBeGreaterThan(500);
-  expect(arranged.lobo.y).toBeGreaterThan(380);
+  expect(arranged.zones).toBe(arranged.groups);
+  expect(arranged.positions.length).toBeGreaterThan(10);
+  expect(arranged.positions.filter(p=>!p.inside),"Cada entidade deve ficar dentro de seu núcleo atual").toEqual([]);
 
   const movable=layout.locator('[data-layout-node-id="oliver"]');
   const before=await movable.getAttribute("transform");
-  const box=await movable.boundingBox();
+  await movable.scrollIntoViewIfNeeded();
+  const box=await movable.locator(".ge-layout-hit").boundingBox();
   expect(box).not.toBeNull();
   const sx=box.x+box.width/2;
   const sy=box.y+box.height/2;
@@ -1037,6 +1042,9 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   await field("Tier").and(page.locator('[data-jlu-option="B"]')).click();
   await field("Attribute Base 2").fill("6");
   await field("TRAIT 1").fill("Bilionário");
+  await field("Damage Dice").and(page.locator('[data-jlu-option="D12"]')).click();
+  await field("Damage Stat").and(page.locator('[data-jlu-option="2"]')).click();
+  await field("Tired").check();
   await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
   const image=await page.evaluate(()=>{const c=document.createElement("canvas");c.width=120;c.height=180;const x=c.getContext("2d");x.fillStyle="#ad2525";x.fillRect(12,18,96,144);return c.toDataURL("image/png").split(",")[1];});
   await page.locator("#jluSheetArtInput").setInputFiles({name:"portrait.png",mimeType:"image/png",buffer:Buffer.from(image,"base64")});
@@ -1052,6 +1060,9 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   await page.locator('[data-jlu-page="2"]').click();
   await expect(field("HERO NAME")).toHaveValue("Guardião de Teste");
   await expect(field("Tier").and(page.locator('[data-jlu-option="B"]'))).toBeChecked();
+  await expect(field("Damage Dice").and(page.locator('[data-jlu-option="D12"]'))).toBeChecked();
+  await expect(field("Damage Stat").and(page.locator('[data-jlu-option="2"]'))).toBeChecked();
+  await expect(field("Tired")).toBeChecked();
   await expect(field("TRAIT COST 1")).toHaveValue("12");
   await page.locator("#jluSheetAdjustArtBtn").click();
   await expect(art.locator("[data-art-mode]")).toHaveValue("fill");
@@ -1071,7 +1082,34 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   await page.locator('[data-jlu-page="2"]').click();
   await expect(field("HERO NAME")).toHaveValue("Guardião de Teste");
   await expect(field("Tier").and(page.locator('[data-jlu-option="B"]'))).toBeChecked();
+  await expect(field("Damage Dice").and(page.locator('[data-jlu-option="D12"]'))).toBeChecked();
+  await expect(field("Damage Stat").and(page.locator('[data-jlu-option="2"]'))).toBeChecked();
+  await expect(field("Tired")).toBeChecked();
   await expect(field("Attribute Base 2")).toHaveValue("6");
   await expect(field("TRAIT COST 1")).toHaveValue("12");
   await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
+});
+
+test("JLU: ficha e catálogo reabrem offline após carregamento inicial",async({page})=>{
+  test.setTimeout(120000);
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(async()=>{await navigator.serviceWorker.ready;return Boolean(navigator.serviceWorker.controller);}),{timeout:30000}).toBe(true);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  const field=page.locator('#jluSheetPageHost [name="HERO NAME"]');
+  await expect(field).toBeVisible({timeout:45000});
+  await field.fill("Herói offline");
+  await expect(page.locator("#jluSheetStatus")).toContainText("IndexedDB",{timeout:15000});
+  await page.locator("#jluReferenceOpen").click();
+  await expect(page.locator("#jluReferenceDialog")).toBeVisible();
+  await page.locator("#jluReferenceDialog [data-ref-close]").click();
+  await page.context().setOffline(true);
+  try{
+    await page.reload({waitUntil:"domcontentloaded"});
+    await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+    await expect(field).toHaveValue("Herói offline");
+    await page.locator("#jluReferenceOpen").click();
+    await expect(page.locator("#jluReferenceDialog")).toBeVisible();
+    await page.locator("#jluReferenceDialog [data-ref-query]").fill("Hidrocinese");
+    await expect(page.locator("#jluReferenceDialog [data-ref-results]")).toContainText("Hidrocinese");
+  }finally{await page.context().setOffline(false);}
 });

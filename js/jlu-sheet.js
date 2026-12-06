@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc3";
+var VERSION="20261206-sheet-native-v5rc4";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -1027,21 +1027,27 @@ async function importFilledPdf(file){
   try{
     if(file.size>40*1024*1024)throw Error("PDF acima de 40 MB.");
     const lib=nativeLib||await import(PDFJS_BASE+"build/pdf.mjs");lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
-    task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableScripting:false});
+    const source=new Uint8Array(await file.arrayBuffer());
+    const {PDFDocument}=await import(PDFLIB_URL);
+    const originalForm=(await PDFDocument.load(source.slice(),{updateMetadata:false})).getForm();
+    task=lib.getDocument({data:source,isEvalSupported:false,enableScripting:false});
     const doc=await task.promise,fields=await doc.getFieldObjects();
     if(doc.numPages!==3||!fields||!["HERO NAME","Tier","PAX TOTAL","Attribute Base 1","Powers Line 1"].every(k=>fields[k]))throw Error("O arquivo não corresponde à ficha oficial JLU.");
     const sheet=newSheet(file.name.replace(/\.pdf$/i,"")),f=sheet.fields;
     for(const k of Object.keys(f)){
       if(CALCULATED.has(k)||!fields[k]?.length)continue;
       const widgets=fields[k],field=widgets[0];let v=field.value;
-      if(field.type==="radiobutton"||field.type==="checkbox"){
-        const selected=widgets.find(w=>w.value===true||String(w.value)===String(nativeOption(k,w,widgets)));
-        if(selected)v=nativeOption(k,selected,widgets);
-        else if(v===false||v==null)v="Off";
+      // Read the actual AcroForm parent /V, not a viewer widget default.
+      // The official PDF stores radio groups as shared names (B, D8, etc.).
+      if(["Tier","Damage Dice","Damage Stat","Tired","Wounded","Defeated"].includes(k)||field.type==="radiobutton"||field.type==="checkbox"){
+        const value=originalForm.getField(k).acroField.getValue();
+        v=typeof value?.decodeText==="function"?value.decodeText():"Off";
       }
       if(v!=null&&typeof v!=="object")f[k]=String(v).slice(0,20000);
     }
     if(!Object.hasOwn(TIER_RULES,f.Tier))throw Error("Tier inválido no PDF.");
+    // Resolve Base is an editable PDF field, while purchased PAX metadata belongs to the site.
+    // Do not infer purchases from its value: origin and manual modifiers can change the base.
     sheet.title=trim(f["HERO NAME"])||sheet.title;sheet.manualTitle=true;
     state.items.push(sheet);activeId=sheet.id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();
     alert("Campos importados para uma nova ficha. Confira compras, exceções e custos. A imagem da capa deve ser inserida separadamente.");
