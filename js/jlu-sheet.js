@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v43";
+var VERSION="20261206-sheet-native-v44";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -195,6 +195,83 @@ function renderBudget(){
 
 var nativeViewer=null,nativeDoc=null,nativeFields=null,nativeTask=null,nativeSheetId=null,nativeEpoch=0,pdfOriginal=null,nativeBus=null;
 const PDFJS_BASE="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/";
+const PDFLIB_URL="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm";
+let nativeArtValue=null,nativeLinks=null,nativeLib=null,nativeReload=null,nativeFonts={};
+function imageFromData(data){
+  return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Imagem inválida"));img.src=data;});
+}
+async function pdfWithArt(art){
+  const original=await originalPdf();
+  if(!art)return original.slice();
+  if(!/^data:image\/(png|jpeg|webp);base64,/i.test(art))throw Error("Formato de imagem não suportado");
+  const img=await imageFromData(art);
+  const scale=Math.min(1,1300/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+  const {PDFDocument,ImageAlignment}=await import(PDFLIB_URL);
+  const pdf=await PDFDocument.load(original.slice());
+  const embedded=await pdf.embedPng(canvas.toDataURL("image/png"));
+  // The original Character Art action calls HeroArt.buttonImportIcon().
+  // Replace the actual full-page HeroArt icon, leaving ForegroundChrome and all original widgets intact.
+  pdf.getForm().getButton("HeroArt").setImage(embedded,ImageAlignment.Center);
+  return pdf.save({updateFieldAppearances:false});
+}
+async function refreshNativeDocument(){
+  if(!nativeViewer||!nativeLib||!nativeLinks)return;
+  if(nativeReload)return nativeReload.then(()=>{if(nativeArtValue!==String(activeSheet().art||""))return refreshNativeDocument();});
+  const desired=String(activeSheet().art||"");
+  if(nativeDoc&&nativeArtValue===desired){nativeSheetId=activeId;syncNativeFields();return;}
+  const page=currentPage;
+  nativeReload=(async()=>{
+    const bytes=await pdfWithArt(desired);
+    const nextTask=nativeLib.getDocument({data:bytes,isEvalSupported:false,cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"});
+    let nextDoc,nextFields;
+    try{nextDoc=await nextTask.promise;if(nextDoc.numPages!==3)throw Error("PDF inesperado");nextFields=await nextDoc.getFieldObjects();}
+    catch(error){await nextTask.destroy();throw error;}
+    const oldTask=nativeTask;
+    nativeViewer.setDocument(null);nativeLinks.setDocument(null);
+    nativeTask=nextTask;nativeDoc=nextDoc;nativeFields=nextFields;nativeArtValue=desired;
+    nativeFonts={};nativeSheetId=activeId;currentPage=page;
+    syncNativeFields();nativeLinks.setDocument(nativeDoc);nativeViewer.setDocument(nativeDoc);
+    if(oldTask)await oldTask.destroy();
+  })();
+  try{await nativeReload;}finally{nativeReload=null;}
+  if(nativeArtValue!==String(activeSheet().art||""))await refreshNativeDocument();
+}
+async function installCoverArtHotspot(){
+  const doc=nativeDoc,view=nativeViewer?.getPageView(0);
+  if(!doc||!view?.div||!view.viewport)return;
+  const page=await doc.getPage(1);
+  const widget=(await page.getAnnotations()).find(a=>a.fieldName==="Character Art");
+  if(!widget||doc!==nativeDoc)return;
+  const rect=view.viewport.convertToViewportRectangle(widget.rect);
+  let hit=view.div.querySelector(".jlu-pdf-art-hit");
+  if(!hit){
+    hit=document.createElement("button");hit.type="button";hit.className="jlu-pdf-art-hit";
+    hit.title="Clique para substituir a arte do personagem (recomenda-se PNG transparente)";
+    hit.setAttribute("aria-label","Inserir ou substituir imagem do personagem");
+    hit.addEventListener("click",openArtPicker);view.div.appendChild(hit);
+  }
+  const {width,height}=view.viewport;
+  Object.assign(hit.style,{left:Math.min(rect[0],rect[2])/width*100+"%",top:Math.min(rect[1],rect[3])/height*100+"%",width:Math.abs(rect[2]-rect[0])/width*100+"%",height:Math.abs(rect[3]-rect[1])/height*100+"%"});
+}
+async function discoverNativeFonts(pageNumber){
+  if(pageNumber!==2||!nativeDoc||!nativeLib)return;
+  const doc=nativeDoc,page=await doc.getPage(2);
+  const ops=await page.getOperatorList();
+  if(doc!==nativeDoc)return;
+  for(let i=0;i<ops.fnArray.length;i++){
+    if(ops.fnArray[i]!==nativeLib.OPS.setFont)continue;
+    try{
+      const font=page.commonObjs.get(ops.argsArray[i][0]);
+      const name=String(font?.name||"")+" "+String(font?.fontFamily||"");
+      const key=/Throlacon.?Slant/i.test(name)?"tactics":/Exo.?Extra.?Bold/i.test(name)?"numbers":"";
+      if(key&&font.loadedName&&document.fonts.check('10px "'+font.loadedName+'"'))nativeFonts[key]=font.loadedName;
+    }catch(e){}
+  }
+  syncNativeFields();
+}
 async function originalPdf(){
   if(pdfOriginal)return pdfOriginal;
   const parts=await Promise.all(Array.from({length:16},async (_,i)=>{
@@ -209,7 +286,8 @@ async function originalPdf(){
 }
 async function downloadNativePdf(){
   try{
-    const bytes=nativeDoc?await nativeDoc.saveDocument():await originalPdf();
+    await refreshNativeDocument();
+    const bytes=nativeDoc?await nativeDoc.saveDocument():await pdfWithArt(activeSheet().art);
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
     const a=document.createElement("a");a.href=url;a.download=(trim(get("HERO NAME"))||"Ficha JLU")+".pdf";a.click();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
@@ -223,19 +301,22 @@ function styleNativeWidget(node,name,w,option){
   const spec=fieldSpec(name);
   const readonly=CALCULATED.has(name)||spec?.readonly||!Object.hasOwn(activeSheet().fields,name);
   node.classList.add("jlu-pdf-widget");
-  if(/^(TRAIT|KNOWLEDGE|LIMITATION) \d+$/.test(name))node.classList.add("jlu-pdf-line-entry");
+  if(/^(TRAIT|KNOWLEDGE|LIMITATION) \d+$/i.test(name)||/^(Origin|Archetype) Line \d+$/.test(name)||/^Powers Line /.test(name))node.classList.add("jlu-pdf-line-entry");
   if(name==="Damage Mod")node.classList.add("jlu-pdf-damage-mod");
   node.closest("section")?.classList.add("jlu-pdf-widget-section");
   if(name==="Damage Dice"||["Tired","Wounded","Defeated"].includes(name))node.classList.add("jlu-pdf-native-toggle");
+  if(["Tired","Wounded","Defeated"].includes(name))node.classList.add("jlu-pdf-condition");
   node.classList.toggle("jlu-pdf-readonly",!!readonly);
-  if(node.matches("input:not([type=radio]):not([type=checkbox]),textarea")){
+  if(node.matches("input:not([type=radio]):not([type=checkbox]),textarea")||(w.type==="text"&&node.matches("div,span"))){
     node.readOnly=!!readonly;
     if(/^(Tactics|Inspire) (Field|Roll)/.test(name)){
       node.classList.add("jlu-pdf-tactics");
       if(name.endsWith("Roll"))node.classList.add("jlu-pdf-roll");
       else node.classList.add("jlu-pdf-effect");
+      if(nativeFonts.tactics){node.style.setProperty("font-family",'"'+nativeFonts.tactics+'"',"important");node.style.setProperty("font-style","normal","important");node.style.setProperty("font-weight","normal","important");}
     }else if(/^(Attribute |Attack |Defense |Block |Dodge |Resolve |Damage |Accuracy Mod|Resistance Mod|Agility Mod|PAX |Powers PAX|TRAIT COST|KNOWLEDGE COST)/.test(name)&&!node.matches("textarea")){
       node.classList.add("jlu-pdf-number");
+      if(nativeFonts.numbers){node.style.setProperty("font-family",'"'+nativeFonts.numbers+'"',"important");node.style.setProperty("font-weight","normal","important");}
     }
   }
   if(node.type==="radio"&&(name==="Damage Stat"||name==="Tier")){
@@ -259,7 +340,7 @@ function fitNativeText(node){
   const style=getComputedStyle(node);
   const size=parseFloat(style.fontSize);
   ctx.font=style.fontStyle+" "+style.fontWeight+" "+size+"px "+style.fontFamily;
-  const measured=ctx.measureText(node.value).width;
+  const measured=ctx.measureText(node.value??node.textContent??"").width;
   if(measured>width-2)node.style.setProperty("font-size",Math.max(2,size*(width-4)/measured)+"px","important");
 }
 function syncNativeFields(){
@@ -280,6 +361,7 @@ function syncNativeFields(){
         if(document.activeElement===node&&!node.readOnly)continue;
         if(button&&node.matches("input"))node.checked=selected;
         else if(node.matches("input,textarea,select"))node.value=value;
+        else if(w.type==="text"&&node.matches("div,span"))node.textContent=value;
         fitNativeText(node);
       }
     }
@@ -301,13 +383,13 @@ async function initNative(){
   if(!host)return;
   if(!nativeViewer){
     host.innerHTML="<p class='jlu-native-loading'>Carregando o PDF original…</p>";
-    const bytes=await originalPdf();
+    await originalPdf();
     if(!document.getElementById("jluPdfViewerStyles")){
       const link=document.createElement("link");link.id="jluPdfViewerStyles";link.rel="stylesheet";link.href=PDFJS_BASE+"web/pdf_viewer.css";
       document.head.appendChild(link);
       await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject;});
     }
-    const lib=await import(PDFJS_BASE+"build/pdf.mjs");
+    const lib=await import(PDFJS_BASE+"build/pdf.mjs");nativeLib=lib;
     globalThis.pdfjsLib=lib;
     lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
     const view=await import(PDFJS_BASE+"web/pdf_viewer.mjs");
@@ -315,22 +397,18 @@ async function initNative(){
     const container=document.createElement("div");container.className="jlu-native-container";
     const viewer=document.createElement("div");viewer.className="pdfViewer";container.appendChild(viewer);host.appendChild(container);
     nativeBus=new view.EventBus();
-    const links=new view.PDFLinkService({eventBus:nativeBus});
+    const links=new view.PDFLinkService({eventBus:nativeBus});nativeLinks=links;
     nativeViewer=new view.PDFViewer({container,viewer,eventBus:nativeBus,linkService:links,annotationMode:lib.AnnotationMode.ENABLE_FORMS,textLayerMode:0,imageResourcesPath:PDFJS_BASE+"web/images/"});
     links.setViewer(nativeViewer);
-    nativeTask=lib.getDocument({data:bytes.slice(),isEvalSupported:false,cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"});
-    nativeDoc=await nativeTask.promise;
-    if(nativeDoc.numPages!==3)throw Error("PDF inesperado");
-    nativeFields=await nativeDoc.getFieldObjects();
-    nativeBus.on("annotationlayerrendered",syncNativeFields);
-    nativeBus.on("scalechanging",()=>requestAnimationFrame(()=>{document.querySelectorAll(".jlu-pdf-tactics,.jlu-pdf-line-entry").forEach(fitNativeText);}));
+    nativeBus.on("annotationlayerrendered",e=>{syncNativeFields();if(e.pageNumber===1)installCoverArtHotspot().catch(console.warn);});
+    nativeBus.on("pagerendered",e=>{if(e.pageNumber===1)installCoverArtHotspot().catch(console.warn);else if(e.pageNumber===2)discoverNativeFonts(2).catch(console.warn);});
+    nativeBus.on("scalechanging",()=>requestAnimationFrame(()=>{document.querySelectorAll(".jlu-pdf-tactics,.jlu-pdf-line-entry").forEach(fitNativeText);installCoverArtHotspot().catch(console.warn);}));
     nativeBus.on("pagechanging",e=>{currentPage=e.pageNumber;updatePageButtons();});
-    nativeBus.on("pagesinit",()=>{nativeViewer.currentScaleValue="page-width";nativeViewer.currentPageNumber=currentPage;});
+    nativeBus.on("pagesinit",()=>{nativeViewer.currentScaleValue="page-width";if(zoom!==1)nativeViewer.currentScale=nativeViewer.currentScale*zoom;nativeViewer.currentPageNumber=currentPage;});
     container.addEventListener("input",nativeChange);
     container.addEventListener("change",nativeChange);
-    nativeSheetId=activeId;
-    syncNativeFields();
-    links.setDocument(nativeDoc);nativeViewer.setDocument(nativeDoc);
+    container.addEventListener("focusout",e=>{if(e.target.matches("input,textarea,select"))fitNativeText(e.target);});
+    await refreshNativeDocument();
   }
   nativeSheetId=activeId;syncNativeFields();updatePageButtons();
 }
@@ -341,7 +419,7 @@ function renderPage(){
     const host=el("jluSheetPageHost");if(host)host.textContent="Não foi possível abrir a ficha original. Reabra a aba para tentar novamente.";
     setStatus("Falha ao carregar PDF original","error");
   });
-  nativeInitPromise.then(()=>{if(nativeViewer){nativeSheetId=activeId;syncNativeFields();nativeViewer.currentPageNumber=currentPage;updatePageButtons();}});
+  nativeInitPromise.then(async()=>{if(nativeViewer){await refreshNativeDocument();nativeSheetId=activeId;syncNativeFields();nativeViewer.currentPageNumber=currentPage;updatePageButtons();}}).catch(error=>{console.error(error);setStatus("Falha ao atualizar a arte da ficha","error");});
 }
 function renderCover(){syncNativeFields();}
 function collectLines(prefix){
@@ -380,9 +458,29 @@ function importSheet(file){
   r.onload=function(){try{var obj=JSON.parse(r.result),s=obj.sheet||obj;if(!s||!s.fields)throw new Error("Arquivo inválido");s=clone(s);s.id=uid();s.createdAt=Date.now();s.updatedAt=Date.now();var d=defaults();Object.keys(s.fields||{}).forEach(function(k){d[k]=String(s.fields[k]??"");});s.fields=d;s.art=s.art||"";state.items.push(s);activeId=s.id;recalc();persist(true);renderPage();renderMobileEditor();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
 }
 function openArtPicker(){var input=el("jluSheetArtInput");if(input){input.value="";input.click();}}
-function loadArt(file){
-  if(!file||!/^image\//.test(file.type))return;
-  var fr=new FileReader();fr.onload=function(){var img=new Image();img.onload=function(){var max=1000,scale=Math.min(1,max/Math.max(img.width,img.height)),w=Math.round(img.width*scale),h=Math.round(img.height*scale);var c=document.createElement("canvas");c.width=w;c.height=h;var ctx=c.getContext("2d");ctx.drawImage(img,0,0,w,h);activeSheet().art=c.toDataURL("image/webp",.84);persist(true);renderCover();renderMobileEditor();};img.src=fr.result;};fr.readAsDataURL(file);
+async function loadArt(file){
+  if(!file||!/^image\/(png|jpeg|webp)$/i.test(file.type))return;
+  const sheet=activeSheet(),id=sheet.id,old=sheet.art||"";
+  const url=URL.createObjectURL(file);
+  try{
+    setStatus("Preparando imagem…","working");
+    const img=await imageFromData(url);
+    const scale=Math.min(1,1000/Math.max(img.naturalWidth,img.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    if(!state.items.some(s=>s.id===id))return;
+    sheet.art=canvas.toDataURL("image/webp",.86);
+    if(activeId===id){setPage(1);await refreshNativeDocument();}
+    persist(true);
+  }catch(error){sheet.art=old;console.error(error);setStatus("Não foi possível inserir a imagem","error");}
+  finally{URL.revokeObjectURL(url);}
+}
+async function removeArt(){
+  const sheet=activeSheet();if(!sheet.art)return;
+  const old=sheet.art;sheet.art="";
+  try{await refreshNativeDocument();persist(true);}
+  catch(error){sheet.art=old;setStatus("Não foi possível remover a imagem","error");console.error(error);}
 }
 
 function pageName(n){return n===1?"Capa":n===2?"Ficha":n===3?"Poderes":String(n);}
@@ -478,6 +576,8 @@ function bind(){
   el("jluSheetImportBtn")?.addEventListener("click",function(){var i=el("jluSheetImportInput");i.value="";i.click();});
   el("jluSheetImportInput")?.addEventListener("change",function(){importSheet(this.files&&this.files[0]);});
   el("jluSheetArtInput")?.addEventListener("change",function(){loadArt(this.files&&this.files[0]);});
+  el("jluSheetArtBtn")?.addEventListener("click",openArtPicker);
+  el("jluSheetRemoveArtBtn")?.addEventListener("click",removeArt);
   document.querySelectorAll("[data-jlu-page]").forEach(function(b){b.addEventListener("click",function(){setPage(Number(b.dataset.jluPage));});});
   el("jluSheetPrevPage")?.addEventListener("click",function(){setPage(currentPage-1);});
   el("jluSheetNextPage")?.addEventListener("click",function(){setPage(currentPage+1);});
