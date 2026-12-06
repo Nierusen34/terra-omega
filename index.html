@@ -1151,7 +1151,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.0 · JAN 2027
       <div>
         <div class="jlu-sheet-kicker">JUSTICE LEAGUE UNLIMITED · SISTEMA ENTROPIA</div>
         <h3>Ficha de Personagem</h3>
-        <p>A ficha oficial do sistema preservada como interface interativa. Os campos são editáveis diretamente sobre o layout original, os totais derivados são calculados automaticamente e cada ficha fica salva neste navegador.</p>
+        <p>A ficha oficial do sistema preservada como interface interativa. Os campos são editáveis sobre o layout original, os totais derivados seguem o livro básico e cada ficha fica salva neste navegador. No celular, a ficha permanece em tamanho legível com rolagem e também pode ser editada pelo painel de campos.</p>
       </div>
       <div class="jlu-sheet-badge">TERRA OMEGA · JLU</div>
     </section>
@@ -1163,14 +1163,18 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.0 · JAN 2027
       </label>
       <button id="jluSheetNewBtn" type="button">＋ Nova</button>
       <button id="jluSheetDuplicateBtn" type="button">⧉ Duplicar</button>
+      <button id="jluSheetRenameBtn" type="button">✎ Renomear</button>
       <button id="jluSheetDeleteBtn" type="button">🗑 Limpar/Excluir</button>
       <button id="jluSheetExportBtn" type="button">⇩ Exportar</button>
       <button id="jluSheetImportBtn" type="button">⇧ Importar</button>
       <button id="jluSheetPrintBtn" type="button">🖨 Imprimir</button>
+      <div id="jluSheetBudget" class="jlu-sheet-budget" data-state="ok"><strong>0 PAX gastos</strong><span>40 disponíveis de 40</span></div>
       <span id="jluSheetStatus" class="jlu-sheet-status" data-state="idle">Carregando…</span>
       <input id="jluSheetImportInput" type="file" accept="application/json,.json" hidden>
       <input id="jluSheetArtInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
     </div>
+
+    <div id="jluSheetWarnings" class="jlu-sheet-warnings" hidden></div>
 
     <div class="jlu-sheet-pagebar" aria-label="Navegação da ficha">
       <button id="jluSheetPrevPage" type="button" title="Página anterior">←</button>
