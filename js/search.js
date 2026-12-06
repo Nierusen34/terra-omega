@@ -310,8 +310,8 @@ async function searchJlu(query,run){
     tools.append(fullBtn,jluButton("Vincular PDF do livro",()=>jluPickBook(status,()=>{if(jluStill(run,query))fullBtn.click();})),status,full);results.append(tools);
     if(!hits.length)results.append(jluNode("div","Nenhum resultado no índice. Experimente a pesquisa integral.","search-empty"));
     var list=jluNode("div");results.append(list);
-    function add(items){for(var hit of items){
-      var e=hit.e,row=jluNode("div",undefined,"search-result-item"),ri=jluNode("div",undefined,"r-info"),action=jluNode("div",undefined,"r-actions");
+    function add(items){for(const hit of items){
+      const e=hit.e,row=jluNode("div",undefined,"search-result-item"),ri=jluNode("div",undefined,"r-info"),action=jluNode("div",undefined,"r-actions");
       ri.append(jluButton(e.name,()=>jluOpenEntry(e,query),"r-title jlu-global-title"));
       if(e.summary)ri.append(jluNode("div",e.summary,"r-snippet"));
       if(hit.sections.length)ri.append(jluNode("div","Habilidades/regras: "+hit.sections.slice(0,3).map(a=>a.name).join(" · "),"r-snippet"));

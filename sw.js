@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-global-jlu-v3";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-jlu-v5rc1";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -18,6 +18,7 @@ const CORE_ASSETS=[
   "./js/jlu-sheet.js",
   "./data/jlu-sheet-schema.json",
   "./data/jlu-reference-index.json",
+  ...Array.from({length:16},(_,i)=>"./data/jlu-original/part-"+String(i).padStart(2,"0")+".b64"),
   "./terra-omega.js",
   "./config.js",
   "./images/pwa/terra-omega-192.webp",

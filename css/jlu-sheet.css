@@ -207,3 +207,6 @@ body.jlu-sheet-panel-open{overflow:hidden}
 #jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked{background:rgba(54,177,82,.34)!important;box-shadow:none!important}
 #jluSheetPageHost .annotationLayer input.jlu-pdf-tier:not(:checked):hover,#jluSheetPageHost .annotationLayer input.jlu-pdf-tier:focus-visible{background:rgba(75,175,95,.17)!important;outline:none!important}
 #jluSheetPageHost .annotationLayer input.jlu-pdf-tier:checked:focus-visible{background:rgba(54,177,82,.44)!important}
+
+/* Auxiliary controls outside the official PDF. */
+.jlu-tool-body{display:grid;gap:9px;margin-top:12px}.jlu-wizard-fields{display:grid;gap:7px;max-height:55dvh;overflow:auto}.jlu-wizard-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.jlu-wizard-row span{flex:1;min-width:120px}.jlu-wizard-row input{flex:1;min-width:70px;max-width:260px}.jlu-wizard-row input[placeholder=PAX]{flex:0 1 72px}.jlu-session-actions input[type=number]{width:65px}.jlu-roll-result{font-weight:700}.jlu-art-options canvas[hidden]{display:none!important}

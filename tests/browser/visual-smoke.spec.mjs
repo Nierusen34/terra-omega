@@ -52,7 +52,7 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     return response.json();
   });
 
-  expect(manifest.name).toContain("Terra Z");
+  expect(manifest.name).toContain("Terra Omega");
   expect(manifest.display).toBe("standalone");
   expect(manifest.start_url).toBe("./#/capa");
   expect(manifest.icons.some(icon=>String(icon.sizes||"").includes("192x192"))).toBe(true);
@@ -754,7 +754,7 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
 
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
   await expect(page.locator("#adminLoggedIn")).toBeVisible();
-  await expect(page.locator(".admin-quick-actions button")).toHaveCount(5);
+  await expect(page.locator(".admin-quick-actions button")).toHaveCount(7);
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.close());
 
   await page.evaluate(()=>window.TerraOmegaApp.taxonomyManager.open());

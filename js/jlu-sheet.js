@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v410";
+var VERSION="20261206-sheet-native-v5rc1";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -128,6 +128,9 @@ function set(name,value,options){
   const next=value==null?"":String(value);
   if(name==="Tier"&&!Object.hasOwn(TIER_RULES,next))return;
   const changed=s.fields[name]!==next;
+  const costKey=referenceCostField(name);
+  if(changed&&costKey&&s.autoCosts?.[costKey]===s.fields[costKey]){s.fields[costKey]="";delete s.autoCosts[costKey];}
+  if(/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
   s.fields[name]=next;
   if(name==="Tier"&&changed)applyTierDefaults(next);
   recalc();
@@ -190,8 +193,8 @@ function recalc(){
       var nameAlt=(pair[0]==="TRAIT "&&x===9)?"Trait 9":((pair[0]==="KNOWLEDGE "&&x===9)?"Knowledge 9":name);
       var val=trim(f[nameAlt]),costName=pair[1]+x;
       if(!val){f[costName]="";continue;}
-      var cost=trim(f[costName]);if(!cost){cost="4";f[costName]="4";}
-      if(!/^(free|gratis|grátis)$/i.test(cost)){var cn=Number(cost);spent+=Number.isFinite(cn)?Math.max(0,cn):4;}
+      var cost=trim(f[costName]);if(!cost){const entry=referenceData?refMatch(val,pair[0]==="TRAIT "?"Traço":"Conhecimento"):null;const standard=entry?.fixedCost??(pair[0]==="KNOWLEDGE "?4:null);if(standard!=null){cost=String(standard);f[costName]=cost;(s.autoCosts??={})[costName]=cost;}}
+      if(!/^(free|gratis|grátis)$/i.test(cost)){var cn=Number(cost);spent+=Number.isFinite(cn)?Math.max(0,cn):0;}
     }
   });
   ["Powers PAX 1","Powers PAX 2"].concat(Array.from({length:29},function(_,x){return "Powers PAX 3."+x;})).forEach(function(n){spent+=Math.max(0,num(f[n]));});
@@ -212,6 +215,27 @@ function validateSheet(f,tier,spent){
     if(rule&&rule.attributeMax!=null&&tier!=="S"&&base>rule.attributeMax)warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
   }
   Object.keys(f).filter(k=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)).forEach(k=>{const v=trim(f[k]);if(v&&!/^(free|gratis|grátis)$/i.test(v)&&(!Number.isFinite(Number(v))||Number(v)<0))warnings.push("Custo inválido em "+labelFor(k)+": "+v+".");});
+  if(referenceData){
+    const origin=refMatch(f.Origin,"Origem"),limit={D:2,C:3,B:4,A:5}[tier];
+    let atMax=0;
+    const kit=(origin?.sections||[]).flatMap(s=>s.kit||[]).map(refNorm);
+    for(const spec of schema.fields){
+      const kind=refKind(spec.name),value=trim(f[spec.name]);
+      if(!kind||!value||!["Poder","Traço","Conhecimento"].includes(kind))continue;
+      const entry=refMatch(value,kind),key=referenceCostField(spec.name),cost=trim(f[key]);
+      if(!entry){warnings.push("Entrada não reconhecida no catálogo: "+value+". Confira a regra e o custo com o Editor.");continue;}
+      const grade=kind==="Poder"?refGrade(value):null;
+      if(kind==="Poder"){
+        if(entry.cost!=null&&!grade)warnings.push(entry.name+": informe o Grau para validar.");
+        if(grade&&limit&&grade>limit)warnings.push(entry.name+": Grau "+grade+" acima do limite de Tier "+tier+".");
+        if(grade&&limit&&grade===limit){atMax++;if(origin?.name==="Metahumano"){if(atMax>1)warnings.push("Metahumano: apenas um Poder pode atingir o Grau máximo do Tier (p. 57).");}else if(!kit.some(k=>k===refNorm(entry.name)||k.includes(refNorm(entry.name))))warnings.push(entry.name+": confirme se pertence ao Kit de Origem para atingir o Grau máximo (p. 49).");}
+        if(!cost&&entry.cost!=null)warnings.push(entry.name+": PAX não informado; o orçamento pode estar incompleto.");
+      }else if(!cost)warnings.push(entry.name+": custo ainda não informado.");
+      const expected=entry.fixedCost??(grade&&entry.cost!=null?entry.cost*grade:null);
+      if(expected!=null&&cost&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
+    }
+    if(origin?.name==="Metahumano"&&!Object.keys(f).some(k=>/^LIMITATION \d+$/i.test(k)&&trim(f[k])))warnings.push("Metahumano exige uma Limitação (p. 57).");
+  }
   var available=num(f["PAX TOTAL"])-spent;
   if(available<0)warnings.push("PAX excedidos em "+Math.abs(available)+".");
   return warnings;
@@ -269,6 +293,13 @@ function artEditor(){
   preview.addEventListener("pointerdown",e=>{if(!artDraft)return;const rect=preview.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:Number(q("[data-art-x]").value),top:Number(q("[data-art-y]").value),w:rect.width,h:rect.height};preview.setPointerCapture(e.pointerId);});
   preview.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;q("[data-art-x]").value=Math.max(-100,Math.min(100,Math.round(drag.left+(e.clientX-drag.x)*100/drag.w)));q("[data-art-y]").value=Math.max(-100,Math.min(100,Math.round(drag.top+(e.clientY-drag.y)*100/drag.h)));render();});
   preview.addEventListener("pointerup",()=>{drag=null;});preview.addEventListener("pointercancel",()=>{drag=null;});
+  const full=refElement("button","Prévia da capa completa");full.type="button";q(".jlu-art-options").append(full);
+  const fullCanvas=refElement("canvas");fullCanvas.hidden=true;fullCanvas.setAttribute("aria-label","Capa original com imagem enquadrada");q(".jlu-art-options").append(fullCanvas);
+  full.onclick=async()=>{const draft=artDraft;if(!draft)return;full.disabled=true;full.textContent="Renderizando o PDF…";let task;
+    try{const bytes=await pdfWithArt(draft.data,draft.placement);const lib=nativeLib||await import(PDFJS_BASE+"build/pdf.mjs");lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";task=lib.getDocument({data:bytes,isEvalSupported:false});const doc=await task.promise;const page=await doc.getPage(1),fields=await doc.getFieldObjects(),values=nativeCoverValues();for(const [k,ws] of Object.entries(fields||{})){if(Object.hasOwn(values,k))for(const w of ws)if(w.type==="text")doc.annotationStorage.setValue(w.id,{value:String(values[k]??"")});}
+      const vp=page.getViewport({scale:.9});fullCanvas.width=Math.ceil(vp.width);fullCanvas.height=Math.ceil(vp.height);await page.render({canvasContext:fullCanvas.getContext("2d"),viewport:vp,annotationMode:lib.AnnotationMode.ENABLE_STORAGE}).promise;fullCanvas.hidden=false;
+    }catch(e){console.warn(e);full.textContent="Falha na prévia. Tentar novamente.";return;}finally{if(task)await task.destroy();full.disabled=false;if(full.textContent==="Renderizando o PDF…")full.textContent="Atualizar prévia da capa";}};
+  dialog.addEventListener("input",()=>{fullCanvas.hidden=true;});
   dialog.addEventListener("input",render);
   dialog.addEventListener("change",render);
   dialog.querySelectorAll("[data-art-cancel]").forEach(b=>b.addEventListener("click",()=>dialog.close()));
@@ -391,6 +422,7 @@ async function originalPdf(){
 async function downloadNativePdf(){
   try{
     await refreshNativeDocument();
+    syncNativeFields();
     const bytes=nativeDoc?await nativeDoc.saveDocument():await pdfWithArt(activeSheet().art);
     const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
     const a=document.createElement("a");a.href=url;a.download=(trim(get("HERO NAME"))||"Ficha JLU")+".pdf";a.click();
@@ -594,8 +626,8 @@ function exportSheet(){
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(trim(s.fields["HERO NAME"])||"ficha-jlu").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
 }
 function importSheet(file){
-  if(!file)return;var r=new FileReader();
-  r.onload=function(){try{var obj=JSON.parse(r.result),items=obj.type==="terra-omega-jlu-backup"?obj.items:[obj.sheet||obj];if(!Array.isArray(items)||!items.length||items.length>200)throw Error("Arquivo inválido");var imported=items.map(function(s){if(!s||!s.fields||typeof s.fields!=="object")throw Error("Ficha inválida");var d=defaults();Object.keys(d).forEach(function(k){if(Object.hasOwn(s.fields,k))d[k]=String(s.fields[k]??"").slice(0,20000);});var n=newSheet(String(s.title||"Ficha importada").slice(0,120));n.fields=d;n.manualTitle=!!s.manualTitle;n.art=typeof s.art==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(s.art)&&s.art.length<=6000000?s.art:"";n.artPlacement=artSettings(s);n.purchasedResolve=Math.max(0,Math.min(10000,Math.floor(num(s.purchasedResolve))));if(typeof s.exoForce==="boolean")n.exoForce=s.exoForce;return n;});state.items.push(...imported);activeId=imported[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
+  if(!file)return;if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){importFilledPdf(file);return;}var r=new FileReader();
+  r.onload=function(){try{var obj=JSON.parse(r.result),items=obj.type==="terra-omega-jlu-backup"?obj.items:[obj.sheet||obj];if(!Array.isArray(items)||!items.length||items.length>200)throw Error("Arquivo inválido");var imported=items.map(function(s){if(!s||!s.fields||typeof s.fields!=="object")throw Error("Ficha inválida");var d=defaults();Object.keys(d).forEach(function(k){if(Object.hasOwn(s.fields,k))d[k]=String(s.fields[k]??"").slice(0,20000);});var n=newSheet(String(s.title||"Ficha importada").slice(0,120));n.fields=d;n.manualTitle=!!s.manualTitle;n.art=typeof s.art==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(s.art)&&s.art.length<=6000000?s.art:"";n.artPlacement=artSettings(s);n.purchasedResolve=Math.max(0,Math.min(10000,Math.floor(num(s.purchasedResolve))));if(typeof s.exoForce==="boolean")n.exoForce=s.exoForce;if(Array.isArray(s.evolution))n.evolution=s.evolution.filter(e=>e&&typeof e.note==="string"&&Number.isSafeInteger(e.pax)&&e.pax>0&&Number.isFinite(Date.parse(e.date))).slice(-1000).map(e=>({date:e.date,pax:e.pax,note:e.note.slice(0,500),tier:String(e.tier||"")}));return n;});state.items.push(...imported);activeId=imported[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
 }
 function openArtPicker(){var input=el("jluSheetArtInput");if(input){input.value="";input.click();}}
 async function loadArt(file){
@@ -709,6 +741,12 @@ function highlightPanelField(name){var panel=el("jluSheetMobileEditor");if(!pane
 /* The reference is a separate UI. It never draws or modifies the official sheet. */
 let referenceData=null,referenceLoad=null,referenceField="",bookDocument=null,bookTask=null,bookGeneration=0;
 function refNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
+function referenceCostField(field){
+  if(/^TRAIT \d+$/i.test(field))return "TRAIT COST "+field.match(/\d+$/)[0];
+  if(/^KNOWLEDGE \d+$/i.test(field))return "KNOWLEDGE COST "+field.match(/\d+$/)[0];
+  if(/^Powers Line \d+(?:\.\d+)?$/.test(field))return field.replace("Powers Line ","Powers PAX ");
+  return "";
+}
 function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line \d+(?:\.\d+)?$/.test(field)?"Poder":/^TRAIT \d+$/i.test(field)?"Traço":/^KNOWLEDGE \d+$/i.test(field)?"Conhecimento":/^LIMITATION \d+$/i.test(field)?"Limitação":"";}
 function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
 function refMatch(text,kind){
@@ -718,7 +756,7 @@ function refMatch(text,kind){
 }
 async function loadReference(){
   if(referenceData)return referenceData;
-  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;updateReferenceHint();return x;}).catch(e=>{referenceLoad=null;throw e;});
+  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;updateReferenceHint();if(schema&&activeSheet()){recalc();syncNativeFields();renderBudget();renderMobileEditorValues();}return x;}).catch(e=>{referenceLoad=null;throw e;});
   return referenceLoad;
 }
 function updateReferenceHint(){
@@ -818,7 +856,7 @@ function renderReferenceDetail(d,e){
       const label=s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?"Grau "+s.grade+" · Disponível pelo Grau":"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const meta=[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");if(meta)card.append(refElement("p",meta));
-      if(s.summary)card.append(refElement("p",s.summary));
+      if(s.summary)card.append(refElement("p",s.summary));else if(!s.heading){const read=refElement("button","Ver regras no livro");read.type="button";read.onclick=()=>{if(!bookDocument){d.querySelector("[data-ref-file]").click();return;}const existing=h.querySelector(".jlu-ref-book-pages");if(existing){existing.scrollIntoView({block:"start"});return;}renderBookPages(d,e,h,read).then(()=>h.querySelector(".jlu-ref-book-pages")?.scrollIntoView({block:"start"})).catch(console.warn);};card.append(read);}
       if(s.kit?.length)card.append(refElement("p",s.kit.join(" · ")));
       if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={E:0,D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit??4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
       list.append(card);
@@ -826,6 +864,7 @@ function renderReferenceDetail(d,e){
     if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
   }
   if(gradeSelect)gradeSelect.onchange=showSections;showSections();
+  if(e.sections.some(s=>!s.summary&&!s.heading))h.append(refElement("p","As entradas sem resumo individual podem ser consultadas diretamente nas páginas do livro vinculado.","jlu-ref-note"));
   if(field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
     const standard=refElement("label",undefined,"jlu-ref-check");let check=null;
@@ -903,6 +942,7 @@ function renderSession(){
   for(const [label,key] of [["Ataque","Attack Total"],["Defesa","Defense Total"],["Bloqueio","Block Total"],["Esquiva","Dodge Total"],["Dano","Damage Total"],["Redução de dano","Damage Reduction"]]){const c=refElement("section");c.append(refElement("small",label),refElement("strong",get(key)||"—"));grid.append(c);}h.append(grid);
   const conditions=refElement("div",undefined,"jlu-session-actions");for(const [key,label] of [["Tired","Cansado"],["Wounded","Ferido"],["Defeated","Derrotado"]]){const b=refElement("button",label);b.type="button";b.setAttribute("aria-pressed",String(get(key)==="Yes"));b.onclick=()=>{set(key,get(key)==="Yes"?"Off":"Yes",{immediate:true});renderSession();};conditions.append(b);}h.append(refElement("h3","Condições"),conditions);
   h.append(refElement("p","Ações e condições são registradas manualmente; nenhuma condição é marcada automaticamente.", "jlu-ref-note"));
+  sessionExtras(h,d);
   const library=refElement("button","Consultar poderes e regras");library.type="button";library.onclick=()=>{d.close();openReference(false);};h.append(library);
 }
 function openSession(){renderSession();const d=sessionDialog();if(!d.open)d.showModal();}
@@ -913,8 +953,117 @@ async function recoverPrevious(){
     state.items.push(...copies);activeId=copies[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
   }catch(e){setStatus("Não foi possível recuperar o backup","error");}
 }
+
+async function importFilledPdf(file){
+  let task;
+  try{
+    if(file.size>40*1024*1024)throw Error("PDF acima de 40 MB.");
+    const lib=nativeLib||await import(PDFJS_BASE+"build/pdf.mjs");lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
+    task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableScripting:false});
+    const doc=await task.promise,fields=await doc.getFieldObjects();
+    if(doc.numPages!==3||!fields||!["HERO NAME","Tier","PAX TOTAL","Attribute Base 1","Powers Line 1"].every(k=>fields[k]))throw Error("O arquivo não corresponde à ficha oficial JLU.");
+    const sheet=newSheet(file.name.replace(/\.pdf$/i,"")),f=sheet.fields;
+    for(const k of Object.keys(f)){
+      if(CALCULATED.has(k)||!fields[k]?.length)continue;
+      const field=fields[k][0],v=field.value;
+      if(v!=null&&typeof v!=="object")f[k]=String(v).slice(0,20000);
+    }
+    if(!Object.hasOwn(TIER_RULES,f.Tier))throw Error("Tier inválido no PDF.");
+    sheet.title=trim(f["HERO NAME"])||sheet.title;sheet.manualTitle=true;
+    state.items.push(sheet);activeId=sheet.id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();
+    alert("Campos importados para uma nova ficha. Confira compras, exceções e custos. A imagem da capa deve ser inserida separadamente.");
+  }catch(e){alert(e.message||"Não foi possível importar o PDF.");}finally{if(task)await task.destroy();}
+}
+function refreshSheetTools(){recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);}
+function reportDialog(id,title){
+  let d=el(id);if(d)return d;
+  d=document.createElement("dialog");d.id=id;d.className="jlu-reference-dialog";
+  const header=refElement("header");header.append(refElement("strong",title));const close=refElement("button","Fechar ×");close.type="button";close.onclick=()=>d.close();header.append(close);d.append(header,refElement("div",undefined,"jlu-tool-body"));document.body.append(d);return d;
+}
+function reviewSheet(){
+  recalc();const d=reportDialog("jluReviewDialog","Revisão da ficha"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();
+  h.append(refElement("h2",get("HERO NAME")||"Nova ficha"),refElement("p","Tier "+get("Tier")+" · "+get("PAX AVAILABLE")+" PAX disponíveis"));
+  const missing=[["HERO NAME","Nome do herói"],["Origin","Origem"],["Archetype","Arquétipo"]].filter(x=>!trim(get(x[0]))).map(x=>x[1]+" não informado.");
+  const warnings=[...missing,...(activeSheet()._validation||[])];
+  for(const msg of warnings)h.append(refElement("p","• "+msg));
+  if(!warnings.length)h.append(refElement("p","Nenhum alerta nas verificações implementadas."));
+  h.append(refElement("p","Revisão assistida, não certificação integral das regras. Confira benefícios e requisitos específicos no livro.","jlu-ref-note"));
+  const b=refElement("button","Copiar relatório");b.type="button";b.onclick=()=>navigator.clipboard.writeText(h.innerText).catch(console.warn);h.append(b);d.showModal();
+}
+const WIZARD_STEPS=[
+  ["Tier","Escolha o Tier. As bases são atualizadas pela ficha (p. 49–50).",["Tier"]],
+  ["Origem","Escolha a Origem e consulte o Kit e os benefícios antes de registrá-los (p. 53–59).",["Origin","Origin Line 1","Origin Line 2","Origin Line 3","Origin Line 4"]],
+  ["Arquétipo","Escolha o Arquétipo e as habilidades permitidas pelo Tier (p. 60–69).",["Archetype","Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"]],
+  ["Atributos","Distribua os atributos. Compras diretas: 5 PAX por +3, com exceções do Tier S (p. 50–53).",Array.from({length:6},(_,i)=>"Attribute Base "+(i+1))],
+  ["Poderes","Escolha os poderes e informe os Graus e custos. Confirme Kit, requisitos e descontos (p. 71–79).",[]],
+  ["Conhecimentos e Traços","Registre conhecimentos e traços, inclusive benefícios gratuitos (p. 182–196).",[]],
+  ["Detalhes finais","Nome, identidade, limitações e revisão (p. 196–199).",["HERO NAME","SECRET IDENTITY","LIMITATION 1","LIMITATION 2","LIMITATION 3"]]
+];
+let wizardStep=0;
+function renderWizard(){
+  const d=reportDialog("jluWizardDialog","Criação assistida · JLU"),h=d.querySelector(".jlu-tool-body"),[name,note,keys]=WIZARD_STEPS[wizardStep];h.replaceChildren();
+  h.append(refElement("h2",(wizardStep+1)+" de 7 · "+name),refElement("p",note),refElement("p","PAX disponíveis: "+get("PAX AVAILABLE"),"jlu-ref-note"));
+  let fields=keys;
+  if(wizardStep===4)fields=schema.fields.filter(s=>refKind(s.name)==="Poder").map(s=>s.name);
+  if(wizardStep===5)fields=schema.fields.filter(s=>["Conhecimento","Traço"].includes(refKind(s.name))).map(s=>s.name);
+  const list=refElement("div",undefined,"jlu-wizard-fields");h.append(list);
+  for(const key of fields){if(!fieldSpec(key))continue;
+    const row=refElement("label",undefined,"jlu-wizard-row");row.append(refElement("span",labelFor(key)));let input;
+    if(key==="Tier"){input=refElement("select");for(const t of Object.keys(TIER_RULES)){const opt=refElement("option",t);opt.value=t;input.append(opt);}}
+    else{input=refElement("input");if(/^Attribute Base /.test(key)){input.type="number";input.step="3";}else input.type="text";}
+    input.value=get(key);input.onchange=()=>{set(key,input.value,{immediate:true});h.querySelector(".jlu-ref-note").textContent="PAX disponíveis: "+get("PAX AVAILABLE");};row.append(input);
+    if(refKind(key)){const b=refElement("button","Consultar");b.type="button";b.onclick=()=>{referenceField=key;d.close();openReference(true);};row.append(b);}
+    const ck=referenceCostField(key);if(ck&&fieldSpec(ck)){const c=refElement("input");c.value=get(ck);c.placeholder="PAX";c.setAttribute("aria-label","Custo de "+labelFor(key));c.onchange=()=>{set(ck,c.value,{immediate:true});h.querySelector(".jlu-ref-note").textContent="PAX disponíveis: "+get("PAX AVAILABLE");};row.append(c);}
+    list.append(row);
+  }
+  const nav=refElement("div",undefined,"jlu-session-actions");
+  const prev=refElement("button","Anterior");prev.type="button";prev.disabled=wizardStep===0;prev.onclick=()=>{wizardStep--;renderWizard();};
+  const next=refElement("button",wizardStep===6?"Revisar ficha":"Próximo");next.type="button";next.onclick=()=>{if(wizardStep===6){d.close();reviewSheet();}else{wizardStep++;renderWizard();}};nav.append(prev,next);h.append(nav);
+  if(!d.open)d.showModal();
+}
+function rollJlu(sides,modifier,adv,dis,random=Math.random){
+  const net=adv-dis,rolls=Array.from({length:net?2:1},()=>1+Math.floor(random()*sides));
+  const chosen=net>0?Math.max(...rolls):net<0?Math.min(...rolls):rolls[0];
+  const extra=Math.sign(net)*Math.max(0,Math.abs(net)-1)*2;
+  return {rolls,chosen,modifier,extra,total:chosen+modifier+extra};
+}
+function sessionExtras(h,d){
+  h.append(refElement("h3","Poderes e conhecimentos adquiridos"));
+  const list=refElement("div",undefined,"jlu-ref-abilities");h.append(list);
+  for(const field of schema.fields){const kind=refKind(field.name),value=get(field.name);if(!value||!["Poder","Conhecimento","Traço"].includes(kind))continue;
+    const b=refElement("button",value);b.type="button";b.onclick=()=>{referenceField=field.name;d.close();openReference(true);};list.append(b);}
+  if(!list.children.length)list.append(refElement("p","Nenhuma entrada registrada."));
+  h.append(refElement("h3","Rolagens · p. 209, 218"));
+  const controls=refElement("div",undefined,"jlu-session-actions"),type=refElement("select");
+  const rolls=[["Ataque","Attack Total"],["Dano","Damage Total"],...ATTR_LABELS.map((n,i)=>[n,"Attribute Total "+(i+1)])];
+  for(const [label,key] of rolls){const o=refElement("option",label);o.value=key;type.append(o);}
+  type.setAttribute("aria-label","Tipo de rolagem");controls.append(type);
+  function count(label){const l=refElement("label",label+" "),n=refElement("input");n.type="number";n.min=0;n.max=20;n.value=0;n.setAttribute("aria-label",label);l.append(n);controls.append(l);return n;}
+  const adv=count("Vantagens"),dis=count("Desvantagens"),result=refElement("p","","jlu-roll-result");
+  const roll=refElement("button","Rolar");roll.type="button";roll.onclick=()=>{
+    let sides=20,mod=num(get(type.value));
+    if(type.value==="Damage Total"){sides={D6:6,D8:8,D12:12}[get("Damage Dice")]||6;const stat=get("Damage Stat");mod=(/^[1-6]$/.test(stat)?num(get("Attribute Total "+stat)):0)+num(get("Damage Mod"));}
+    const r=rollJlu(sides,mod,Math.max(0,Math.min(20,Math.floor(num(adv.value)))),Math.max(0,Math.min(20,Math.floor(num(dis.value)))));
+    result.textContent="d"+sides+": "+r.rolls.join(", ")+" · escolhido "+r.chosen+" · modificador "+r.modifier+" · ajuste "+r.extra+" = "+r.total;
+  };controls.append(roll);h.append(controls,result,refElement("p","Rolagem auxiliar. Penalidades de ataques múltiplos, ações, Tensão e efeitos circunstanciais devem ser considerados pelo jogador e Editor.","jlu-ref-note"));
+}
+function evolutionDialog(){
+  const d=reportDialog("jluEvolutionDialog","Histórico de evolução"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();
+  const s=activeSheet();h.append(refElement("h2",get("HERO NAME")||s.title),refElement("p","Registre recompensas de PAX e alterações relevantes. Não modifica compras antigas automaticamente."));
+  const amount=refElement("input");amount.type="number";amount.min=1;amount.step=1;amount.placeholder="PAX recebidos";amount.setAttribute("aria-label","PAX recebidos");
+  const note=refElement("input");note.placeholder="Edição / motivo";note.setAttribute("aria-label","Motivo");
+  const add=refElement("button","Registrar recompensa");add.type="button";add.onclick=()=>{const n=Number(amount.value);if(!Number.isSafeInteger(n)||n<=0||!trim(note.value))return;
+    (s.evolution??=[]).push({date:new Date().toISOString(),pax:n,note:note.value.slice(0,500),tier:get("Tier")});set("PAX TOTAL",num(get("PAX TOTAL"))+n,{immediate:true});evolutionDialog();};
+  h.append(amount,note,add);
+  for(const e of (s.evolution||[]).slice().reverse())h.append(refElement("p",new Date(e.date).toLocaleDateString("pt-BR")+" · +"+e.pax+" PAX · "+e.note+" · Tier "+e.tier));
+  if(!d.open)d.showModal();
+}
+
 function bind(){
   if(mounted)return;mounted=true;
+  el("jluReviewOpen")?.addEventListener("click",reviewSheet);
+  el("jluWizardOpen")?.addEventListener("click",renderWizard);
+  el("jluEvolutionOpen")?.addEventListener("click",evolutionDialog);
   el("jluReferenceOpen")?.addEventListener("click",()=>openReference(false));
   el("jluReferenceContext")?.addEventListener("click",()=>openReference(true));
   el("jluSheetBackupBtn")?.addEventListener("click",backupAllSheets);
@@ -954,7 +1103,7 @@ async function mount(){
   if(!schema){
     var res=await fetch("data/jlu-sheet-schema.json?v="+encodeURIComponent(VERSION),{cache:"force-cache"});
     if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
-    schema=decodeSchema(await res.json());loadState();await restoreIndexedState();recalc();
+    schema=decodeSchema(await res.json());loadState();await restoreIndexedState();await loadReference().catch(console.warn);recalc();
   }
   renderSheetList();renderPage();renderBudget();renderMobileEditor();loadReference().catch(console.warn);await nativeInitPromise;
 }
