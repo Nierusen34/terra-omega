@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-v2b";
+var VERSION="20261206-sheet-v2c";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -222,10 +222,52 @@ function syncVisibleFields(name){
   });
 }
 function syncAllVisibleFields(){(schema.fields||[]).forEach(function(f){syncVisibleFields(f.name);});}
+function vectorBackdrop(page){
+  var d=document.createElement("div");
+  d.className="jlu-sheet-vector-backdrop";
+  d.setAttribute("aria-hidden","true");
+  if(page===1){
+    d.innerHTML='<div class="jlu-v-cover-frame"></div><div class="jlu-v-logo">JUSTICE LEAGUE <b>UNLIMITED</b></div><div class="jlu-v-sub">THE ROLEPLAYING GAME</div><div class="jlu-v-cover-title">FICHA DE HERÓI</div><div class="jlu-v-cover-rule"></div><div class="jlu-v-cover-foot">SISTEMA ENTROPIA · TERRA OMEGA</div>';
+  }else if(page===2){
+    d.innerHTML='<div class="jlu-v-logo">JUSTICE LEAGUE <b>UNLIMITED</b></div><div class="jlu-v-sub">THE ROLEPLAYING GAME</div>'+
+      '<div class="jlu-v-rule jlu-v-r1"></div><div class="jlu-v-rule jlu-v-r2"></div>'+
+      '<div class="jlu-v-head" style="left:39%;top:6.6%">NOME DO HERÓI</div>'+
+      '<div class="jlu-v-head" style="left:74%;top:16.6%">IDENTIDADE / TIER</div>'+
+      '<div class="jlu-v-section" style="left:11%;top:21%">ATRIBUTOS</div>'+
+      '<div class="jlu-v-section" style="left:38%;top:20%">DETERMINAÇÃO</div>'+
+      '<div class="jlu-v-section" style="left:67%;top:25%">ORIGEM</div>'+
+      '<div class="jlu-v-section" style="left:67%;top:47%">ARQUÉTIPO</div>'+
+      '<div class="jlu-v-section" style="left:67%;top:67%">LIMITAÇÕES</div>'+
+      '<div class="jlu-v-section" style="left:67%;top:82%">PERÍCIAS</div>'+
+      '<div class="jlu-v-section" style="left:10%;top:57%">COMBATE</div>'+
+      '<div class="jlu-v-section" style="left:36%;top:72%">TÁTICAS</div>'+
+      '<div class="jlu-v-section" style="left:36%;top:88%">INSPIRAR</div>'+
+      '<div class="jlu-v-section" style="left:10%;top:84%">TRAÇOS</div>'+
+      '<div class="jlu-v-attrlabels"><span>POTÊNCIA</span><span>PRECISÃO</span><span>AGILIDADE</span><span>RESISTÊNCIA</span><span>MENTE</span><span>ESPÍRITO</span></div>'+
+      '<div class="jlu-v-combatlabels"><span>BÔNUS DE ATAQUE</span><span>DEFESA</span><span>BLOQUEIO</span><span>ESQUIVA</span><span>REDUÇÃO DE DANO</span></div>'+
+      '<div class="jlu-v-gridbox jlu-v-g1"></div><div class="jlu-v-gridbox jlu-v-g2"></div><div class="jlu-v-gridbox jlu-v-g3"></div>';
+  }else{
+    var rows="";for(var i=0;i<31;i++)rows+='<i></i>';
+    d.innerHTML='<div class="jlu-v-logo">JUSTICE LEAGUE <b>UNLIMITED</b></div><div class="jlu-v-sub">THE ROLEPLAYING GAME</div>'+
+      '<div class="jlu-v-powers-title">PODERES</div><div class="jlu-v-powers-head"><span>PODER / HABILIDADE</span><span>PAX</span></div>'+
+      '<div class="jlu-v-powers-grid">'+rows+'</div><div class="jlu-v-powers-note">Registre aqui Poderes, Técnicas, Artefatos e seus custos em PAX.</div>';
+  }
+  return d;
+}
 function renderPage(){
   var host=el("jluSheetPageHost");if(!host)return;host.innerHTML="";
   var sheet=document.createElement("div");sheet.className="jlu-sheet-page";sheet.setAttribute("data-page",String(currentPage));
-  sheet.style.backgroundImage='url("images/jlu-sheet/jlu-sheet-page-'+currentPage+'.webp?v='+VERSION+'")';host.appendChild(sheet);
+  sheet.appendChild(vectorBackdrop(currentPage));
+  var bg=document.createElement("img");
+  bg.className="jlu-sheet-bg";
+  bg.alt="";
+  bg.src="images/jlu-sheet/jlu-sheet-page-"+currentPage+".webp?v="+VERSION;
+  bg.addEventListener("load",function(){
+    if(bg.naturalWidth<500||bg.naturalHeight<700)bg.classList.add("is-broken");
+  });
+  bg.addEventListener("error",function(){bg.classList.add("is-broken");});
+  sheet.appendChild(bg);
+  host.appendChild(sheet);
   if(currentPage===1)renderCover(sheet);
   else{
     (schema.fields||[]).filter(function(f){return f.page===currentPage;}).forEach(function(field){field.widgets.forEach(function(widget){sheet.appendChild(field.type==="button"?buttonHit(field,widget):textInput(field,widget));});});
