@@ -187,7 +187,7 @@ function jluRank(entries,query){
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.e.page-b.e.page||a.e.name.localeCompare(b.e.name,"pt-BR"));
 }
 function jluLoadCatalog(){
-  if(!jluCatalogPromise)jluCatalogPromise=fetch("data/jlu-reference-index.json?v=20261206-global-jlu-v2").then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(r=>{if(!Array.isArray(r.entries))throw Error("Catálogo inválido");return r.entries.concat(jluTopics);}).catch(e=>{jluCatalogPromise=null;throw e;});
+  if(!jluCatalogPromise)jluCatalogPromise=fetch("data/jlu-reference-index.json?v=20261206-global-jlu-v3").then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(r=>{if(!Array.isArray(r.entries))throw Error("Catálogo inválido");return r.entries.concat(jluTopics);}).catch(e=>{jluCatalogPromise=null;throw e;});
   return jluCatalogPromise;
 }
 function jluNode(tag,label,cls){var e=document.createElement(tag);if(label!==undefined)e.textContent=label;if(cls)e.className=cls;return e;}

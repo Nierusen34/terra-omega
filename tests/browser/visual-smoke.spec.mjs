@@ -997,3 +997,27 @@ test("Tier JLU: seleção nativa e orçamento E–S",async({page})=>{
     await expect(f("Damage Dice").and(page.locator('[data-jlu-option="'+die+'"]'))).toBeChecked();
   }
 });
+
+test("JLU: custos automáticos, assistente e revisão",async({page})=>{
+  test.setTimeout(90000);
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
+  const f=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
+  await f("TRAIT 1").fill("Bilionário");
+  await f("TRAIT 2").fill("Mentor");
+  await f("KNOWLEDGE 1").fill("Investigação");
+  await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
+  await f("TRAIT COST 1").fill("0");
+  await expect(page.locator("#jluSheetBudget")).toContainText("10 PAX gastos");
+  await page.locator("#jluReviewOpen").click();
+  await expect(page.locator("#jluReviewDialog")).toContainText("Bilionário: custo base 12 PAX");
+  await page.locator("#jluReviewDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#jluWizardOpen").click();
+  await expect(page.locator("#jluWizardDialog")).toContainText("1 de 7");
+  await page.locator("#jluWizardDialog").getByRole("button",{name:"Próximo"}).click();
+  await expect(page.locator("#jluWizardDialog")).toContainText("2 de 7");
+  await page.locator("#jluWizardDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#jluSessionOpen").click();
+  await page.locator("#jluSessionDialog").getByRole("button",{name:"Rolar",exact:true}).click();
+  await expect(page.locator(".jlu-roll-result")).toContainText("d20:");
+});

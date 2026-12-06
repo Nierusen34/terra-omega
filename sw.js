@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261206-jlu-v5rc1";
+const VERSION="terra-omega-pwa-v2.0.0-20261206-jlu-v5rc2";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -208,6 +208,7 @@ self.addEventListener("fetch",event=>{
     /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) || /\/data\/jlu-reference-index\.json$/.test(url.pathname) ||
     request.destination==="script" ||
     request.destination==="style" ||
+    /\/data\/jlu-sheet-schema\.json$/.test(url.pathname) ||
     request.destination==="manifest" ||
     /\/(?:data|js)\/.+\.js$/i.test(url.pathname) ||
     /\.(?:css|js|webmanifest)$/i.test(url.pathname)
