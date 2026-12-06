@@ -938,3 +938,26 @@ test("Ficha JLU nativa: PDF, cálculos, regras e modo sessão",async({page},test
   }
   await expectNoPageErrors(errors);
 });
+
+test("Busca global JLU consulta o catálogo sem abrir a ficha",async({page})=>{
+  await page.route("https://dc.fandom.com/api.php?**",async route=>{await route.fulfill({json:["metahuman",["Metahuman"],[""],["https://dc.fandom.com/wiki/Metahuman"]]});});
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await page.locator("#searchInput").fill("metahuman");
+  await page.locator("#searchPanel").waitFor({state:"visible"});
+  await page.locator('[data-mode="jlu"]').click();
+  await expect(page.locator("#searchResults")).toContainText("Metahumano");
+  await page.locator("#searchResults").getByRole("button",{name:"Metahumano",exact:true}).click();
+  await expect(page.locator("#jluGlobalBookDialog")).toContainText("p. 57");
+  await expect(page.locator("#jluGlobalBookDialog")).toContainText("KIT DE PODERES DO METAHUMANO");
+  await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#searchInput").fill("Hidrocinese Grau 2");
+  await expect(page.locator("#searchResults")).toContainText("Hidrocinese");
+  await page.locator("#searchResults").getByRole("button",{name:"Hidrocinese",exact:true}).click();
+  await expect(page.locator("#jluGlobalBookDialog select")).toHaveValue("2");
+  await expect(page.locator("#jluGlobalBookDialog [data-availability=current]")).toHaveCount(5);
+  await expect(page.locator("#jluGlobalBookDialog [data-availability=future]")).toHaveCount(5);
+  await page.locator("#jluGlobalBookDialog").getByRole("button",{name:"Fechar ×"}).click();
+  await page.locator("#searchInput").fill("PAX");
+  await expect(page.locator("#searchResults")).toContainText("Pontos de Ascensão");
+  expect(await page.locator("script[data-jlu-sheet]").count()).toBe(0);
+});

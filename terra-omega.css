@@ -8834,3 +8834,26 @@ button,
     animation:none!important;
   }
 }
+
+/* Global rulebook search — same visual identity as the general search. */
+.search-tabs{flex-wrap:wrap}
+.jlu-global-tools{padding:8px 0 12px;border-bottom:1px solid var(--line2)}
+.jlu-global-tools button,.jlu-global-dialog button,.jlu-global-dialog select,.jlu-global-page-hits button{font:12px 'Share Tech Mono',monospace;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px 10px;cursor:pointer}
+.jlu-global-tools button+button,.jlu-global-dialog button+button{margin-left:6px}
+.jlu-global-meta{font-size:12px;color:var(--ink3);margin:8px 0;line-height:1.5}
+.search-result-item .jlu-global-title{border:0;background:none;padding:0;text-align:left;white-space:normal}
+.jlu-global-dialog{width:min(850px,94vw);max-height:90dvh;overflow:auto;padding:18px;background:var(--paper);color:var(--ink);border:1px solid var(--accent);border-radius:8px;box-sizing:border-box}
+.jlu-global-dialog::backdrop{background:#000b}
+.jlu-global-dialog header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
+.jlu-global-detail h2{font-family:var(--font-title);margin:14px 0 8px;color:var(--accent)}
+.jlu-global-detail p{line-height:1.6}
+.jlu-global-sections{display:grid;gap:8px;margin:12px 0}
+.jlu-global-ability{border:1px solid var(--line);border-radius:4px;padding:10px;display:grid;gap:4px}
+.jlu-global-ability small{color:var(--ink3)}
+.jlu-global-ability p{margin:0;font-size:13px}
+.jlu-global-ability[data-availability=current]{border-left:3px solid #528a68}
+.jlu-global-ability[data-availability=future]{opacity:.75;border-left:3px solid var(--line)}
+.jlu-global-page-nav,.jlu-global-page-hits{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:10px 0}
+.jlu-global-page-hits{justify-content:flex-start}
+.jlu-global-detail canvas{width:100%;height:auto;background:#fff}
+@media(max-width:600px){.jlu-global-dialog{padding:12px}.search-tab{padding:5px 9px}.jlu-global-tools button{margin:4px 3px 0 0}.jlu-global-tools button+button{margin-left:0}}

@@ -60,7 +60,7 @@
 
 <div class="topbar">
 <div class="search-wrap">
-<input type="text" id="searchInput" placeholder="🔍 Buscar na DC Wiki ou no documento..." autocomplete="off">
+<input type="text" id="searchInput" placeholder="🔍 Buscar na DC Wiki, no documento ou no Livro JLU..." autocomplete="off">
 <button id="searchBtn">Buscar</button>
 </div>
 <div class="topbar-actions" aria-label="Ferramentas do dossiê">
@@ -93,6 +93,7 @@
 <div class="search-tabs">
 <button class="search-tab active" data-mode="fandom" onclick="switchSearchMode('fandom')">📚 DC Wiki</button>
 <button class="search-tab" data-mode="local" onclick="switchSearchMode('local')">📄 Local</button>
+<button class="search-tab" data-mode="jlu" onclick="switchSearchMode('jlu')">📖 Livro JLU</button>
 </div>
 <div class="info" id="searchInfo">Digite ao menos 2 caracteres</div>
 <button class="search-close" id="searchClose" title="Fechar">✕</button>
