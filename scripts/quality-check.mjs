@@ -2183,6 +2183,29 @@ function checkJluTierSHistory(){
 }
 checkJluTierSHistory();
 
+function checkJluTraitDiscounts(){
+ const src=read("js/jlu-sheet.js"),cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const start=src.indexOf("function powerKit("),end=src.indexOf("function refMatch(",start);
+ const cost=new Function("refNorm",src.slice(start,end)+";return nonPowerPurchaseCost;")(norm);
+ const entry=n=>cat.find(e=>e.name===n);
+ let ok=true;
+ for(const [n,normal,discount] of [["Recursos Financeiros",6,0],["Base de Operações",6,3],["Fortaleza Oculta",12,9],["Veículo Especial",6,3],["Veículo Lendário",12,9],["Mordomo",12,9],["Mentor",6,6]]){
+  const f={"TRAIT 1":n};
+  if(cost({fields:f},"TRAIT 1",entry(n),null)!==normal)ok=false;
+  f["Trait 9"]="Bilionário";
+  if(cost({fields:f},"TRAIT 1",entry(n),null)!==discount)ok=false;
+ }
+ const s={fields:{"KNOWLEDGE 1":"Ocultismo","TRAIT 1":"Intelecto Brilhante",Origin:"Homo Magi"},originGrants:{"Homo Magi:Conhecimento:Ocultismo":"Ocultismo"}};
+ if(cost(s,"KNOWLEDGE 1",entry("Ocultismo"),null)!==2||cost(s,"KNOWLEDGE 1",entry("Ocultismo"),entry("Homo Magi"))!==0)ok=false;
+ s.fields["Knowledge 9"]="Ocultismo";
+ if(cost(s,"KNOWLEDGE 1",entry("Ocultismo"),entry("Homo Magi"))!==null)ok=false;
+ if(!src.includes("standard!=null&&(!cost||auto)")||!entry("Mordomo").summary.includes("Adaptação aprovada de Terra Ômega"))ok=false;
+ if(ok)pass("JLU: descontos de Bilionário (incluindo Mordomo), Intelecto Brilhante e prioridade de Origem");else fail("JLU: descontos especiais de Traços");
+}
+checkJluTraitDiscounts();
+
+
 
 // Teste da implementação real, com fichas sintéticas e sem persistência.
 function checkJluCreationReview(){
