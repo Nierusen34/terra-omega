@@ -21251,25 +21251,29 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Soberano dos Mares",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Aquamancia, Armas Brancas e Empatia Animal no Grau do Artefato enquanto empunhado"
         },
         {
           "name": "Elo com as Profundezas",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Vantagem em rastreamento e interação social com vida marinha"
         },
         {
           "name": "Explosão das Águas",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 2,
+          "costLabel": "2 Determinação após acerto corpo a corpo; Teste Oposto de Potência do alvo contra Espírito do portador"
         }
       ],
       "summary": "Arma mítica associada ao domínio das águas e da fauna marinha.",
@@ -21350,7 +21354,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Orbe De Rá",
@@ -21363,19 +21368,22 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Carne Alquímica",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Metamorfose Corporal, Toxinas e Regeneração no Grau do Artefato"
         },
         {
           "name": "Escudo Metamórfico",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Reação",
+          "resolve": 2,
+          "costLabel": "2 Determinação; uma vez por Cena; RD fixa 10 contra o ataque físico ou energético"
         }
       ],
       "summary": "Artefato alquímico que permite assumir propriedades moleculares de elementos terrestres.",
@@ -21442,7 +21450,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Pedra Filosofal",
@@ -21455,31 +21464,36 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Núcleo da Criação",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Criação Tecnológica e Geocinese no Grau do Artefato enquanto segurada"
         },
         {
           "name": "Transmutação Irrestrita",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "2 Ações",
+          "resolve": 4
         },
         {
           "name": "Catalisador Alquímico",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Dobro do custo normal de DET de efeito G1 de Feitiçaria ou Artes Ocultas"
         },
         {
           "name": "Vício Retroalimentável",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Editor recebe 2 Pontos de Edição em vez de 1 quando Ponto de Roteiro potencializa ação com a Pedra"
         }
       ],
       "summary": "Relíquia de criação e transmutação de matéria, com acesso a efeitos mágicos e consequências próprias.",
@@ -21568,7 +21582,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Totem Tantu",
@@ -21581,7 +21596,8 @@
           "name": "Espírito Animal",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Empatia Animal, Mimetismo Animal, Resistência Aprimorada e Sentidos Aprimorados no Grau do Artefato"
         }
       ],
       "summary": "Artefato ligado ao Vermelho; concede graus em poderes relacionados às características animais.",
@@ -21620,7 +21636,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "O Escaravelho",
@@ -21632,20 +21649,24 @@
         {
           "name": "Ativando o Escaravelho",
           "grade": null,
-          "activation": null,
-          "resolve": null
+          "activation": "3 Ações",
+          "resolve": null,
+          "costLabel": "1 Determinação por Rodada em que estiver ativo; desativa a zero DET"
         },
         {
           "name": "Poderes do Escaravelho",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Cinco Poderes em Grau do Artefato − 1 (mínimo 1), enquanto ativo"
         },
         {
           "name": "Mente Simbiótica",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Página Dupla ou Corte Editorial: Teste de Mente, Tensão 21 + Grau; efeito cessa no G5"
         }
       ],
       "summary": "Tecnologia alienígena que se vincula ao portador e concede capacidades de combate e infiltração.",
@@ -21712,7 +21733,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Equipamento Único",
@@ -21725,13 +21747,17 @@
           "name": "CRIAÇÃO DE EQUIPAMENTO",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "+2 PAX por Grau sobre o custo básico do único Poder incorporado; exclui Artefatos, Força de Aceleração e Magia"
         },
         {
           "name": "CARREGANDO MÚLTIPLOS ITENS",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Limite de itens com superpoderes: Espírito ÷ 3, arredondado para baixo, mínimo 1"
         }
       ],
       "summary": "Construção personalizada de equipamento com PAX, por meio das regras específicas do livro.",
@@ -21778,7 +21804,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Acadêmico",
