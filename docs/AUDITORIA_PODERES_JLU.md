@@ -175,3 +175,10 @@ PDF local pp. 147–154 e Ficha Rápida pp. 2–3 reabertos diretamente via pdft
 
 ## Encerramento da revisão individual do catálogo
 - Livro local pp. 180–182 e Ficha Rápida pp. 2–3 consultados diretamente. 0e6fdcd: seis entradas finais, 18 registros; Pedra Filosofal sem custo publicado na p. 181, mantido null; Equipamento Único requer composição e custo manuais. f2968b0: avisos condicionais. 08d8e3e: teste permanente final. Quality Gate 47904738973 de 5262322 reprovado no cenário de Origem sem Ocultismo; ea3a64b corrigiu fixture para verificar ausência e presença. Testes isolados de Origem, Superpoderes 86–95, Magia/Tecnologia e Artefatos finais executados: [{"pass":"JLU: tradição mágica, elemento de Construto e Ascensão Divina; ausência e duplicidade"},{"pass":"JLU: 6 Superpoderes, 60 habilidades e 1 lista de opções; ativação, custos e manutenção (pp. 86–95)"},{"pass":"JLU: requisito Ocultismo, 62 habilidades/rituais de Magia e seis Tecnologias"},{"pass":"JLU: seis Artefatos finais, 18 registros, custos e exceções (pp. 180–182)"}]. Cobertura registrada 94/94, não certificação integral. Quality Gate completo, produção Vercel e validação funcional ainda pendentes. Sem alteração de fichas reais. Versão oficial 2.0.
+
+
+## Decisões do responsável — 07/12/2026
+- Pedra Filosofal: 15 PAX/Grau, confirmado pelo responsável (valor ausente no PDF local). Catálogo e teste atualizados nos commits e4b147f, 93f6b7a, 89b5b47. Não tratar como custo indefinido daqui em diante.
+- Tier S: aplicar texto do livro, sem regra alternativa; conferir implementação na auditoria de atributos.
+- Equipamento Único: composição e cálculo permanecem manuais por decisão expressa.
+- Quality Gate d7089d3 aprovado no run 47905545033; ea3a64b também aprovado. Smoke Test 47905583651 aprovado. Publicação atualizada na Vercel ainda não certificada.
