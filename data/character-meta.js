@@ -771,8 +771,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Roselie Sterling": {
       "featured": false,
       "nuclei": [
-        "queen",
-        "downtown"
+        "queen"
       ],
       "type": "civilian",
       "status": "active",
