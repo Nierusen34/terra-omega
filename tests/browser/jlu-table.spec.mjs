@@ -1,0 +1,27 @@
+import {test,expect} from "@playwright/test";
+test("Modo Mesa JLU: iniciativa, rodadas e relógios",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;await a.adminLoader.load();a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;a.backend.request=async()=>({content:{characters:{},master:{goals:[],clues:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]});await a.tableMode.open();});
+ await page.locator('[data-table-tab="combat"]').click();
+ const root=page.locator("#tableModeCombatView");
+ await root.getByLabel("Nome",{exact:true}).fill("Teste");
+ await root.getByLabel("Iniciativa final").fill("15");
+ await root.getByLabel("Determinação máxima").fill("20");
+ await root.getByRole("button",{name:"Adicionar participante"}).click();
+ await expect(root.locator(".table-jlu-participant")).toContainText("Determinação 20/20");
+ await root.getByRole("button",{name:"Avançar turno"}).click();
+ await expect(root.locator(".table-jlu-participant.active")).toHaveCount(1);
+ await root.getByRole("button",{name:"Avançar turno"}).click();
+ await expect(root).toContainText("Rodada 2");
+ await page.locator('[data-table-tab="scenes"]').click();
+ const scene=page.locator("#tableModeScenesView");
+ await scene.getByLabel("Nome do relógio").fill("Teste");
+ await scene.getByRole("button",{name:"Criar relógio"}).click();
+ await scene.getByRole("button",{name:"Corte Editorial"}).click();
+ await expect(scene.locator(".table-jlu-participant")).toContainText("2/4");
+ await scene.getByRole("button",{name:"Fracasso"}).click();
+ await expect(scene.locator(".table-jlu-participant")).toContainText("3/4");
+ await page.evaluate(()=>{window.TerraOmegaApp.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
+ await expect(page.locator("#tableModePanel")).not.toHaveClass(/show/);
+});

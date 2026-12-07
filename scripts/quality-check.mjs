@@ -1758,6 +1758,20 @@ function checkConsolidatedHardening(){
 }
 checkConsolidatedHardening();
 
+function checkJluTableTools(){
+ const s=read("js/table-mode.js"),h=read("index.html");
+ const start=s.indexOf("function whole("),end=s.indexOf("function element(",start);
+ const {orderedPeople,advanceCombat,clockDelta}=new Function(s.slice(start,end)+";return {orderedPeople,advanceCombat,clockDelta};")();
+ const c={round:1,active:"",people:[{id:"a",initiative:10,tie:2},{id:"b",initiative:15,tie:1},{id:"c",initiative:10,tie:5}]};
+ if(orderedPeople(c).map(x=>x.id).join("")!=="bca")fail("JLU: ordenação de iniciativa");
+ advanceCombat(c);advanceCombat(c);advanceCombat(c);advanceCombat(c);
+ if(c.round!==2||c.active!=="b"||clockDelta("Fracasso")!==1||clockDelta("Corte Editorial")!==2||clockDelta("Sucesso")!==0)fail("JLU: rodadas ou relógio");
+ else pass("JLU: iniciativa, desempate registrado, rodada e relógio do juízo final");
+ if(!h.includes('id="tableModeCombatView"')||!h.includes('id="tableModeScenesView"')||!s.includes("if(!authenticated())return;"))fail("JLU: ferramentas de mesa não integradas");
+}
+checkJluTableTools();
+
+
 
 
 

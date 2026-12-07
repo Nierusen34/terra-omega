@@ -119,6 +119,8 @@ function setTab(tab){
   if(activeTab==="goals")renderGoals();
   if(activeTab==="characters")renderCharacters();
   if(activeTab==="maps")renderMaps();
+  if(activeTab==="combat")renderCombat();
+  if(activeTab==="scenes")renderScenes();
 }
 function logItem(row){
   return '<article class="table-mode-log-item"><div><strong>'+escapeHtml(row.type||"Nota")+'</strong><span>'+escapeHtml(fmtTime(row.at))+'</span></div><p>'+escapeHtml(row.text||"")+'</p></article>';
@@ -359,6 +361,87 @@ function renderMaps(){
     if(viewer)viewer.classList.add("show");
   });
 }
+
+function whole(v,min,max,fallback=0){const n=Number(v);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.trunc(n))):fallback;}
+function combatState(s){
+ const t=s.table;
+ if(!t.combat||typeof t.combat!=="object")t.combat={round:1,active:"",people:[]};
+ const c=t.combat;
+ if(!Array.isArray(c.people))c.people=[];
+ c.round=whole(c.round,1,9999,1);
+ if(typeof c.active!=="string")c.active="";
+ return c;
+}
+function orderedPeople(c){return c.people.slice().sort((a,b)=>b.initiative-a.initiative||(b.tie||0)-(a.tie||0));}
+function advanceCombat(c){
+ const order=orderedPeople(c);
+ if(!order.length){c.active="";return;}
+ const i=order.findIndex(p=>p.id===c.active);
+ if(i===order.length-1){c.round++;c.active=order[0].id;}
+ else c.active=order[i+1].id;
+}
+function clockDelta(result){return result==="Corte Editorial"?2:result==="Fracasso"?1:0;}
+function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
+function action(label,fn){const b=element("button",label);b.type="button";b.onclick=fn;return b;}
+function labeled(host,label,input){const l=element("label");l.append(element("span",label),input);host.append(l);return input;}
+function input(host,label,type="text",v=""){const i=element("input");i.type=type;i.value=v;i.setAttribute("aria-label",label);return labeled(host,label,i);}
+function select(host,label,opts){const i=element("select");for(const v of opts){const o=element("option",v);o.value=v;i.append(o);}i.setAttribute("aria-label",label);return labeled(host,label,i);}
+function id(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function toolCard(host,title){const s=element("section");s.className="table-mode-live-card table-jlu-card";s.append(element("h3",title));host.append(s);return s;}
+function sheetParticipant(sheet){
+ const f=sheet.fields||{},n=k=>whole(f[k],-999,99999);
+ return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:10+n("Attribute Total 3"),tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:"Iniciativa base: confira bônus específicos de poderes e arquétipo."};
+}
+function renderCombat(){
+ const root=el("tableModeCombatView");if(!root||!authenticated())return;
+ root.replaceChildren();const c=combatState(state);
+ const top=toolCard(root,"Combate · Rodada "+c.round);
+ top.append(element("p","Iniciativa: 10 + Agilidade; maior primeiro. Empates: Teste de Agilidade, com resultado registrado pelo Editor. Livro p. 213. Ações especiais e condições não são aplicadas automaticamente."));
+ top.append(action("Avançar turno",()=>{advanceCombat(c);save();renderCombat();}),action("Reiniciar rodada e ordem",()=>{if(!confirm("Reiniciar a contagem de rodadas sem apagar participantes?"))return;c.round=1;c.active="";save();renderCombat();}));
+ const manual=toolCard(root,"Adicionar herói, NPC ou ameaça");
+ const grid=element("div");grid.className="table-jlu-grid";manual.append(grid);
+ const name=input(grid,"Nome"),kind=select(grid,"Tipo",["Herói","Ameaça","Capanga","Vilão","Chefão","Grupo","NPC"]),tier=select(grid,"Tier",["E","D","C","B","A","S","S+","Especial"]),init=input(grid,"Iniciativa final","number","10"),resolve=input(grid,"Determinação máxima","number","0"),defense=input(grid,"Defesa","number","0"),rd=input(grid,"RD","number","0"),attack=input(grid,"Bônus de ataque","number","0"),damage=input(grid,"Dano"),notes=input(grid,"Protocolo / contingência / habilidades");
+ manual.append(element("p","Ameaças: valores preenchidos pelo Editor conforme o capítulo 10. Capangas e Vilões têm regras especiais; nenhuma estatística de ameaça é inferida do Tier."));
+ manual.append(action("Adicionar participante",()=>{if(!name.value.trim())return;const max=whole(resolve.value,0,99999);c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:kind.value,tier:tier.value,initiative:whole(init.value,-999,999),tie:0,resolve:max,max,defense:whole(defense.value,0,999),rd:whole(rd.value,0,999),attack:whole(attack.value,-999,999),damage:damage.value.slice(0,120),condition:"",notes:notes.value.slice(0,1000)});save();renderCombat();}));
+ const shared=toolCard(root,"Importar ficha pública");
+ const picker=select(shared,"Ficha compartilhada",[""]);const status=element("p","Carregue a lista quando estiver online.");shared.append(status);
+ shared.append(action("Carregar fichas",async()=>{try{const data=await backend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker))return;picker.replaceChildren(new Option("Escolha a ficha",""));for(const r of data.items||[])picker.add(new Option(r.hero||r.title,r.id));status.textContent=(data.items||[]).length+" ficha(s) disponível(is).";}catch(e){status.textContent="Não foi possível carregar a biblioteca."}}));
+ shared.append(action("Adicionar à mesa",async()=>{if(!picker.value)return;try{const data=await backend().request("/api/jlu-sheets?id="+encodeURIComponent(picker.value),{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker)||!data.sheet?.fields)return;c.people.push(sheetParticipant(data.sheet));save();renderCombat();}catch(e){status.textContent="Não foi possível importar a ficha."}}));
+ const list=toolCard(root,"Ordem de iniciativa");
+ for(const p of orderedPeople(c)){
+  const card=element("article");card.className="table-jlu-participant";card.dataset.combatId=p.id;
+  if(c.active===p.id)card.classList.add("active");
+  card.append(element("h4",(c.active===p.id?"▶ ":"")+p.name+" · "+p.kind+" · "+p.tier));
+  card.append(element("p","Iniciativa "+p.initiative+" · Determinação "+p.resolve+"/"+p.max+" · Defesa "+p.defense+" · RD "+p.rd+" · Ataque "+p.attack+" · Dano "+(p.damage||"—")));
+  const g=element("div");g.className="table-jlu-grid";card.append(g);
+  const ini=input(g,"Iniciativa de "+p.name,"number",p.initiative),tie=input(g,"Desempate de "+p.name,"number",p.tie||0),current=input(g,"Determinação de "+p.name,"number",p.resolve),condition=input(g,"Condições / status de "+p.name,"text",p.condition||"");
+  card.append(action("Atualizar",()=>{p.initiative=whole(ini.value,-999,999);p.tie=whole(tie.value,-999,999);p.resolve=whole(current.value,0,p.max);p.condition=condition.value.slice(0,250);save();renderCombat();}),action("Iniciar turno",()=>{c.active=p.id;save();renderCombat();}),action("Remover",()=>{if(!confirm("Remover "+p.name+" da mesa?"))return;c.people=c.people.filter(x=>x.id!==p.id);if(c.active===p.id)c.active="";save();renderCombat();}));
+  if(p.notes)card.append(element("p",p.notes));list.append(card);
+ }
+ if(!c.people.length)list.append(element("p","Nenhum participante."));
+}
+function renderScenes(){
+ const root=el("tableModeScenesView");if(!root||!authenticated())return;root.replaceChildren();
+ const t=state.table;if(!t.scene||typeof t.scene!=="object")t.scene={kind:"Combate",title:"",tension:"",clocks:[]};
+ const scene=t.scene;if(!Array.isArray(scene.clocks))scene.clocks=[];
+ const top=toolCard(root,"Gerenciador de cenas"),grid=element("div");grid.className="table-jlu-grid";top.append(grid);
+ const kind=select(grid,"Tipo de cena",["Combate","Resgate","Interlúdio"]),title=input(grid,"Nome da cena","text",scene.title||""),tension=input(grid,"Tensão definida pelo Editor","number",scene.tension??"");kind.value=scene.kind;
+ top.append(action("Salvar cena",()=>{scene.kind=kind.value;scene.title=title.value.slice(0,150);scene.tension=tension.value===""?"":whole(tension.value,0,999);save();renderScenes();}));
+ const clocks=toolCard(root,"Relógios do Juízo Final · p. 222–224");
+ clocks.append(element("p","Sucesso/Página Dupla: não avança. Fracasso: +1. Corte Editorial: +2. O Editor pode ajustar manualmente e decidir a consequência ao completar."));
+ const name=input(clocks,"Nome do relógio"),size=select(clocks,"Segmentos",["2","4","6","8"]);size.value="4";
+ clocks.append(action("Criar relógio",()=>{if(!name.value.trim())return;scene.clocks.push({id:id(),name:name.value.trim().slice(0,100),size:Number(size.value),filled:0});save();renderScenes();}));
+ for(const clock of scene.clocks){
+  const card=element("article");card.className="table-jlu-participant";card.append(element("h4",clock.name+" · "+clock.filled+"/"+clock.size));
+  const bar=element("div");bar.className="table-jlu-clock";bar.setAttribute("role","img");bar.setAttribute("aria-label",clock.filled+" de "+clock.size+" segmentos");
+  for(let i=0;i<clock.size;i++){const part=element("span");if(i<clock.filled)part.className="filled";bar.append(part);}card.append(bar);
+  const update=delta=>{clock.filled=whole(clock.filled+delta,0,clock.size);save();renderScenes();};
+  for(const r of ["Sucesso","Fracasso","Corte Editorial"])card.append(action(r,()=>update(clockDelta(r))));
+  card.append(action("−1",()=>update(-1)),action("+1",()=>update(1)),action("Excluir",()=>{if(!confirm("Excluir este relógio?"))return;scene.clocks=scene.clocks.filter(x=>x.id!==clock.id);save();renderScenes();}));
+  if(clock.filled===clock.size)card.append(element("strong","Relógio completo: o Editor decide a consequência."));clocks.append(card);
+ }
+}
+
 function render(){
   state=ensure(state||load());
   activeTab=state.table.tab||"session";
@@ -384,6 +467,7 @@ async function open(){
   if(p&&p.load&&(!p.isLoaded||!p.isLoaded())&&online()){
     try{await p.load();}catch(error){}
   }
+  if(!authenticated())return;
   state=load();
   activeTab=state.table.tab||"session";
   mapKey=state.table.map||"city";
@@ -413,6 +497,7 @@ function setup(){
   });
   var viewer=el("tableModeMapViewer");
   if(viewer)viewer.addEventListener("click",function(event){if(event.target===viewer||event.target.closest("[data-table-map-close]"))viewer.classList.remove("show");});
+  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();}});
   window.addEventListener("online",updateHeader);
   window.addEventListener("offline",updateHeader);
 }

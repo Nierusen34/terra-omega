@@ -160,6 +160,7 @@ async function open(){
   if(!authenticated()){showToast("Entre como editor para usar o Modo Sessão.","warning",4500);return;}
   var pc=app().privateContent;
   if(pc&&pc.load)await pc.load();
+  if(!authenticated())return;
   state=loadDraft();render();
   var panel=el("sessionModePanel");if(panel)panel.classList.add("show");
   document.body.style.overflow="hidden";
@@ -182,5 +183,6 @@ function setup(){
   var panel=el("sessionModePanel");if(panel)panel.addEventListener("click",function(e){if(e.target===panel)close();});
 }
 setup();
+document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;for(const id of ["sessionModeGoals","sessionModeClues","sessionModeNpcs","sessionModeLog"])el(id)?.replaceChildren();}});
 window.TerraOmegaApp.sessionMode={open:open,close:close,render:render,clear:clearDraft,finish:finish,draft:function(){return state?JSON.parse(JSON.stringify(state)):loadDraft();}};
 })();

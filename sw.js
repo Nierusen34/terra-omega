@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261207-secure-library-v5rc18";
+const VERSION="terra-omega-pwa-v2.0.0-20261207-mesa-jlu-v5rc18";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
