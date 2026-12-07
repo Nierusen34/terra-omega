@@ -2,16 +2,16 @@ import { chromium } from "@playwright/test";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 
 const base="https://terra-omega-rpg.vercel.app/";
-const target=process.env.AUDIT_ROUTE||"/capa";
+const targets=(process.env.AUDIT_ROUTE||"/capa,/capa/ficha,/universo/relacoes").split(",").map(x=>x.trim()).filter(Boolean);
 const mobile=process.env.AUDIT_DEVICE==="mobile";
 const out="test-results/site-audit";
 await mkdir(out,{recursive:true});
 const router=await readFile("js/router.js","utf8");
 const routes=[...router.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)].map(m=>({route:m[1],tab:m[2],sub:m[3],title:m[4]}));
 if(routes.length<22)throw Error("Inventário de rotas incompleto");
-if(!routes.some(r=>r.route===target))throw Error("Rota de captura não pertence ao inventário");
+if(targets.length>3||targets.some(t=>!routes.some(r=>r.route===t)))throw Error("Selecione de uma a três rotas de captura válidas");
 const browser=await chromium.launch({headless:true});
-const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,reducedMotion:"reduce"});
+const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,reducedMotion:"reduce",serviceWorkers:"block"});
 // Fresh anonymous context; never allow POST, DELETE, or other writes in production.
 await context.route("**/*",r=>["GET","HEAD","OPTIONS"].includes(r.request().method())?r.continue():r.abort("blockedbyclient"));
 const page=await context.newPage();
@@ -38,20 +38,28 @@ try{
     const broken=[...root.querySelectorAll("img")].filter(n=>visible(n)&&n.complete&&n.naturalWidth===0&&n.getAttribute("src")).map(n=>(n.getAttribute("src")||"").slice(0,180));
     return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),controls,brokenImages:broken,resources:performance.getEntriesByType("resource").length};
    },r.sub);
-   // Safe interactions use explicitly known navigation controls, not arbitrary buttons.
-   report.safeChecks=[];
-   for(const selector of ['.tab-btn.active','.sidebar-item.active']){
-    const node=page.locator(selector).filter({visible:true}).first();
-    if(await node.count()){await node.click({trial:true,timeout:3000});report.safeChecks.push(selector+" actionable");}
-   }
-   const shot=await page.screenshot({path:out+"/"+slug+".jpg",type:"jpeg",quality:72,animations:"disabled",timeout:15000});
-   if(r.route===target){
+   // Keep evidence before interaction, even if an interaction fails.
+   await page.screenshot({path:out+"/"+slug+".jpg",type:"jpeg",quality:72,animations:"disabled",timeout:15000});
+   if(targets.includes(r.route)){
     // Public screenshot, encoded in short lines so it can be inspected via workflow logs.
     const preview=await page.screenshot({type:"jpeg",quality:38,animations:"disabled"});
     const encoded=preview.toString("base64");
-    for(let i=0;i<encoded.length;i+=2400)console.log("AUDIT_IMAGE_PART "+String(i/2400).padStart(4,"0")+" "+encoded.slice(i,i+2400));
-    console.log("AUDIT_IMAGE_END "+encoded.length);
+    for(let i=0;i<encoded.length;i+=2400)console.log("AUDIT_IMAGE_PART "+slug+" "+String(i/2400).padStart(4,"0")+" "+encoded.slice(i,i+2400));
+    console.log("AUDIT_IMAGE_END "+slug+" "+encoded.length);
    }
+   // Click the real navigation controls, not hidden/offscreen drawer items.
+   report.safeChecks=[];
+   if(mobile){
+    await page.locator("#menuBtn").click({timeout:8000});
+    await page.locator("#"+r.tab+" .sidebar.open").waitFor({state:"visible"});
+    report.safeChecks.push("mobile drawer opened");
+   }
+   const subButton=page.locator("#"+r.tab+' .sidebar-item[data-sub="'+r.sub+'"]');
+   await subButton.click({timeout:8000});
+   await page.locator("#"+r.sub+".active").waitFor({state:"visible"});
+   await page.waitForFunction(expected=>window.TerraOmegaApp?.router?.current()===expected,r.route,{timeout:8000});
+   report.safeChecks.push("subpage click and route verified");
+   if(mobile){await page.locator("#drawerOverlay").waitFor({state:"hidden",timeout:8000});report.safeChecks.push("mobile drawer closed");}
    report.ok=true;
   }catch(e){report.ok=false;report.error=String(e.message).slice(0,1200);try{await page.screenshot({path:out+"/"+slug+"-failure.jpg",type:"jpeg",quality:65,timeout:5000});}catch{}}
   report.elapsedMs=Date.now()-start;report.pageErrors=[...new Set(errors)];report.failedRequests=failed;
@@ -63,4 +71,4 @@ try{
  await browser.close();
 }
 console.log("AUDIT_SUMMARY "+JSON.stringify({routes:reports.length,failed:reports.filter(x=>!x.ok).length,withPageErrors:reports.filter(x=>x.pageErrors.length).length,withOverflow:reports.filter(x=>x.metrics?.overflow>4).length,controls:reports.reduce((sum,x)=>sum+(x.metrics?.controls.length||0),0)}));
-if(reports.some(x=>!x.ok||x.pageErrors.length))process.exitCode=1;
+if(reports.some(x=>!x.ok||x.pageErrors.length||x.metrics?.brokenImages.length||x.metrics?.overflow>4||x.failedRequests.length))process.exitCode=1;

@@ -15,3 +15,7 @@
 
 ## Continuidade entre conversas
 Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualizar este checkpoint com SHAs, estado dos testes, decisões, bugs e próxima ação. O usuário precisa abrir a nova conversa no projeto JLU; não há ação disponível para criar chats automaticamente. Mensagem sugerida: "Retome o Terra Omega a partir de docs/AUDITORIA_E_CONTINUIDADE.md no GitHub. Confira o HEAD, a versão de produção e os últimos testes antes de continuar. Preserve cânone, arte e dados."
+
+## Auditoria inicial — 07/12/2026
+- Run 47822638269: desktop 22/22 rotas, nenhum erro JS, overflow ou imagem quebrada detectado na amostra; 25 testes funcionais desktop e 25 mobile passaram. Captura desktop da capa recuperada dos logs e inspecionada visualmente. Mobile: falsos positivos por tentativa de clicar em menu lateral recolhido; auditoria corrigida para abrir menu, clicar na rota e verificar fechamento. Não significa que todos os botões foram testados.
+- A auditoria agora gera previews de até três rotas, com identificadores AUDIT_IMAGE_PART <slug> <índice> <base64> e AUDIT_IMAGE_END <slug> <comprimento>. Recuperar logs, concatenar partes por slug e verificar comprimento antes de visualizar. Service workers bloqueados na inspeção pública para garantir interceptação de métodos de escrita; offline segue testado no ambiente isolado.
