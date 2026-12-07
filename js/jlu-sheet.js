@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc12-shared-catalog";
+var VERSION="20261207-sheet-native-v5rc13-cost-review";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -130,10 +130,10 @@ function set(name,value,options){
   if(name==="Tier"&&!Object.hasOwn(TIER_RULES,next))return;
   const changed=s.fields[name]!==next;
   const costKey=referenceCostField(name);
-  if(changed&&costKey&&s.kitCredit?.field===name)delete s.kitCredit;
+  if(changed&&costKey&&s.kitCredit?.field===name&&refMatch(next,"Poder")?.name!==s.kitCredit.name)delete s.kitCredit;
   if(changed&&name==="Origin"&&s.kitCredit){delete s.kitCredit;}
   if(changed&&name==="Origin"&&s.originGrants){s.originGrantReview=true;}
-  if(changed&&costKey&&s.autoCosts?.[costKey]===s.fields[costKey]){s.fields[costKey]="";delete s.autoCosts[costKey];}
+  if(changed&&costKey&&Object.hasOwn(s.autoCosts||{},costKey)&&s.autoCosts[costKey]===s.fields[costKey]){s.fields[costKey]="";delete s.autoCosts[costKey];}
   if(/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
   s.fields[name]=next;
   if(name==="Tier"&&changed)applyTierDefaults(next);
@@ -186,7 +186,7 @@ function recalc(){
   var spent=Math.max(0,Math.floor(num(s.purchasedResolve)))*2;
   for(i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
-    if(i===1&&hasExo&&s.exoForce!==false&&[10,13,16,19,22].indexOf(base)>=0)continue;
+    if(i===1&&hasExo&&s.exoForce===true&&[10,13,16,19,22].indexOf(base)>=0)continue;
     var steps=Math.max(0,Math.floor(base/3));
     if(tier==="S"&&base>21)spent+=35+Math.max(0,steps-7)*10;
     else spent+=steps*5;
@@ -201,11 +201,22 @@ function recalc(){
       if(!/^(free|gratis|grátis)$/i.test(cost)){var cn=Number(cost);spent+=Number.isFinite(cn)?Math.max(0,cn):0;}
     }
   });
-  ["Powers PAX 1","Powers PAX 2"].concat(Array.from({length:29},function(_,x){return "Powers PAX 3."+x;})).forEach(function(n){spent+=Math.max(0,num(f[n]));});
+  for(const spec of schema.fields){
+    if(refKind(spec.name)!=="Poder")continue;
+    const key=referenceCostField(spec.name);if(!fieldSpec(key))continue;
+    const value=trim(f[spec.name]);
+    if(!value){f[key]="";if(s.autoCosts)delete s.autoCosts[key];continue;}
+    const entry=referenceData?refMatch(value,"Poder"):null;
+    const expected=entry?powerStandardCost(s,spec.name,entry,refMatch(f.Origin,"Origem")):null;
+    const auto=Object.hasOwn(s.autoCosts||{},key)&&String(s.autoCosts[key])===String(f[key]);
+    if(expected!=null&&(!trim(f[key])||auto)){f[key]=String(expected);(s.autoCosts??={})[key]=f[key];}
+    else if(expected==null&&auto){f[key]="";delete s.autoCosts[key];}
+    spent+=Math.max(0,num(f[key]));
+  }
   f["PAX AVAILABLE"]=String(num(f["PAX TOTAL"])-spent);
   s._spentPax=spent;
   s._validation=validateSheet(f,tier,spent);
-  if(hasExo&&s.exoForce===undefined&&[10,13,16,19,22].includes(num(f["Attribute Base 1"])))s._validation.push("Confirme se o Exoesqueleto possui a melhoria Sistemas de Força (p. 167). A exceção legada de Potência foi preservada.");
+  if(hasExo&&s.exoForce===undefined&&[10,13,16,19,22].includes(num(f["Attribute Base 1"])))s._validation.push("Confirme se o Exoesqueleto possui a melhoria Sistemas de Força (p. 167). A isenção de PAX só será aplicada após confirmação explícita.");
   if(num(s.purchasedResolve)>0&&num(f["Resolve Base"])<(tierRule.resolve+num(s.purchasedResolve)))s._validation.push("A Determinação base está abaixo da base do Tier mais os pontos comprados; confira o ajuste manual.");
 }
 function validateSheet(f,tier,spent){
@@ -222,7 +233,7 @@ function validateSheet(f,tier,spent){
   if(referenceData){
     const origin=refMatch(f.Origin,"Origem"),limit={D:2,C:3,B:4,A:5}[tier];
     let atMax=0;
-    const kit=(origin?.sections||[]).flatMap(s=>s.kit||[]).map(refNorm);
+    
     for(const spec of schema.fields){
       const kind=refKind(spec.name),value=trim(f[spec.name]);
       if(!kind||!value||!["Poder","Traço","Conhecimento"].includes(kind))continue;
@@ -232,13 +243,13 @@ function validateSheet(f,tier,spent){
       if(kind==="Poder"){
         if(entry.cost!=null&&!grade)warnings.push(entry.name+": informe o Grau para validar.");
         if(grade&&limit&&grade>limit)warnings.push(entry.name+": Grau "+grade+" acima do limite de Tier "+tier+".");
-        if(grade&&limit&&grade===limit){atMax++;if(origin?.name==="Metahumano"){if(atMax>1)warnings.push("Metahumano: apenas um Poder pode atingir o Grau máximo do Tier (p. 57).");}else if(!kit.some(k=>k===refNorm(entry.name)||k.includes(refNorm(entry.name))))warnings.push(entry.name+": confirme se pertence ao Kit de Origem para atingir o Grau máximo (p. 49).");}
-        if(!cost&&entry.cost!=null)warnings.push(entry.name+": PAX não informado; o orçamento pode estar incompleto.");
-        if(origin?.name==="Humano"&&grade&&limit&&grade>=limit&&!kit.some(k=>k===refNorm(entry.name)||k.includes(refNorm(entry.name))))warnings.push(entry.name+": Humano não pode comprar Poder fora do Kit. Confirme a categoria (p. 53).");
+        if(grade&&limit&&grade===limit){atMax++;if(origin?.name==="Metahumano"){if(atMax>1)warnings.push("Metahumano: apenas um Poder pode atingir o Grau máximo do Tier (p. 57).");}else if(powerKit(origin,entry)===false)warnings.push(entry.name+": confirme se pertence ao Kit de Origem para atingir o Grau máximo (p. 49).");}
+        if(!cost)warnings.push(entry.name+": PAX não informado; confirme custo, escolha ou desconto. O orçamento pode estar incompleto.");
+        if(origin?.name==="Humano"&&powerKit(origin,entry)===false)warnings.push(entry.name+": Humano não pode comprar Poder fora do Kit. Confirme a categoria (p. 53).");
       }else if(!cost)warnings.push(entry.name+": custo ainda não informado.");
       const credit=activeSheet().kitCredit;const free=(kind==="Poder"&&credit?.field===spec.name&&credit.origin===f.Origin&&credit.name===entry.name)?1:0;
-      const expected=entry.fixedCost??(grade&&entry.cost!=null?entry.cost*Math.max(0,grade-free):null);
-      if(expected!=null&&cost&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
+      const expected=kind==="Poder"?powerStandardCost(activeSheet(),spec.name,entry,origin):entry.fixedCost;
+      if(expected!=null&&cost&&!/^(free|gratis|grátis)$/i.test(cost)&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
     if(activeSheet().originGrantReview)warnings.push("A Origem foi alterada. Revise os benefícios gratuitos registrados anteriormente; nenhuma compra foi removida automaticamente.");
     if(origin?.name==="Metahumano"&&!Object.keys(f).some(k=>/^LIMITATION \d+$/i.test(k)&&trim(f[k])))warnings.push("Metahumano exige uma Limitação (p. 57).");
@@ -1016,6 +1027,35 @@ function referenceCostField(field){
   return "";
 }
 function refKind(field){return field==="Origin"?"Origem":field==="Archetype"?"Arquétipo":/^Powers Line \d+(?:\.\d+)?$/.test(field)?"Poder":/^TRAIT \d+$/i.test(field)?"Traço":/^KNOWLEDGE \d+$/i.test(field)?"Conhecimento":/^LIMITATION \d+$/i.test(field)?"Limitação":"";}
+// Livro básico p. 53: categorias e exceções explícitas. Clone e escolhas abertas requerem confirmação.
+function powerKit(origin,entry){
+  if(!origin||!entry||origin.name==="Clone")return null;
+  const n=refNorm(entry.name),p=entry.page;
+  if(n==="equipamento unico")return null;
+  const martial=p>=74&&p<=78,superpower=p>=80&&p<=152,magic=p>=154&&p<=162,tech=p>=166&&p<=168,artifact=p>=171&&p<=182;
+  if(origin.name==="Metahumano")return superpower&&n!=="forca de aceleracao";
+  const kit=(origin.sections||[]).flatMap(x=>x.kit||[]).map(refNorm);
+  if(kit.some(k=>k===n))return true;
+  if(kit.includes("treinamento marcial")&&martial)return true;
+  if(kit.includes("treinamento marcial armas brancas")&&n==="armas brancas")return true;
+  if(kit.includes("magia")&&magic)return true;
+  if(kit.includes("tecnologia")&&tech)return true;
+  if(kit.includes("artefato")&&artifact)return true;
+  if(kit.includes("magia apenas artes ocultas ou pacto das trevas")&&["artes ocultas","pacto das trevas"].includes(n))return true;
+  if(kit.includes("portais dimensionais")&&n==="portais")return true;
+  if(kit.some(k=>k.startsWith("manipulacao elemental"))&&["aerocinese","criocinese","eletrocinese","hidrocinese","pirocinese"].includes(n))return null;
+  return false;
+}
+function powerStandardCost(sheet,field,entry,origin){
+  if(entry.fixedCost!=null)return entry.fixedCost;
+  const degree=refGrade(sheet.fields[field]),member=powerKit(origin,entry);
+  if(entry.cost==null||!degree||member==null||(!member&&origin?.name==="Humano"))return null;
+  // Homo Magi possui desconto de magia e a escolha elemental de Construto exige revisão.
+  if(origin?.name==="Homo Magi"&&entry.page>=154&&entry.page<=162)return null;
+  const credit=sheet.kitCredit;
+  const free=member&&credit?.field===field&&credit.origin===sheet.fields.Origin&&credit.name===entry.name?1:0;
+  return entry.cost*Math.max(0,degree-free)*(member?1:2);
+}
 function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
 function refMatch(text,kind){
   const q=refNorm(text);if(!q||!referenceData)return null;

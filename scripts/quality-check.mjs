@@ -1666,6 +1666,24 @@ function checkCanonicalRendererResilience(){
   }
 }
 
+
+// Regression checks run against the actual sheet functions, not copies.
+function checkJluAutoCost(){
+ const source=read("js/jlu-sheet.js");
+ const start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
+ const fn=new Function("refNorm",source.slice(start,end)+";return {powerKit,powerStandardCost};");
+ const norm=x=>String(x||"").normalize("NFD").replace(/\\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const {powerKit,powerStandardCost}=fn(norm);
+ const cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const e=n=>cat.find(x=>norm(x.name)===norm(n));
+ const field="Powers Line 1", sheet={fields:{Origin:"Metahumano",[field]:"Hidrocinese Grau 2"}};
+ if(!powerKit(e("Humano"),e("Exoesqueleto"))||powerKit(e("Humano"),e("Hidrocinese"))!==false||!powerKit(e("Metahumano"),e("Hidrocinese"))||powerKit(e("Metahumano"),e("Força de Aceleração"))!==false||powerStandardCost(sheet,field,e("Hidrocinese"),e("Metahumano"))!==10||powerStandardCost(sheet,field,e("Hidrocinese"),e("Kryptoniano"))!==20)fail("JLU: cálculo automático de Kit/PAX");
+ else pass("JLU: cálculo automático de Kit/PAX");
+ sheet.kitCredit={field,origin:"Metahumano",name:e("Hidrocinese").name};
+ if(powerStandardCost(sheet,field,e("Hidrocinese"),e("Metahumano"))!==5)fail("JLU: crédito gratuito");else pass("JLU: crédito gratuito");
+}
+checkJluAutoCost();
+
 checkCanonicalRendererResilience();
 const data=loadTerraData();
 checkCanonRegressionGuards();
