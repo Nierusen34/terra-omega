@@ -105,8 +105,8 @@ async function health(){
   return request('/api/health',{method:'GET'},false);
 }
 
-async function publicJson(url){
-  var response = await fetch(endpoint(url),{headers:{'Accept':'application/json'}});
+async function publicJson(url,options){
+  var response = await fetch(endpoint(url),Object.assign({},options||{},{headers:{'Accept':'application/json'}}));
   var result = await response.json().catch(function(){ return {}; });
   if(!response.ok) throw new Error(result.message || ('Erro HTTP ' + response.status));
   return result;

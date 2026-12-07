@@ -13,6 +13,29 @@ var showConfirm=core.showConfirm;
 var overview=null;
 var kindFilter='all';
 var busy=false;
+var TRACK_KEY='terraOmega_pending_checkpoint_v1';
+var pendingCheckpoint=null,tracking=null;
+function readPending(){
+  try{
+    var value=JSON.parse(sessionStorage.getItem(TRACK_KEY)||'null');
+    return value && /^[a-f0-9]{40}$/i.test(value.sha) ? {sha:value.sha,startedAt:Number(value.startedAt)||Date.now()} : null;
+  }catch(error){return null;}
+}
+function savePending(value){
+  pendingCheckpoint=value;
+  try{if(value)sessionStorage.setItem(TRACK_KEY,JSON.stringify(value));else sessionStorage.removeItem(TRACK_KEY);}catch(error){}
+}
+pendingCheckpoint=readPending();
+function trackingCopy(){
+  return pendingCheckpoint ? 'Checkpoint '+shortSha(pendingCheckpoint.sha)+' em acompanhamento. Você pode fechar este painel.' : '';
+}
+function pause(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});}
+async function checkpointRead(path){
+  var controller=new AbortController();
+  var timer=setTimeout(function(){controller.abort();},12000);
+  try{return await backend().publicJson(path,{signal:controller.signal,cache:'no-store'});}
+  finally{clearTimeout(timer);}
+}
 
 function el(id){ return document.getElementById(id); }
 function app(){ return window.TerraOmegaApp || {}; }
@@ -62,7 +85,7 @@ function setBusy(value){
   var refresh=el('historyRefreshBtn');
   if(refresh) refresh.disabled=busy;
   if(deploy){
-    deploy.disabled=busy || !overview || !overview.sync || overview.sync.state === 'synced';
+    deploy.disabled=busy || !!pendingCheckpoint || !overview || !overview.sync || overview.sync.state === 'synced';
   }
 }
 
@@ -125,8 +148,8 @@ function renderOverview(){
   var deploy=el('historyDeployBtn');
   if(deploy){
     var synced=sync.state === 'synced';
-    deploy.disabled=busy || synced;
-    deploy.textContent=synced
+    deploy.disabled=busy || !!pendingCheckpoint || synced;
+    deploy.textContent=pendingCheckpoint ? '⏳ Checkpoint em andamento' : synced
       ? '✓ Produção sincronizada'
       : '🚀 Publicar checkpoint';
   }
@@ -172,7 +195,7 @@ function renderHistory(){
     if(row.is_checkpoint) badges+='<span class="history-badge checkpoint">CHECKPOINT</span>';
 
     var restoreBlocked=row.restore_allowed === false;
-    var restoreDisabled=(row.is_head || restoreBlocked) ? ' disabled' : '';
+    var restoreDisabled=(row.is_head || restoreBlocked || !!pendingCheckpoint) ? ' disabled' : '';
     var restoreTitle=row.is_head
       ? 'Este já é o estado atual'
       : (restoreBlocked
@@ -218,11 +241,12 @@ async function load(){
     return null;
   }
 
-  setOperation('Carregando histórico e estado de produção…','working');
+  if(!pendingCheckpoint) setOperation('Carregando histórico e estado de produção…','working');
   try{
     overview=await b.request('/api/publish?limit=60',{method:'GET'});
-    setOperation('Histórico atualizado.','success');
+    if(!pendingCheckpoint) setOperation('Histórico atualizado.','success');
     render();
+    if(pendingCheckpoint) resumeCheckpoint();
     return overview;
   }catch(error){
     console.error('Terra Omega history:',error);
@@ -254,7 +278,7 @@ async function refreshRuntime(sha){
 }
 
 function requestRestore(targetSha){
-  if(!overview || busy) return;
+  if(!overview || busy || pendingCheckpoint) return;
   var row=(overview.history || []).find(function(item){ return item.sha === targetSha; });
   var description=row
     ? shortSha(row.sha)+' · '+String(row.message || '')
@@ -270,7 +294,7 @@ function requestRestore(targetSha){
 
 async function performRestore(targetSha){
   var b=backend();
-  if(!b || !overview) return;
+  if(!b || !overview || busy || pendingCheckpoint) return;
 
   setBusy(true);
   setOperation('Criando commit de restauração segura…','working');
@@ -314,98 +338,105 @@ async function performRestore(targetSha){
   }
 }
 
-async function waitForVercel(statusUrl,sha){
-  var b=backend();
-  for(var attempt=0;attempt<180;attempt++){
-    await new Promise(function(resolve){ setTimeout(resolve,5000); });
-    var status=await b.publicJson(statusUrl+'&_t='+Date.now());
-    if(status.status === 'failed'){
-      throw new Error('O workflow de produção falhou no Quality Gate ou no smoke test.');
-    }
-    if(status.status === 'published'){
-      for(var healthAttempt=0;healthAttempt<24;healthAttempt++){
-        var health=await b.health();
-        if(health && health.deployment_commit === sha) return true;
-        await new Promise(function(resolve){ setTimeout(resolve,2500); });
+// Acompanhamento somente de leitura. Não reenviar POST em caso de falha de rede.
+function resumeCheckpoint(){
+  if(tracking || !pendingCheckpoint || !backend()?.isAuthenticated()) return tracking;
+  var checkpoint=pendingCheckpoint;
+  tracking=(async function(){
+    var until=Date.now()+20*60*1000,attempt=0,workflowPublished=false;
+    var statusPath='/api/status?kind=vercel&sha='+encodeURIComponent(checkpoint.sha);
+    setOperation(trackingCopy(),'working');
+    while(pendingCheckpoint===checkpoint && backend()?.isAuthenticated() && Date.now()<until){
+      try{
+        if(!workflowPublished){
+          var status=await checkpointRead(statusPath);
+          if(pendingCheckpoint!==checkpoint || !backend()?.isAuthenticated()) return;
+          if(status.status==='failed' || status.status==='skipped'){
+            savePending(null);
+            var failure='Checkpoint '+shortSha(checkpoint.sha)+' não foi publicado: workflow '+(status.conclusion||status.status)+'. Consulte o histórico antes de tentar novamente.';
+            setOperation(failure,'error');showToast(failure,'error',7000);render();return;
+          }
+          workflowPublished=status.status==='published';
+        }
+        if(workflowPublished){
+          var health=await checkpointRead('/api/health');
+          if(pendingCheckpoint!==checkpoint || !backend()?.isAuthenticated()) return;
+          if(health && health.deployment_commit===checkpoint.sha){
+            savePending(null);
+            if(overview) overview.production_sha=checkpoint.sha;
+            setOperation('Produção validada no SHA '+shortSha(checkpoint.sha)+'. Atualizando leitor…','success');
+            showToast('Checkpoint publicado e validado na Vercel.','success',6000);
+            setBusy(false);
+            try{await refreshRuntime(checkpoint.sha);}catch(error){
+              console.warn('Terra Omega pós-deploy:',error);
+              showToast('Produção validada. Recarregue a página para atualizar os dados locais.','warning',6500);
+            }
+            await load();
+            if(!pendingCheckpoint) setOperation('Produção validada no SHA '+shortSha(checkpoint.sha)+'.','success');
+            return;
+          }
+          setOperation('Workflow concluído. Aguardando confirmação do SHA '+shortSha(checkpoint.sha)+' na Vercel…','working');
+        }else{
+          setOperation(trackingCopy(),'working');
+        }
+      }catch(error){
+        // Falha de leitura não significa falha de publicação.
+        if(!backend()?.isAuthenticated()) return;
+        setOperation('Conexão instável. Retomando a consulta do checkpoint '+shortSha(checkpoint.sha)+'…','working');
       }
-      throw new Error('O workflow terminou, mas a Vercel ainda não confirmou o SHA esperado.');
+      attempt++;
+      await pause(workflowPublished?3000:attempt<12?5000:10000);
     }
-  }
-  throw new Error('O checkpoint excedeu o tempo de validação.');
+    if(pendingCheckpoint===checkpoint && backend()?.isAuthenticated()){
+      setOperation('Checkpoint ainda sem confirmação. Clique em Atualizar para retomar o acompanhamento; não é necessário publicar novamente.','warning');
+    }
+  })().finally(function(){tracking=null;renderOverview();});
+  return tracking;
 }
 
 async function requestDeploy(){
-  if(!overview || busy) return;
-
-  var b=backend();
-  if(!b) return;
-
-  setBusy(true);
-  setOperation('Atualizando o estado do repositório antes do checkpoint…','working');
-
-  try{
-    overview=await b.request('/api/publish?limit=60',{method:'GET'});
-    render();
-
-    if(overview.sync && overview.sync.state === 'synced'){
-      setOperation('Produção já está sincronizada com o GitHub.','success');
-      return;
-    }
-
-    var expectedHead=overview.head_sha;
-    var ahead=Number(overview.sync && overview.sync.ahead_by || 0);
-    setOperation('Estado atualizado. Confirme a publicação do checkpoint.','success');
-
-    showConfirm(
-      'Publicar checkpoint na Vercel',
-      'Publicar '+ahead+' commit'+(ahead === 1 ? '' : 's')+' acumulado'+(ahead === 1 ? '' : 's')+'? O Quality Gate será executado antes do deploy e o SHA será validado depois.',
-      function(){ performDeploy(expectedHead); },
-      'Publicar checkpoint'
-    );
-  }catch(error){
-    console.error('Terra Omega checkpoint refresh:',error);
-    setOperation(error.message || 'Não foi possível atualizar o estado antes da publicação.','error');
-    showToast(error.message || 'Não foi possível atualizar o estado antes da publicação.','error',6500);
-  }finally{
-    setBusy(false);
-    renderOverview();
+  if(!overview || busy || pendingCheckpoint) return;
+  if(!backend()?.isAuthenticated()) return;
+  if(overview.sync && overview.sync.state==='synced'){
+    setOperation('Produção já está sincronizada com o GitHub.','success');return;
   }
+  // O POST verifica expected_head no servidor; não baixar 60 commits outra vez.
+  var expectedHead=overview.head_sha;
+  if(!/^[a-f0-9]{40}$/i.test(expectedHead||'')){await load();return;}
+  var ahead=Number(overview.sync && overview.sync.ahead_by || 0);
+  showConfirm(
+    'Publicar checkpoint na Vercel',
+    'Publicar '+ahead+' commit'+(ahead===1?'':'s')+' acumulado'+(ahead===1?'':'s')+'? Os testes serão executados antes do deploy. Se o conteúdo mudar, o servidor solicitará nova confirmação.',
+    function(){performDeploy(expectedHead);},
+    'Publicar checkpoint'
+  );
 }
 
 async function performDeploy(expectedHead){
   var b=backend();
-  if(!b || !overview) return;
-
+  if(!b || !overview || busy || pendingCheckpoint) return;
   setBusy(true);
   setOperation('Criando checkpoint de produção…','working');
-
   try{
     var result=await b.request('/api/publish',{
       method:'POST',
-      body:{
-        action:'deploy-checkpoint',
-        expected_head:expectedHead || overview.head_sha,
-        label:'publicação segura pelo painel'
-      }
+      body:{action:'deploy-checkpoint',expected_head:expectedHead,label:'publicação segura pelo painel'}
     });
-
-    setOperation('Checkpoint criado. GitHub Actions executa Quality Gate → Deploy Hook → validação da Vercel…','working');
-    await waitForVercel(result.vercel_status_url,result.sha);
-    await refreshRuntime(result.sha);
-
-    setOperation('Produção validada no SHA '+shortSha(result.sha)+'.','success');
-    showToast('Checkpoint publicado e leitor atualizado.','success',6000);
-    await load();
+    if(!/^[a-f0-9]{40}$/i.test(result.sha||'')) throw new Error('O servidor não retornou um SHA válido.');
+    savePending({sha:result.sha,startedAt:Date.now()});
+    setOperation(trackingCopy(),'working');
+    showToast('Checkpoint criado. Você pode continuar usando o site enquanto os testes e a publicação são executados.','success',6500);
+    render();
+    resumeCheckpoint();
   }catch(error){
     console.error('Terra Omega deploy checkpoint:',error);
-    if(error && (error.status === 409 || (error.payload && error.payload.error === 'head_conflict'))){
+    if(error && (error.status===409 || error.payload?.error==='head_conflict')){
       await load();
-      var conflictMessage='O conteúdo mudou enquanto o checkpoint era confirmado. O estado foi atualizado; confirme a publicação novamente.';
-      setOperation(conflictMessage,'error');
-      showToast(conflictMessage,'warning',7500);
+      var message='O conteúdo mudou enquanto o checkpoint era confirmado. O estado foi atualizado; confirme novamente.';
+      setOperation(message,'error');showToast(message,'warning',7500);
     }else{
-      setOperation(error.message || 'Falha ao publicar checkpoint.','error');
-      showToast(error.message || 'Falha ao publicar checkpoint.','error',7000);
+      var message=(error.message||'Não foi possível confirmar a criação do checkpoint.')+' Atualize o histórico antes de tentar novamente.';
+      setOperation(message,'error');showToast(message,'warning',7000);
     }
   }finally{
     setBusy(false);
@@ -426,7 +457,8 @@ function open(){
   if(el('historyKindFilter')) el('historyKindFilter').value='all';
   if(el('historySearch')) el('historySearch').value='';
   kindFilter='all';
-  setOperation('','idle');
+  setOperation(pendingCheckpoint?trackingCopy():'',pendingCheckpoint?'working':'idle');
+  if(pendingCheckpoint) resumeCheckpoint();
   load();
 }
 
@@ -455,6 +487,7 @@ function setup(){
   document.addEventListener('terra-omega:auth-changed',function(){
     overview=null;
     if(panel && panel.classList.contains('show')) load();
+    if(pendingCheckpoint && backend()?.isAuthenticated()) resumeCheckpoint();
   });
 }
 
