@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc17-cover-finish";
+var VERSION="20261207-sheet-native-v5rc18-integrity";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -660,7 +660,11 @@ function syncCalculatedOverlay(name,w,value){
  }
  // If PDF.js does not create a section for a readonly field, use its rect.
  const spec=fieldSpec(name),pageNo=spec?.page;
- if(sections.length||!pageNo||!spec?.widgets?.length)return;
+ if(sections.length){
+  for(const stale of host.querySelectorAll('[data-jlu-calculated-id="'+CSS.escape(w.id)+'"]'))stale.remove();
+  return;
+ }
+ if(!pageNo||!spec?.widgets?.length)return;
  const page=host.querySelector('.page[data-page-number="'+pageNo+'"]');
  if(!page)return;
  const layer=page.querySelector(".annotationLayer");
@@ -668,7 +672,7 @@ function syncCalculatedOverlay(name,w,value){
  const widget=spec.widgets[0];
  let overlay=layer.querySelector('[data-jlu-calculated-id="'+CSS.escape(w.id)+'"]');
  if(!overlay){overlay=document.createElement("span");overlay.className="jlu-calculated-live jlu-calculated-fallback";overlay.dataset.jluCalculatedId=w.id;overlay.setAttribute("aria-label",name);layer.appendChild(overlay);}
- Object.assign(overlay.style,{left:widget.left/schema.pageWidth*100+"%",top:widget.top/schema.pageHeight*100+"%",width:widget.width/schema.pageWidth*100+"%",height:widget.height/schema.pageHeight*100+"%"});
+ Object.assign(overlay.style,{left:widget.left+"%",top:widget.top+"%",width:widget.width+"%",height:widget.height+"%"});
  overlay.textContent=value;
  const special=/^(Tactics|Inspire) (Field|Roll)/.test(name);
  overlay.classList.toggle("jlu-calculated-tactics",special);
@@ -910,9 +914,17 @@ function exportSheet(){
   var blob=new Blob([JSON.stringify({type:"terra-omega-jlu-sheet",version:1,sheet:s},null,2)],{type:"application/json"});
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(trim(s.fields["HERO NAME"])||"ficha-jlu").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
 }
+// Preserve explicit mechanical choices; never infer them from already-derived totals.
+function restoreAutomationMetadata(target,source){
+ for(const key of ["permanentAuto","originGrantReview"])if(typeof source[key]==="boolean")target[key]=source[key];
+ if(source.autoCosts&&typeof source.autoCosts==="object"&&!Array.isArray(source.autoCosts)){
+  target.autoCosts=Object.fromEntries(Object.entries(source.autoCosts).filter(([k,v])=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)&&Object.hasOwn(target.fields,k)&&typeof v==="string"&&v===target.fields[k]&&/^\d+$/.test(v)));
+ }
+ return target;
+}
 function importSheet(file){
   if(!file)return;if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){importFilledPdf(file);return;}var r=new FileReader();
-  r.onload=function(){try{var obj=JSON.parse(r.result),items=obj.type==="terra-omega-jlu-backup"?obj.items:[obj.sheet||obj];if(!Array.isArray(items)||!items.length||items.length>200)throw Error("Arquivo inválido");var imported=items.map(function(s){if(!s||!s.fields||typeof s.fields!=="object")throw Error("Ficha inválida");var d=defaults();Object.keys(d).forEach(function(k){if(Object.hasOwn(s.fields,k))d[k]=String(s.fields[k]??"").slice(0,20000);});var n=newSheet(String(s.title||"Ficha importada").slice(0,120));n.fields=d;n.manualTitle=!!s.manualTitle;n.art=typeof s.art==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(s.art)&&s.art.length<=6000000?s.art:"";n.artPlacement=artSettings(s);n.purchasedResolve=Math.max(0,Math.min(10000,Math.floor(num(s.purchasedResolve))));if(typeof s.exoForce==="boolean")n.exoForce=s.exoForce;if(s.kitCredit&&typeof s.kitCredit.field==="string"&&refKind(s.kitCredit.field)==="Poder"&&typeof s.kitCredit.origin==="string"&&typeof s.kitCredit.name==="string")n.kitCredit={field:s.kitCredit.field,origin:s.kitCredit.origin.slice(0,120),name:s.kitCredit.name.slice(0,120)};if(s.originGrants&&typeof s.originGrants==="object"&&!Array.isArray(s.originGrants))n.originGrants=Object.fromEntries(Object.entries(s.originGrants).filter(([k,v])=>k.length<200&&typeof v==="string").slice(0,40));if(typeof s.publicDossier==="string")n.publicDossier=s.publicDossier.slice(0,200);if(Array.isArray(s.evolution))n.evolution=s.evolution.filter(e=>e&&typeof e.note==="string"&&Number.isSafeInteger(e.pax)&&e.pax>0&&Number.isFinite(Date.parse(e.date))).slice(-1000).map(e=>({date:e.date,pax:e.pax,note:e.note.slice(0,500),tier:String(e.tier||"")}));return n;});state.items.push(...imported);activeId=imported[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
+  r.onload=function(){try{var obj=JSON.parse(r.result),items=obj.type==="terra-omega-jlu-backup"?obj.items:[obj.sheet||obj];if(!Array.isArray(items)||!items.length||items.length>200)throw Error("Arquivo inválido");var imported=items.map(function(s){if(!s||!s.fields||typeof s.fields!=="object")throw Error("Ficha inválida");var d=defaults();Object.keys(d).forEach(function(k){if(Object.hasOwn(s.fields,k))d[k]=String(s.fields[k]??"").slice(0,20000);});var n=newSheet(String(s.title||"Ficha importada").slice(0,120));n.fields=d;n.manualTitle=!!s.manualTitle;n.art=typeof s.art==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(s.art)&&s.art.length<=6000000?s.art:"";n.artPlacement=artSettings(s);n.purchasedResolve=Math.max(0,Math.min(10000,Math.floor(num(s.purchasedResolve))));if(typeof s.exoForce==="boolean")n.exoForce=s.exoForce;if(s.kitCredit&&typeof s.kitCredit.field==="string"&&refKind(s.kitCredit.field)==="Poder"&&typeof s.kitCredit.origin==="string"&&typeof s.kitCredit.name==="string")n.kitCredit={field:s.kitCredit.field,origin:s.kitCredit.origin.slice(0,120),name:s.kitCredit.name.slice(0,120)};if(s.originGrants&&typeof s.originGrants==="object"&&!Array.isArray(s.originGrants))n.originGrants=Object.fromEntries(Object.entries(s.originGrants).filter(([k,v])=>k.length<200&&typeof v==="string").slice(0,40));if(typeof s.publicDossier==="string")n.publicDossier=s.publicDossier.slice(0,200);if(Array.isArray(s.evolution))n.evolution=s.evolution.filter(e=>e&&typeof e.note==="string"&&Number.isSafeInteger(e.pax)&&e.pax>0&&Number.isFinite(Date.parse(e.date))).slice(-1000).map(e=>({date:e.date,pax:e.pax,note:e.note.slice(0,500),tier:String(e.tier||"")}));return restoreAutomationMetadata(n,s);});state.items.push(...imported);activeId=imported[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
 }
 function openArtPicker(){var input=el("jluSheetArtInput");if(input){input.value="";input.click();}}
 async function loadArt(file){
@@ -1623,7 +1635,7 @@ function openSession(){renderSession();const d=sessionDialog();if(!d.open)d.show
 async function recoverPrevious(){
   try{const prev=await readSnapshot("previous");if(!validSnapshot(prev)){setStatus("Nenhum backup anterior disponível","idle");return;}
     if(!confirm("Importar cópias das fichas do backup anterior, preservando as atuais?"))return;
-    const copies=prev.state.items.map(s=>{const n=clone(s);n.id=uid();n.title=(n.title||"Ficha")+" · recuperada";n.manualTitle=true;return n;});
+    const copies=prev.state.items.map(s=>{const n=clone(s);n.id=uid();delete n.sharedRevision;n.title=(n.title||"Ficha")+" · recuperada";n.manualTitle=true;return n;});
     state.items.push(...copies);activeId=copies[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
   }catch(e){setStatus("Não foi possível recuperar o backup","error");}
 }

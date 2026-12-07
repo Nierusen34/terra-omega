@@ -18,6 +18,7 @@ function clean(input){
  const s={id:input.id,title:String(input.title||fields["HERO NAME"]||"Ficha JLU").slice(0,120),fields,createdAt:Number(input.createdAt)||Date.now(),updatedAt:Date.now(),manualTitle:!!input.manualTitle,art:""};
  if(input.art){if(typeof input.art!=="string"||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.art))problem(400,"Imagem inválida.");s.art=input.art;}
  for(const k of ["artPlacement","purchasedResolve","exoForce","evolution","kitCredit","originGrants","originGrantReview","autoCosts","publicDossier"]){if(Object.hasOwn(input,k))s[k]=input[k];}
+ if(typeof input.permanentAuto==="boolean")s.permanentAuto=input.permanentAuto;
  if(Buffer.byteLength(JSON.stringify(s),"utf8")>680000)problem(413,"Ficha muito grande para publicação. Reduza a imagem da capa e tente novamente; a ficha local foi preservada.");
  return s;
 }

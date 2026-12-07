@@ -73,6 +73,10 @@ async function apiSmoke(){
       throw error;
     }
   }
+  const shared=await fetch(root+"api/jlu-sheets?smoke="+Date.now(),{headers:{"cache-control":"no-cache"}});
+  if(!shared.ok||!Array.isArray((await shared.json()).items))throw new Error("Biblioteca JLU compartilhada indisponível");
+  const denied=await fetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+  if(denied.status!==401)throw new Error("Publicação anônima JLU não retornou 401");
   return body;
 }
 

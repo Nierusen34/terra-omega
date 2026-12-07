@@ -1729,6 +1729,24 @@ function checkJluCoverFinish(){
 }
 checkJluCoverFinish();
 
+function checkJluPersistenceMetadata(){
+ const src=read("js/jlu-sheet.js"),api=read("api/jlu-sheets.js");
+ const i=src.indexOf("function restoreAutomationMetadata("),j=src.indexOf("function importSheet(",i);
+ const restore=new Function(src.slice(i,j)+";return restoreAutomationMetadata;")();
+ const source={permanentAuto:true,originGrantReview:false,autoCosts:{"Powers PAX 1":"6","TRAIT COST 1":"4","untrusted":"123"}};
+ const target=restore({fields:{"Powers PAX 1":"6","TRAIT COST 1":"8"}},JSON.parse(JSON.stringify(source)));
+ if(target.permanentAuto!==true||target.originGrantReview!==false||target.autoCosts["Powers PAX 1"]!=="6"||Object.keys(target.autoCosts).length!==1)fail("JLU: importação perde configurações ou sobrescreve custos manuais");
+ const start=api.indexOf("function clean("),end=api.indexOf("export default",start);
+ const clean=new Function("validId","problem","Buffer",api.slice(start,end)+";return clean;")(()=>true,(status,msg)=>{throw Error(msg);},{byteLength:x=>x.length});
+ const sheet=clean({id:"jlu-test-123",fields:{"HERO NAME":"Teste"},permanentAuto:true,autoCosts:source.autoCosts,originGrantReview:false});
+ if(sheet.permanentAuto!==true||sheet.originGrantReview!==false||sheet.autoCosts["Powers PAX 1"]!=="6")fail("JLU: publicação perde automatizações");
+ else pass("JLU: configurações preservadas no backup e publicação");
+ if(!src.includes('left:widget.left+"%"')||!src.includes('delete n.sharedRevision;n.title='))fail("JLU: geometria ou recuperação de cópia incorreta");
+ else pass("JLU: geometria percentual e identidade de cópias recuperadas");
+}
+checkJluPersistenceMetadata();
+
+
 
 
 
