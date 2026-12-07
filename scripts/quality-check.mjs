@@ -1844,6 +1844,28 @@ function checkJluPassiveReviewAndThumbs(){
 }
 checkJluPassiveReviewAndThumbs();
 
+function checkJluTensionAndRestrictions(){
+ const s=read("js/jlu-sheet.js"),t=read("js/table-mode.js"),cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const e=n=>cat.find(x=>norm(x.name)===norm(n));
+ const start=s.indexOf("function powerKit("),end=s.indexOf("function refMatch(",start);
+ const cost=new Function("refNorm",s.slice(start,end)+";return powerStandardCost;")(norm);
+ const f={fields:{Origin:"Metahumano","Powers Line 1":"Força de Aceleração Grau 2"}};
+ if(cost(f,"Powers Line 1",e("Força de Aceleração"),e("Metahumano"))!==null||!s.includes("somente Velocistas podem adquirir"))fail("JLU: Força de Aceleração restrita a Velocistas");
+ else pass("JLU: restrição específica p. 103 prevalece sobre custo fora do Kit p. 53");
+ const a=t.indexOf("const TENSION_DIFFICULTIES="),b=t.indexOf("function renderTensionReference(",a);
+ const calc=new Function(t.slice(a,b)+";return tensionReference;")();
+ const expected={D:[12,15,18,21,26],C:[15,18,21,24,28],B:[18,21,24,27,31],A:[21,25,29,33,36],S:[45,48,50,55,60]};
+ for(const [tier,values] of Object.entries(expected))for(let i=0;i<values.length;i++){
+  const r=calc(tier,["Rotineiro","Desafiador","Difícil","Heroico","Impossível"][i],"40");
+  if(r.value!==values[i]||r.minimum!==(i===4&&tier!=="S"))fail("JLU: tabela de Tensão "+tier+" "+i);
+ }
+ if(calc("S","Heroico","")!==null||calc("S","Heroico","-1")!==null||calc("E","Rotineiro","0")!==null)fail("JLU: Tensão inválida");
+ else pass("JLU: 25 referências de Tensão verificadas (p. 211)");
+}
+checkJluTensionAndRestrictions();
+
+
 
 
 

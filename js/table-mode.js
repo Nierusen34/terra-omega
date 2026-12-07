@@ -483,6 +483,29 @@ function renderCombat(){
  }
  if(!c.people.length)list.append(element("p","Nenhum participante."));
 }
+
+// Livro básico, p. 211. The plus sign for D–A Impossible means a minimum.
+const TENSION_DIFFICULTIES=["Rotineiro","Desafiador","Difícil","Heroico","Impossível"];
+const TENSION_BY_TIER={D:[12,15,18,21,26],C:[15,18,21,24,28],B:[18,21,24,27,31],A:[21,25,29,33,36],S:[5,8,10,15,20]};
+function tensionReference(tier,difficulty,attributeBase){
+ const index=TENSION_DIFFICULTIES.indexOf(difficulty),row=TENSION_BY_TIER[tier];
+ if(!row||index<0)return null;
+ const raw=String(attributeBase??"").trim();
+ if(tier==="S"&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(Number(raw))))return null;
+ return {value:row[index]+(tier==="S"?Number(raw):0),minimum:index===4&&tier!=="S"};
+}
+function renderTensionReference(root,target){
+ const box=toolCard(root,"Referência de Tensão · p. 211"),grid=element("div");grid.className="table-jlu-grid";box.append(grid);
+ const tier=select(grid,"Tier de referência da Tensão",Object.keys(TENSION_BY_TIER));
+ const diff=select(grid,"Dificuldade da Tensão",TENSION_DIFFICULTIES);diff.value="Desafiador";
+ const attribute=input(grid,"Atributo base relevante (Tier S)","number","");attribute.min="0";attribute.step="1";
+ const label=attribute.parentElement,status=element("p");box.append(status);
+ const apply=action("Usar referência no campo Tensão",()=>{const r=tensionReference(tier.value,diff.value,attribute.value);if(r){target.value=String(r.value);target.focus();}});
+ box.append(apply,element("p","A referência não determina a dificuldade da Cena. O Editor pode ajustar a Tensão, inclusive por Teste. Em Impossível (D–A), o valor indicado é mínimo. Para Tier S, use o Atributo Base escolhido pelo Editor, não o total com bônus."));
+ function update(){label.hidden=tier.value!=="S";const r=tensionReference(tier.value,diff.value,attribute.value);status.textContent=r?"Referência: "+r.value+(r.minimum?"+ (mínimo)":""):"Informe o Atributo Base relevante.";apply.disabled=!r;}
+ tier.onchange=diff.onchange=attribute.oninput=update;update();
+}
+
 function renderScenes(){
  const root=el("tableModeScenesView");if(!root||!authenticated())return;root.replaceChildren();
  const t=state.table;if(!t.scene||typeof t.scene!=="object")t.scene={kind:"Combate",title:"",tension:"",clocks:[]};
@@ -490,6 +513,7 @@ function renderScenes(){
  const top=toolCard(root,"Gerenciador de cenas"),grid=element("div");grid.className="table-jlu-grid";top.append(grid);
  const kind=select(grid,"Tipo de cena",["Combate","Resgate","Interlúdio"]),title=input(grid,"Nome da cena","text",scene.title||""),tension=input(grid,"Tensão definida pelo Editor","number",scene.tension??"");kind.value=scene.kind;
  top.append(action("Salvar cena",()=>{scene.kind=kind.value;scene.title=title.value.slice(0,150);scene.tension=tension.value===""?"":whole(tension.value,0,999);save();renderScenes();}));
+ renderTensionReference(root,tension);
  const clocks=toolCard(root,"Relógios do Juízo Final · p. 222–224");
  clocks.append(element("p","Sucesso/Página Dupla: não avança. Fracasso: +1. Corte Editorial: +2. O Editor pode ajustar manualmente e decidir a consequência ao completar."));
  const name=input(clocks,"Nome do relógio"),size=select(clocks,"Segmentos",["2","4","6","8"]);size.value="4";

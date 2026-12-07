@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc21-rules";
+var VERSION="20261207-sheet-native-v5rc22-validation";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -134,7 +134,7 @@ function set(name,value,options){
   if(changed&&name==="Origin"&&s.kitCredit){delete s.kitCredit;}
   if(changed&&name==="Origin"&&s.originGrants){s.originGrantReview=true;}
   if(changed&&costKey&&Object.hasOwn(s.autoCosts||{},costKey)&&s.autoCosts[costKey]===s.fields[costKey]){s.fields[costKey]="";delete s.autoCosts[costKey];}
-  if(/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
+  if(changed&&/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
   s.fields[name]=next;
   if(name==="Tier"&&changed)applyTierDefaults(next);
   recalc();
@@ -258,7 +258,7 @@ function validateSheet(f,tier,spent){
     if(base%3!==0&&!(i===1&&[10,13,16,19,22].includes(base)&&activeSheet().exoForce===true))warnings.push(ATTR_LABELS[i-1]+": compras diretas de Atributo devem progredir em múltiplos de +3.");
     if(rule&&rule.attributeMax!=null&&tier!=="S"&&base>rule.attributeMax)warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
   }
-  Object.keys(f).filter(k=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)).forEach(k=>{const v=trim(f[k]);if(v&&!/^(free|gratis|grátis)$/i.test(v)&&(!Number.isFinite(Number(v))||Number(v)<0))warnings.push("Custo inválido em "+labelFor(k)+": "+v+".");});
+  Object.keys(f).filter(k=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)).forEach(k=>{const v=trim(f[k]);if(v&&!/^(free|gratis|grátis)$/i.test(v)&&(!Number.isSafeInteger(Number(v))||Number(v)<0))warnings.push("Custo inválido em "+labelFor(k)+": "+v+".");});
   if(referenceData){
     const origin=refMatch(f.Origin,"Origem"),limit={D:2,C:3,B:4,A:5}[tier];
     let atMax=0;
@@ -270,6 +270,7 @@ function validateSheet(f,tier,spent){
       if(!entry){warnings.push("Entrada não reconhecida no catálogo: "+value+". Confira a regra e o custo com o Editor.");continue;}
       const grade=kind==="Poder"?refGrade(value):null;
       if(kind==="Poder"){
+        if(refNorm(entry.name)==="forca de aceleracao"&&refNorm(origin?.name)!=="velocista")warnings.push("Força de Aceleração: somente Velocistas podem adquirir este Poder (p. 103). Revise a Origem; não há custo automático para esta combinação.");
         if(entry.cost!=null&&!grade)warnings.push(entry.name+": informe o Grau para validar.");
         if(grade&&limit&&grade>limit)warnings.push(entry.name+": Grau "+grade+" acima do limite de Tier "+tier+".");
         if(grade&&limit&&grade===limit){atMax++;if(origin?.name==="Metahumano"){if(atMax>1)warnings.push("Metahumano: apenas um Poder pode atingir o Grau máximo do Tier (p. 57).");}else if(powerKit(origin,entry)===false)warnings.push(entry.name+": confirme se pertence ao Kit de Origem para atingir o Grau máximo (p. 49).");}
@@ -1179,6 +1180,8 @@ function powerKit(origin,entry){
   return false;
 }
 function powerStandardCost(sheet,field,entry,origin){
+  // p. 103: restriction overrides the general rule for purchases outside the Kit.
+  if(refNorm(entry.name)==="forca de aceleracao"&&refNorm(origin?.name)!=="velocista")return null;
   if(entry.fixedCost!=null)return entry.fixedCost;
   const degree=refGrade(sheet.fields[field]),member=powerKit(origin,entry);
   if(entry.cost==null||!degree||member==null||(!member&&origin?.name==="Humano"))return null;
