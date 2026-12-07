@@ -19179,26 +19179,30 @@
         {
           "name": "A Hora Dourada",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "1 Ação",
+          "resolve": null,
+          "costLabel": "Custo DET não especificado; uma vez por Edição"
         },
         {
           "name": "Resiliência Cronal",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Passiva",
+          "resolve": null,
+          "costLabel": "Somente durante Hora Dourada"
         },
         {
           "name": "O Colapso dos Sessenta Minutos",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "(Limitação Inerente)",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         }
       ],
       "summary": "Artefato que concede poderes físicos extraordinários por um período limitado.",
@@ -19279,7 +19283,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Anel Do Lanterna Verde",
@@ -19292,7 +19297,8 @@
           "name": "A Tropa dos Lanternas Verdes",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "GRAU 1",
@@ -19304,49 +19310,55 @@
           "name": "Voo",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 1,
+          "costLabel": "1 Determinação; até o final da Cena"
         },
         {
           "name": "Linguagem Universal",
           "grade": 1,
-          "activation": null,
+          "activation": "Passiva",
           "resolve": null
         },
         {
           "name": "Banco de Dados",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 3
         },
         {
           "name": "Disparo de Energia",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Determinação igual ao Grau do Anel"
         },
         {
           "name": "CONSTRUTOS",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "1 Ação",
+          "resolve": null,
+          "costLabel": "2 DET +1 por característica; manutenção 1 DET por Rodada"
         },
         {
           "name": "Usando um Construto",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Características do Construto",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "CARACTERÍSTICAS ÚNICAS",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Armamento Pesado",
@@ -19358,7 +19370,8 @@
           "name": "Construção Civil",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "8 DET para manter por um dia inteiro"
         },
         {
           "name": "Veículo",
@@ -19635,7 +19648,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Anel Da Lanterna Violeta",
@@ -19646,79 +19660,85 @@
       "sections": [
         {
           "name": "GRAU 1",
-          "grade": null,
+          "grade": 1,
           "activation": null,
           "resolve": null
         },
         {
           "name": "Voo",
-          "grade": null,
+          "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 1,
+          "costLabel": "1 Determinação; até o final da Cena"
         },
         {
           "name": "Linguagem Universal",
-          "grade": null,
-          "activation": null,
+          "grade": 1,
+          "activation": "Passiva",
           "resolve": null
         },
         {
           "name": "Ler o Coração",
-          "grade": null,
+          "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 3
         },
         {
           "name": "Descarga Energética",
-          "grade": null,
+          "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Determinação igual ao Grau do Anel"
         },
         {
           "name": "CONSTRUTOS",
-          "grade": null,
-          "activation": null,
-          "resolve": null
+          "grade": 1,
+          "activation": "1 Ação",
+          "resolve": null,
+          "costLabel": "2 DET +1 por característica; manutenção 1 DET por Rodada"
         },
         {
           "name": "Usando um Construto",
-          "grade": null,
+          "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Características do Construto",
-          "grade": null,
+          "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "CARACTERÍSTICAS ÚNICAS",
-          "grade": null,
+          "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Aprisionamento Cristalino",
-          "grade": null,
+          "grade": 1,
           "activation": null,
           "resolve": null
         },
         {
           "name": "Ligação do Coração",
-          "grade": null,
+          "grade": 1,
           "activation": null,
           "resolve": null
         },
         {
           "name": "Farol do Amor Verdadeiro",
-          "grade": null,
+          "grade": 1,
           "activation": null,
           "resolve": null
         },
         {
           "name": "Preservação Harmônica",
-          "grade": null,
+          "grade": 1,
           "activation": null,
           "resolve": null
         }
@@ -19945,7 +19965,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Armadura Égide",
