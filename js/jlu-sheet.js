@@ -329,12 +329,22 @@ function validateSheet(f,tier,spent){
         if(grant&&grade>1&&activeSheet().kitCredit?.field===spec.name)warnings.push(entry.name+": benefício de Origem e Grau gratuito do Kit na mesma linha; confira a combinação manualmente (pp. 53–59).");
         if(grant&&grade>1&&powerStandardCost(activeSheet(),spec.name,entry,origin)==null)warnings.push(entry.name+": evolução do benefício gratuito exige custo manual.");
         if(origin?.name==="Humano"&&powerKit(origin,entry)===false)warnings.push(entry.name+": Humano não pode comprar Poder fora do Kit. Confirme a categoria (p. 53).");
-      }else if(!cost)warnings.push(entry.name+": custo ainda não informado.");
+      }else{
+        if(kind==="Traço"){const review=traitPurchaseReview(activeSheet(),entry,origin);if(review)warnings.push(review);}
+        if(!cost)warnings.push(entry.name+": custo ainda não informado.");
+      }
       const credit=activeSheet().kitCredit;const free=(kind==="Poder"&&credit?.field===spec.name&&credit.origin===f.Origin&&credit.name===entry.name)?1:0;
       const grantedNonPower=kind!=="Poder"&&origin&&(! (origin.name==="Construto")||originChoice(sheet,"Melhoria")==="computador embutido")&&(ORIGIN_GRANTS[origin.name]||[]).some(([k,...names])=>k===kind&&(names.includes(entry.name)||names.includes("*"))&&sheet.originGrants?.[origin.name+":"+k+":"+names.join("|")]===entry.name);
       const expected=kind==="Poder"?powerStandardCost(activeSheet(),spec.name,entry,origin):grantedNonPower?0:entry.fixedCost;
       if(expected!=null&&cost&&!/^(free|gratis|grátis)$/i.test(cost)&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
+    const traitNames=schema.fields.filter(s=>refKind(s.name)==="Traço").map(s=>refMatch(f[s.name],"Traço")?.name).filter(Boolean);
+    if(traitNames.filter(n=>n==="Portador").length>1)warnings.push("Portador: só pode ser adquirido uma vez (p. 192).");
+    if(traitNames.includes("Bilionário"))warnings.push("Bilionário: concede Recursos Financeiros; desconto de 3 PAX por compra de Base de Operações, Fortaleza Oculta, Veículo Especial e Veículo Lendário (mínimo 1). Confira custos registrados (p. 194).");
+    if(traitNames.includes("Intelecto Brilhante"))warnings.push("Intelecto Brilhante: +3 Mente e Conhecimentos pela metade do custo (mínimo 1). Confira modificadores e custos registrados, sem duplicar (p. 194).");
+    if(traitNames.includes("Força Interior"))warnings.push("Força Interior: +2 Mente e Espírito; confira modificadores já registrados (p. 194).");
+    if(traitNames.includes("Casca-Grossa"))warnings.push("Casca-Grossa: RD 2 e um Turno adicional ao marcar K.O.; confira RD registrada (p. 189).");
+    if(schema.fields.some(s=>refKind(s.name)==="Limitação"&&trim(f[s.name])))warnings.push("Limitações comuns não concedem PAX. Limitação de Poder é regra opcional, exige acordo do Editor, reduz custo de evolução em 1 PAX (mínimo 2), exceto Artefatos (pp. 196–197).");
     const martialEntries=schema.fields.filter(s=>refKind(s.name)==="Poder").map(s=>refMatch(f[s.name],"Poder")).filter(Boolean);
     if(martialEntries.some(e=>refNorm(e.name)==="treinamento adicional")&&!martialEntries.some(martialTraining))warnings.push("Treinamento Adicional exige um Treinamento Marcial já adquirido (p. 78).");
     if(martialEntries.some(martialTraining))warnings.push("Treinamento Marcial: confira as técnicas escolhidas (2 no Grau 1, no máximo uma Passiva; +1 por Grau posterior) e compras adicionais. Bônus condicionados ao tipo de arma e efeitos escolhidos não são presumidos (pp. 73–78).");
@@ -1576,6 +1586,18 @@ function originPowerGrant(sheet,field,entry,origin){
   if(!registered)return false;
   const matches=Object.keys(sheet.fields).filter(k=>/^Powers Line (?:1|2|3\.\d+)$/.test(k)&&(refNorm(sheet.fields[k])===n||refNorm(sheet.fields[k]).startsWith(n+" ")));
   return matches.length===1&&matches[0]===field;
+}
+function traitPurchaseReview(sheet,entry,origin){
+  const f=sheet.fields||{},n=refNorm(entry?.name),o=refNorm(origin?.name);
+  const has=(pattern,names)=>Object.entries(f).some(([k,v])=>pattern.test(k)&&names.some(name=>refNorm(v)===name||refNorm(v).startsWith(name+" grau ")));
+  if(n==="atirador nato"&&!has(/^Powers Line \d+(?:\.\d+)?$/,["atirador"]))return "Atirador Nato: requer Atirador (p. 189).";
+  if(n==="magia falada"&&!has(/^Powers Line \d+(?:\.\d+)?$/,["feiticaria","artes ocultas","pacto das trevas"]))return "Magia Falada: requer Magia; confira eventual concessão por Artefato (p. 190).";
+  if(n==="motorista fantastico"&&!has(/^KNOWLEDGE \d+$/i,["pilotagem"]))return "Motorista Fantástico: requer Pilotagem (p. 190).";
+  if(n==="fama"&&!["C","B","A","S"].includes(String(f.Tier||"").toUpperCase()))return "Fama: requer Tier C ou superior (p. 191).";
+  if(n==="metalutador"&&o!=="metahumano")return "Metalutador: requer Metahumano (p. 191).";
+  if(n==="forca interior"&&o!=="humano")return "Força Interior: requer Humano (p. 194).";
+  if(n==="intelecto brilhante"&&Number(f["Attribute Base 5"]||0)+Number(f["Attribute Modifier 5"]||0)<9)return "Intelecto Brilhante: requer Mente 9 ou maior antes do benefício; confira modificadores registrados (p. 194).";
+  return "";
 }
 function powerPurchaseReview(sheet,entry,origin){
   if(!entry)return "";
