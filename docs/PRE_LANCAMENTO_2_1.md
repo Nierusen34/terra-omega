@@ -51,3 +51,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 6
 - 4424ebc publicado, Quality Gate aprovado; auditoria ampla a confirmar. Oito entradas pp. 110–119, 68 habilidades; título e habilidade omitida recuperados, custos e avisos revisados, 36/94 acumuladas. Novo pacote aguarda validação. Próxima A Matriz Nuclear. Efeitos circunstanciais e DET ainda manuais. Não lançar 2.1.
+
+## Poderes — lote 7
+- 4fb8360 READY, quality aprovado; confirmar pipeline/auditoria. 4424ebc auditoria aprovada. Seis Poderes/55 habilidades pp. 119–127; 42/94 acumuladas. Avisos, metadados e Iniciativa Cronal de referência/importação. Novo pacote sujeito a validação. Próxima Metamorfose Corporal; efeitos circunstanciais e Defesa manual, bloqueadores 2.1 mantidos.

@@ -396,9 +396,13 @@ function sheetInitiative(f){
  const genius=/^(?:o )?genio$/.test(norm(f.Archetype)),bonus=speed&&!force?5:0,penalty=genius?n("Attribute Total 5"):0;
  const forceGrades=names.filter(x=>/^forca de aceleracao(?: |$)/.test(x)).map(x=>{const m=x.match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):0;});
  const g=forceGrades.length===1?forceGrades[0]:0;
+ const cronalGrades=names.filter(x=>/^manipulacao cronal(?: |$)/.test(x)).map(x=>{const m=x.match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):0;});
+ const cronal=Math.max(0,...cronalGrades);
+ const cronalNote=cronal?" + "+cronal+" (Percepção Acelerada, p. 126)":cronalGrades.length?"; Manipulação Cronal: confirme Grau para Iniciativa":"";
+
  const movement={1:"Movimento Acelerado mediante ativação",2:"Movimento gratuito 1/Turno antes ou depois do Ataque",3:"2 Zonas/Ação de Movimento",4:"3 Zonas/Ação de Movimento; movimento gratuito antes ou depois de cada Ataque",5:"ignora Zonas"};
  const forceNote=force?(g?"; Força de Aceleração G"+g+": confira +"+(3*g)+" Agilidade já incorporada ao total; "+movement[g]+" (pp. 103–105). Não somado novamente":"; Força de Aceleração: confirme Grau e Agilidade final (p. 103)"):"";
- return {value:10+n("Attribute Total 3")+bonus-penalty,notes:"Iniciativa: 10 + Agilidade"+(bonus?" + 5 (Velocidade Sobre-Humana, p. 130)":"")+(genius?" - Mente (O Gênio, p. 65)":"")+(speed&&force?"; poderes incompatíveis, revise antes de combater (p. 130)":"")+forceNote+"; ajuste Voo Tático e demais efeitos situacionais manualmente."};
+ return {value:10+n("Attribute Total 3")+bonus+cronal-penalty,notes:"Iniciativa: 10 + Agilidade"+(bonus?" + 5 (Velocidade Sobre-Humana, p. 130)":"")+cronalNote+(genius?" - Mente (O Gênio, p. 65)":"")+(speed&&force?"; poderes incompatíveis, revise antes de combater (p. 130)":"")+forceNote+"; ajuste Voo Tático e demais efeitos situacionais manualmente."};
 }
 function sheetParticipant(sheet){
  const f=sheet.fields||{},n=k=>whole(f[k],-999,99999),initiative=sheetInitiative(f);

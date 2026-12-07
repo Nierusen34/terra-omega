@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers5";
+var VERSION="20261207-sheet-native-v5rc22-superpowers6";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -146,17 +146,19 @@ function set(name,value,options){
   renderCover();renderBudget();renderMobileEditorValues();updateReferenceHint();persist(options&&options.immediate);
 }
 function permanentBonuses(fields){
- const r={power:0,resistance:0,defense:0,rd:0,initiative:0,agilityAdvisory:0,speedConflict:false,notes:[]},grades={};
+ const r={power:0,resistance:0,defense:0,rd:0,initiative:0,cronalInitiative:0,agilityAdvisory:0,speedConflict:false,notes:[]},grades={};
  for(const [key,value] of Object.entries(fields)){
   if(!/^Powers Line (?:1|2|3\.\d+)$/.test(key))continue;
   const name=refNorm(value),g=refGrade(value);
   if(!g)continue;
-  for(const p of ["superforca","resistencia aprimorada","velocidade sobre humana","forca de aceleracao"])if(name.startsWith(p+" "))grades[p]=Math.max(grades[p]||0,g);
+  for(const p of ["superforca","resistencia aprimorada","velocidade sobre humana","forca de aceleracao","manipulacao cronal"])if(name.startsWith(p+" "))grades[p]=Math.max(grades[p]||0,g);
  }
  const a=grades.superforca||0,b=grades["resistencia aprimorada"]||0,c=grades["velocidade sobre humana"]||0;
  if(a){r.power=2*a;r.notes.push("Superforça G"+a+": Potência +"+2*a+" (p. 128)");}
  if(b){r.resistance=2*b;r.defense=b;r.rd=b;r.notes.push("Resistência Aprimorada G"+b+": Resistência +"+2*b+", Defesa e RD +"+b+" (p. 129)");}
  const speed=grades["forca de aceleracao"]||0;
+ const cronal=grades["manipulacao cronal"]||0;
+ if(cronal){r.cronalInitiative=cronal;r.notes.push("Percepção Acelerada G"+cronal+": Iniciativa +"+cronal+" e Defesa +"+cronal+" (p. 126); confira Defesa manual.");}
  if(c){r.initiative=5;r.notes.push("Velocidade Sobre-Humana: Iniciativa +5 (p. 130)");}
  if(speed){r.agilityAdvisory=3*speed;r.notes.push("Força de Aceleração G"+speed+": Agilidade +"+3*speed+" (p. 103); confira o modificador manual.");}
  r.speedConflict=!!(speed&&c);
@@ -425,6 +427,37 @@ function validateSheet(f,tier,spent){
       warnings.push("Compressão de Liga ativa: +"+(g+1)+" Potência/Resistência e RD "+g+" apenas contra impactos físicos até o fim da Cena (p. 117).");
     }
     if((auditedPowerGrades.get("Manipulação De Gravidade")||0)>=3)warnings.push("Voo Gravitacional: Voo G3 concedido pela Cena após ativação (p. 118), sem presumir compra independente.");
+    if(auditedPowerGrades.has("A Matriz Nuclear")){
+      const g=auditedPowerGrades.get("A Matriz Nuclear");
+      warnings.push("A Matriz Nuclear: Forma Alternativa gratuita, transformação em 1 Ação; Autossustento G2 e Fusão de Duas Mentes enquanto transformado (pp. 119–120). Confira benefícios sem compra de PAX adicional. Restrição Orgânica: transmutação direta de alvo vivo falha e impõe Enfraquecido.");
+      if(g>=2)warnings.push("Propulsão Nuclear: 1 Ação/1 DET, voo até o fim da Cena (p. 120), sem Grau de Voo especificado.");
+      if(g>=4)warnings.push("Poder Nuclear: +3 Potência e Resistência, RD 3 contra Dano Físico (p. 120), no contexto da forma nuclear. Não duplicar modificadores ou tratar RD física como universal.");
+    }
+    if(auditedPowerGrades.has("O Verde")){
+      const g=auditedPowerGrades.get("O Verde");
+      warnings.push("Conexão Natural: em contato com natureza, uma vez por Cena, custo de ativação reduzido em 1 (mínimo 1); ambiente escasso de natureza aumenta custo em "+g+" DET por habilidade d’O Verde (p. 121). Custos do catálogo são nominais.");
+      if(g>=4)warnings.push("Fisiologia Botânica: RD "+g+", benefícios de Regeneração G2 e Limitação Inerente de Dano dobrado por fogo (p. 122). Confira sem comprar Regeneração adicional nem somar RD duas vezes.");
+    }
+    if(auditedPowerGrades.has("Manipulação De Sombras")){
+      const g=auditedPowerGrades.get("Manipulação De Sombras");
+      warnings.push("Manto Sombrio: invisibilidade condicionada a penumbra/sombra; termina ao atacar, entrar em iluminação intensa ou sofrer Dano (p. 123).");
+      if(g>=2)warnings.push("Véu de Proteção: +"+g+" Defesa apenas contra o ataque que disparou a Reação (p. 123).");
+    }
+    if(auditedPowerGrades.has("Magnetismo")){
+      const g=auditedPowerGrades.get("Magnetismo");
+      warnings.push("Escudo de Sucata: RD 5 contra o ataque, RD 10 se puramente metálico, mediante Reação/1 DET (p. 124).");
+      if(g>=3)warnings.push("Levitação Eletromagnética concede Voo G3 pela Cena, mediante 4 DET (p. 124).");
+      if(g>=4)warnings.push("Domo Magnético: RD 10 contra ataques físicos e energéticos que cruzem o Domo, manutenção 6 DET/Rodada (p. 124).");
+    }
+    if(auditedPowerGrades.has("Manipulação Climática")){
+      const g=auditedPowerGrades.get("Manipulação Climática");
+      warnings.push("Vento Defletor: +"+g+" Defesa contra o Ataque à Distância que disparou a Reação (p. 125).");
+      if(g>=3)warnings.push("Domar o Relâmpago concede Voo G"+(g-1)+" (Grau de Manipulação Climática menos 1, p. 125). Não presumir compra independente.");
+    }
+    if(auditedPowerGrades.has("Manipulação Cronal")){
+      const g=auditedPowerGrades.get("Manipulação Cronal");
+      warnings.push("Percepção Acelerada: +"+g+" Iniciativa e Defesa (p. 126). Iniciativa de referência inclui o bônus; Defesa permanece manual para evitar duplicidade.");
+    }
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1993,7 +2026,7 @@ function reviewSheet(){
  toggle.onclick=()=>{if(!auto&&!confirm("Ativar Superforça e Resistência Aprimorada? Retire dos modificadores manuais apenas os bônus desses poderes que já tiver lançado, para evitar duplicidade. A RD e a iniciativa são demonstradas separadamente."))return;sheet.permanentAuto=!auto;recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);d.close();reviewSheet();};h.append(toggle);
  for(let i=1;i<=6;i++){const add=auto?(i===1?bonus.power:i===4?bonus.resistance:0):0;h.append(refElement("p",ATTR_LABELS[i-1]+": "+get("Attribute Base "+i)+" + ("+get("Attribute Modifier "+i)+") + "+add+" = "+get("Attribute Total "+i)));}
  for(const [label,keys,total,add] of [["Determinação",["Resolve Base","Resolve Spirit","Resolve Mod"],"Resolve Total",0],["Ataque",["Attack Base","Accuracy Mod","Attack Mod"],"Attack Total",0],["Defesa",["Defense Base","Defense Mod"],"Defense Total",auto?bonus.defense:0],["Bloqueio",["Block Base","Resistance Mod","Block Mod"],"Block Total",0],["Esquiva",["Dodge Base","Agility Mod","Dodge Mod"],"Dodge Total",0]])h.append(refElement("p",label+": "+keys.map(k=>"("+get(k)+")").join(" + ")+(add?" + "+add:"")+" = "+get(total)));
- const genius=refNorm(f.Archetype)==="o genio"||refNorm(f.Archetype)==="genio",mindPenalty=genius?num(f["Attribute Total 5"]):0,initiativeBonus=bonus.speedConflict?0:bonus.initiative;
+ const genius=refNorm(f.Archetype)==="o genio"||refNorm(f.Archetype)==="genio",mindPenalty=genius?num(f["Attribute Total 5"]):0,initiativeBonus=(bonus.speedConflict?0:bonus.initiative)+bonus.cronalInitiative;
  h.append(refElement("p","Dano: "+get("Damage Total")),refElement("p","Iniciativa de referência: 10 + Agilidade "+get("Attribute Total 3")+" + "+initiativeBonus+(genius?" - Mente "+mindPenalty:"")+" = "+(10+num(get("Attribute Total 3"))+initiativeBonus-mindPenalty)+" (sem outros ajustes; Voo Tático é situacional)."),refElement("p","RD registrada: "+get("Damage Reduction")+" · contribuição de Resistência Aprimorada: "+bonus.rd+" (confira se já incluída; não somada automaticamente)."));
  for(const note of bonus.notes)h.append(refElement("p",note));
  const missing=[["HERO NAME","Nome do herói"],["Origin","Origem"],["Archetype","Arquétipo"]].filter(x=>!trim(get(x[0]))).map(x=>x[1]+" não informado.");

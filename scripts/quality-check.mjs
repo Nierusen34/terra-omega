@@ -1868,6 +1868,38 @@ function checkJluSuperpowersFive(){
  if(!ok)fail("JLU: Superpoderes pp. 110–119");else pass("JLU: 8 Superpoderes, 68 habilidades, manutenção, Fase Vibracional e Âncora de Deslocamento (pp. 110–119)");
 }
 checkJluSuperpowersFive();
+function checkJluSuperpowersSix(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const specs=[
+ ["A Matriz Nuclear",15,["1 Ação|1","1 Ação|1","1 Ação|2","1 Ação|1","1 Ação|4","1 Ação|4","Reação|6","Passiva|null","3 Ações|8"]],
+ ["O Verde",5,["Passiva|null","1 Ação|1","1 Ação|1","1 Ação|2","3 Ações|4","1 Ação|4","Passiva|null","3 Ações|8","3 Ações|8"]],
+ ["Manipulação De Sombras",4,["Ação de Movimento|1","1 Ação|1","1 Ação|2","Reação|2","1 Ação|3","2 Ações|4","2 Ações|6","2 Ações|8"]],
+ ["Magnetismo",5,["1 Ação|1","Reação|1","1 Ação|2","1 Ação|2","1 Ação|4","2 Ações|4","2 Ações|6","3 Ações|8"]],
+ ["Manipulação Climática",6,["1 Ação|1","Reação|1","1 Ação|2","1 Ação|2","Passiva|null","2 Ações|4","3 Ações|6","3 Ações|6","3 Ações|8"]],
+ ["Manipulação Cronal",12,["Passiva|null","2 Ações|2","1 Ação|2","Reação|2","1 Ação|4","2 Ações|4","2 Ações|6","2 Ações|6","1 Ação|4","2 Ações|6","3 Ações|8","2 Ações|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ const actual=entry.sections.filter(s=>!s.ruleNote);if(actual.length!==meta.length)ok=false;
+ for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ if(!s("A Matriz Nuclear","BENEFÍCIOS DA MATRIZ")?.ruleNote||s("Magnetismo","Domo Magnético")?.costLabel!=="6 Determinação; manutenção: 6 por Rodada"||!s("Manipulação De Sombras","Passo Umbral")?.costLabel?.includes("Condição")||!s("Manipulação Cronal","Salto no Fluxo")?.costLabel?.includes("Condição"))ok=false;
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const grade=x=>Number(norm(x).match(/\b(?:grau|g)\s*([1-5])\b/)?.[1])||null;
+ const passive=new Function("refNorm","refGrade",source.slice(source.indexOf("function permanentBonuses("),source.indexOf("function recalc("))+";return permanentBonuses;")(norm,grade);
+ const i=table.indexOf("function sheetInitiative("),j=table.indexOf("function sheetParticipant(",i);
+ const init=new Function("whole",table.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
+ for(let g=1;g<=5;g++){
+ const f={"Powers Line 1":"Manipulação Cronal Grau "+g,"Powers Line 2":"Manipulação Cronal Grau "+g,"Attribute Total 3":"6","Attribute Total 5":"3",Archetype:"O Gênio"};
+ if(passive(f).cronalInitiative!==g||init(f).value!==13+g||!init(f).notes.includes("Percepção Acelerada"))ok=false;
+ if(init({...f,"Powers Line 3.0":"Velocidade Sobre-Humana G1"}).value!==18+g||init({...f,"Powers Line 3.0":"Velocidade Sobre-Humana G1","Powers Line 3.1":"Força de Aceleração G1"}).value!==13+g)ok=false;
+ }
+ if(init({"Powers Line 1":"Manipulação Cronal","Attribute Total 3":"6"}).value!==16||!source.includes("(bonus.speedConflict?0:bonus.initiative)+bonus.cronalInitiative"))ok=false;
+ if(count!==55||!source.includes("Restrição Orgânica: transmutação direta")||!source.includes("Conexão Natural: em contato com natureza"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 119–127");else pass("JLU: 6 Superpoderes, 55 habilidades, benefícios condicionais e Iniciativa Cronal nos 5 Graus");
+}
+checkJluSuperpowersSix();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

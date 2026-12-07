@@ -84,3 +84,17 @@ Livro básico pp. 110–119 (texto local e imagem p. 117), Ficha Rápida pp. 2�
 | Manipulação de Gravidade | 6 | 9 | Voo Gravitacional concede Voo G3 pela Cena; RD e controle de deslocamento sujeitos à habilidade ativa. |
 
 Metadados e texto corrigidos; âncora separada conforme posição no PDF p. 117, índice geométrico legado permanece inalterado. Sem dedução automática de DET, aquisição de Voo, mudança de ficha ou duplicação de Corpo de Aço. 36/94 entradas acumuladas, 279 habilidades de Superpoderes e 50 técnicas marciais conferidas nos lotes. Próximo: A Matriz Nuclear (p. 119).
+
+## Lote 7 — Superpoderes pp. 119–127
+Livro básico local pp. 119–127 (texto extraído diretamente) e Ficha Rápida pp. 2–3 consultados. Seis Poderes/55 habilidades e um quadro de benefícios; conferência de nomes, custos, ativações e condições.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| A Matriz Nuclear | 15 | 9 | Quadro de benefícios não é habilidade; Forma Alternativa gratuita, transformação 1 Ação, Autossustento G2 e ligação psíquica na forma nuclear; Restrição Orgânica e Poder Nuclear G4 +3 Potência/Resistência, RD 3 física. Propulsão Nuclear 1 DET, voo pela Cena sem Grau expresso. |
+| O Verde | 5 | 9 | Conexão Natural reduz custo em 1 (mínimo 1), uma vez por Cena em ambiente natural; ambiente escasso eleva custo em Grau. Fisiologia Botânica G4 RD igual Grau e Regeneração G2, vulnerabilidade a fogo. |
+| Manipulação de Sombras | 4 | 8 | Manto Sombrio Ação de Movimento; Passo Umbral 3 DET e marcação de Condição; Véu de Proteção bônus apenas no ataque. |
+| Magnetismo | 5 | 8 | Escudo de Sucata RD 5 ou 10 contra ataque puramente metálico; Voo G3 pela Cena; Domo manutenção 6 DET/Rodada. |
+| Manipulação Climática | 6 | 9 | Domar o Relâmpago concede Voo G(Grau-1) a partir do G3; Vento Defletor apenas contra ataque à distância. |
+| Manipulação Cronal | 12 | 12 | Percepção Acelerada +Grau Iniciativa e Defesa; inclusão na iniciativa de referência e importação de novos participantes, Defesa manual. Salto no Fluxo custa 4 DET e Condição ao retornar. Restauração G3 6 DET e Zona de Dilatação G4 4 DET. |
+
+Sem alteração automática de fichas, participantes existentes, custos de PAX ou imunidades. Ambiente, transformação, manutenção, condições e poderes concedidos permanecem sob controle do Editor. Testes sintéticos cobrem metadados e Iniciativa Cronal G1–G5 com duplicidade de entrada, O Gênio e velocidade, sem duplicar bônus. 42/94 entradas, 334 habilidades de Superpoderes e 50 técnicas marciais nos lotes de revisão. Próxima Metamorfose Corporal p. 127. Não certifica todas as interações.
