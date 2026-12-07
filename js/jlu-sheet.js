@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers2";
+var VERSION="20261207-sheet-native-v5rc22-superpowers3";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -357,6 +357,20 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Controle Do Equilíbrio")||0)>=3)warnings.push("Controle do Equilíbrio G3+: Deslizamento Magnético concede Voo G2 (p. 90). Confira o benefício sem presumir compra de Voo.");
     if(auditedPowerGrades.has("Criocinese"))warnings.push("Criocinese: confira Potência ou Espírito nos Testes de Ataque conforme escolha de aquisição; Armadura Glacial concede +2 Defesa e RD 3 até o início do próximo Turno, não permanentemente (p. 94).");
     if((auditedPowerGrades.get("Criação Tecnológica")||0)>=3)warnings.push("Criação Tecnológica G3+: aprimoramentos do Androide de Combate pertencem ao androide, não ao Herói; confira escolhas e duração (pp. 92–93).");
+    if(auditedPowerGrades.has("Disparo Energético")){
+      const g=auditedPowerGrades.get("Disparo Energético");
+      warnings.push("Disparo Energético: escolha Potência ou Espírito para Dano. Disparo Básico +"+(g+1)+" em Ataque e Dano apenas quando ativado (p. 95); ataque simples sem custo não recebe o bônus.");
+      if(g>=4)warnings.push("Múltiplos Disparos: penalidades -3/-6 no segundo/terceiro Disparo substituem outras penalidades de ataques múltiplos, não se somam (p. 96).");
+    }
+    if(auditedPowerGrades.has("Duplicação"))warnings.push("Duplicação: controle clones, perda de 2 Determinação por clone destruído e efeitos temporários na Cena; não copie PAX nem altere a ficha de origem (pp. 96–97).");
+    if(auditedPowerGrades.has("Empatia Animal"))warnings.push("Empatia Animal: +"+(2*auditedPowerGrades.get("Empatia Animal"))+" em Testes de interação com animais, não em todos os Testes (p. 97).");
+    if(auditedPowerGrades.has("Elasticidade")){
+      const g=auditedPowerGrades.get("Elasticidade"),tierBonus={D:1,C:2,B:3,A:4,S:5}[tier];
+      warnings.push("Elasticidade: RD "+g+(g>=4&&tierBonus?" + "+tierBonus+" do Tier (Mestre da Extensão)":"")+" exclusivamente contra Dano Físico (pp. 99–100). Não somar como RD universal.");
+    }
+    if((auditedPowerGrades.get("Empatia Sombria")||0)>=2)warnings.push("Absorver a Dor: transfere até 10 Determinação ou uma Condição até Ferido para o próprio Herói; não é cura gratuita (p. 100).");
+    if(auditedPowerGrades.has("Eletrocinese"))warnings.push("Eletrocinese: escolha Potência ou Espírito para Testes de Dano. Estímulo Voltaico é bônus de Iniciativa da Cena ou remoção de Status, não bônus permanente (p. 101).");
+    if(auditedPowerGrades.has("Explosão"))warnings.push("Explosão: escolha Dano Físico ou Energético na aquisição (p. 102). Não modificar o Dano global.");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];

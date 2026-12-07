@@ -40,3 +40,18 @@ Livro básico pp. 86–95 reaberto e confrontado com o catálogo; Ficha Rápida 
 | Criocinese | 5 | 11 | Escolha de Atributo de Ataque na aquisição, Armadura Glacial +2 Defesa/RD 3 até próximo Turno, Drenagem Sub-Zero RD 5 na próxima Rodada após efeito; estase e imunidades condicionais. |
 
 Correções de metadados Campo de Força, classificação da lista de aprimoramentos e avisos por Grau. Demais ativações/custos foram conferidos sem alteração. O Modo Mesa continua com acompanhamento manual de duração, manutenção e efeitos dependentes do alvo. Nenhuma alteração automática de RD, Defesa, Bloqueio ou PAX em fichas reais. Total acumulado 16/94 entradas; próxima Disparo Energético. Não representa certificação integral de todas as interações.
+
+## Lote 4 — Superpoderes pp. 95–103
+Livro básico pp. 95–103 e Ficha Rápida pp. 2–3 reabertos. Comparação dos nomes, metadados e condições de 58 habilidades de sete Poderes, incluindo uma habilidade omitida pelo índice.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Disparo Energético | 4 | 6 | Escolha Potência/Espírito; Disparo Básico +1+Grau em Ataque e Dano somente ativado; ataque simples sem bônus e sem custo. Múltiplos Disparos G4 substitui penalidade (-3/-6). |
+| Duplicação | 5 | 8 | Separada Sobrevivência da Consciência G3 de Substituição Tática, com Reação e 4 DET; Absorção de Memória Ação Livre sem custo explicitado. Clones e condições manuais. |
+| Empatia Animal | 3 | 8 | +2/Grau exclusivamente em testes de interação com animais. |
+| Elasticidade | 5 | 12 | Alcance Esticado manutenção 1 DET/Rodada; Amortecedor Vivo sem custo; RD física igual Grau, mais Tier a partir de G4. |
+| Empatia Sombria | 3 | 7 | Absorver a Dor transfere DET ou Condição, não cura gratuita. |
+| Eletrocinese | 5 | 11 | Potência/Espírito escolhidos para Dano, Estímulo Voltaico situacional, Passo Relâmpago Voo G2 por 1 Rodada. |
+| Explosão | 5 | 6 | Escolha de Dano Físico/Energético; efeitos e bônus de ataques condicionados. |
+
+Metadados, texto e intervalos de página corrigidos no catálogo integrado; o índice geométrico legado do PDF local permanece inalterado. A biblioteca integrada tem precedência. Não automatizar escolhas, clones, transferência de Condições, duração ou RD universal; avisos não alteram fichas. 23/94 entradas acumuladas. Próximo: Força de Aceleração (p. 103). Não certifica todos os efeitos ou suas interações.

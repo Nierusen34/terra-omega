@@ -1792,6 +1792,32 @@ function checkJluSuperpowersTwo(){
  if(!ok)fail("JLU: Superpoderes pp. 86–95");else pass("JLU: 6 Superpoderes, 60 habilidades e 1 lista de opções; ativação, custos e manutenção (pp. 86–95)");
 }
 checkJluSuperpowersTwo();
+function checkJluSuperpowersThree(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const specs=[
+ ["Disparo Energético",4,["1 Ação|1","1 Ação|2","2 Ações|4","1 Ação|4","Passiva|null","3 Ações|8"]],
+ ["Duplicação",5,["1 Ação|1","Passiva|null","2 Ações|2","Reação|2","Reação|4","2 Ações|4","Ação Livre|null","3 Ações|8"]],
+ ["Empatia Animal",3,["Passiva|null","1 Ação|1","1 Ação|2","1 Ação|2","1 Ação|4","1 Ação|6","Passiva|null","1 Ação|8"]],
+ ["Elasticidade",5,["Passiva|null","1 Ação|1","1 Ação|1","Reação|0","1 Ação|2","1 Ação|2","1 Ação|4","Livre|4","1 Ação|6","Passiva|null","1 Ação|8","2 Ações|8"]],
+ ["Empatia Sombria",3,["Passiva|null","1 Ação|1","1 Ação|null","Passiva|null","2 Ações|4","Reação|6","3 Ações|8"]],
+ ["Eletrocinese",5,["1 Ação|1","1 Ação|1","Passiva|null","1 Ação|2","1 Ação|2","2 Ações|4","1 Ação|4","2 Ações|6","2 Ações|6","3 Ações|8","2 Ações|8"]],
+ ["Explosão",5,["1 Ação|1","1 Ação|1","1 Ação|2","1 Ação|4","1 Ação|6","3 Ações|8"]]
+ ];
+ let count=0,ok=true;
+ for(const [name,price,meta] of specs){
+ const e=cat.entries.find(x=>x.name===name&&x.kind==="Poder");
+ if(!e||e.cost!==price||!e.reviewedActivation){ok=false;continue;}
+ const actual=e.sections.filter(s=>!/^GRAU\s+\d+$/i.test(s.name));if(actual.length!==meta.length)ok=false;
+ for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!e.builtInEffects[s.name]?.text||!e.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ const dup=cat.entries.find(x=>x.name==="Duplicação"),sub=dup.builtInEffects["Substituição Tática"],sur=dup.builtInEffects["Sobrevivência da Consciência"];
+ if(sub.text.includes("Sobrevivência da Consciência")||!sur?.text.includes("10 de Determinação")||sur.page!==96||dup.sections.find(x=>x.name==="Sobrevivência da Consciência")?.grade!==3)ok=false;
+ const s=(n,k)=>cat.entries.find(x=>x.name===n).sections.find(x=>x.name===k);
+ if(s("Elasticidade","Alcance Esticado")?.costLabel!=="1 Determinação + 1 por Rodada de manutenção"||s("Empatia Sombria","Absorver a Dor")?.resolve!==null||!s("Empatia Sombria","Absorver a Dor")?.costLabel?.includes("Especial")||s("Duplicação","Absorção de Memória")?.resolve!==null)ok=false;
+ if(count!==58||!source.includes("exclusivamente contra Dano Físico")||!source.includes("substituem outras penalidades de ataques múltiplos"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 95–103");else pass("JLU: 7 Superpoderes, 58 habilidades, recuperação de habilidade omitida, custos especiais (pp. 95–103)");
+}
+checkJluSuperpowersThree();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

@@ -42,3 +42,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 - 6b98dab publicado e Quality Gate aprovado; auditoria pós-deploy a confirmar. Lote 3: seis entradas, 60 habilidades e uma lista de opções (pp. 86–95), 16/94 acumuladas. Novo pacote aguarda validação; efeitos de defesa temporários e controle de DET manual no Modo Mesa. Próximo Disparo Energético. Versão oficial 2.0.
 
 - 51b90ac: rejeitado no Quality Gate por asserção textual antiga de elegibilidade marcial; teste novo passou. Corrigida a asserção em commit posterior, sujeito a revalidação. Auditoria de 6b98dab aprovada (47894169746).
+
+## Poderes — lote 4
+- 8dd7405 publicado e Quality Gate aprovado; auditoria ampla a confirmar. Sete entradas/58 habilidades pp. 95–103, correção de habilidade omitida, custos especiais e avisos, 23/94 acumuladas. Novo pacote aguarda testes e publicação; próximos Superpoderes a partir de Força de Aceleração. Efeitos de combate ainda manuais. Sem release 2.1.
