@@ -12,7 +12,7 @@ export default async function handler(req,res){
 
   try {
     const password = String((req.body || {}).password || "");
-    if(!password || !verifyPassword(password)){
+    if(!password || password.length>1024 || !verifyPassword(password)){
       return res.status(401).json({error:"invalid_credentials",message:"Senha de editor inválida."});
     }
 

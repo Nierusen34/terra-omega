@@ -4,6 +4,7 @@
 window.TerraOmegaApp = window.TerraOmegaApp || {};
 
 var SESSION_KEY = 'terraOmega_editor_session';
+var expiryTimer=null,authEpoch=0;
 
 function config(){
   return (window.TerraOmegaConfig && window.TerraOmegaConfig.publishing) || {};
@@ -17,9 +18,15 @@ function isConfigured(){
   return !!(config().enabled && baseUrl());
 }
 
+function tokenExpiry(token){
+  try{var raw=token.split('.')[0].replace(/-/g,'+').replace(/_/g,'/');var payload=JSON.parse(atob(raw));return Number(payload.exp)*1000||0;}catch(e){return 0;}
+}
 function getToken(){
-  try { return sessionStorage.getItem(SESSION_KEY) || ''; }
-  catch(e){ return ''; }
+  try {
+    var token=sessionStorage.getItem(SESSION_KEY)||'';
+    if(token&&tokenExpiry(token)<=Date.now()){setToken('');return '';}
+    return token;
+  }catch(e){return '';}
 }
 
 function isAuthenticated(){
@@ -27,10 +34,14 @@ function isAuthenticated(){
 }
 
 function setToken(token){
+  authEpoch++;
+  clearTimeout(expiryTimer);expiryTimer=null;
+  if(token&&tokenExpiry(token)<=Date.now())token='';
   try {
     if(token) sessionStorage.setItem(SESSION_KEY, token);
     else sessionStorage.removeItem(SESSION_KEY);
   } catch(e){}
+  if(token)expiryTimer=setTimeout(function(){setToken('');},Math.max(0,tokenExpiry(token)-Date.now()));
   document.dispatchEvent(new CustomEvent('terra-omega:auth-changed'));
 }
 
@@ -57,11 +68,13 @@ async function request(path, options, requireAuth){
     headers['Authorization'] = 'Bearer ' + token;
   }
 
+  var epoch=authEpoch;
   var response = await fetch(endpoint(path), Object.assign({}, options, {headers:headers}));
   var result = await response.json().catch(function(){ return {}; });
 
+  if(requireAuth&&(epoch!==authEpoch||!getToken()))throw new Error('Sessão de editor encerrada.');
   if(response.status === 401){
-    setToken('');
+    if(requireAuth)setToken('');
     throw new Error(result.message || 'Sessão de editor expirada.');
   }
   if(!response.ok){
@@ -99,6 +112,9 @@ async function publicJson(url){
   return result;
 }
 
+var initial=getToken();
+if(initial)expiryTimer=setTimeout(function(){setToken('');},Math.max(0,tokenExpiry(initial)-Date.now()));
+window.addEventListener('focus',function(){getToken();});
 window.TerraOmegaApp.backend = {
   isConfigured:isConfigured,
   isAuthenticated:isAuthenticated,

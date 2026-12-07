@@ -4,6 +4,7 @@
 window.TerraOmegaApp = window.TerraOmegaApp || {};
 
 var cache = null;
+var loadEpoch=0, privateLoad=null;
 var appliedSnapshots = Object.create(null);
 
 function backend(){ return window.TerraOmegaApp && window.TerraOmegaApp.backend; }
@@ -181,20 +182,23 @@ function applyPrivateProfiles(options){
 }
 
 async function load(){
-  var b = backend();
-  if(!b || !b.isConfigured() || !b.isAuthenticated()) return null;
-  if(cache) return cache;
-
-  try {
-    var result = await b.request('/api/master',{method:'GET'});
-    cache = result.content || {};
-    applyPrivateProfiles();
-    document.dispatchEvent(new CustomEvent('terra-omega:private-content-loaded'));
-    return cache;
-  } catch(err){
-    if(err.status !== 503) console.error('Terra Omega private content:',err);
-    return null;
-  }
+  var b=backend();
+  if(!b||!b.isConfigured()||!b.isAuthenticated())return null;
+  if(cache)return cache;
+  if(privateLoad)return privateLoad;
+  var epoch=loadEpoch;
+  var task=(async function(){
+    try{
+      var result=await b.request('/api/master',{method:'GET'});
+      if(epoch!==loadEpoch||!b.isAuthenticated())return null;
+      cache=result.content||{};
+      applyPrivateProfiles();
+      document.dispatchEvent(new CustomEvent('terra-omega:private-content-loaded'));
+      return cache;
+    }catch(err){if(epoch===loadEpoch&&err.status!==503)console.error('Terra Omega private content:',err);return null;}
+  })();
+  privateLoad=task;
+  try{return await task;}finally{if(privateLoad===task)privateLoad=null;}
 }
 
 function getCharacterSecrets(name){
@@ -263,8 +267,8 @@ function setMasterState(master){
 }
 
 function clear(){
+  loadEpoch++;privateLoad=null;cache=null;
   restorePrivateProfiles(false);
-  cache = null;
   document.dispatchEvent(new CustomEvent('terra-omega:private-content-cleared'));
 }
 

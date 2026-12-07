@@ -169,13 +169,13 @@ function jluQuery(q){
   return {text:aliases[text]||text,grade:grade};
 }
 function jluRank(entries,query){
-  var q=jluQuery(query).text;if(!q)return [];
-  q=({pericia:"conhecimento",pericias:"conhecimento",conhecimentos:"conhecimento",tracos:"traco",limitacoes:"limitacao"})[q]||q;
+  var q=jluQuery(query).text;if(!q)return entries.map(e=>({e,score:1,sections:[]}));
+  q=({pericia:"conhecimento",pericias:"conhecimento",conhecimentos:"conhecimento",tracos:"traco",limitacoes:"limitacao",poderes:"poder",origens:"origem",arquetipos:"arquetipo"})[q]||q;
   var tokens=q.split(" ");
   return entries.map(e=>{
     var name=jluNorm(e.name),short=name.replace(/^(o|a|os|as) /,""),kind=jluNorm(e.kind);
     var sections=(e.sections||[]).filter(x=>jluNorm(x.name).includes(q));
-    var all=jluNorm([e.name,e.kind,e.summary,e.keywords,...(e.sections||[]).map(x=>[x.name,x.summary,(x.kit||[]).join(" ")].join(" "))].join(" "));
+    var all=jluNorm([e.name,e.kind,e.summary,e.keywords,...(e.sections||[]).map(x=>[x.name,x.summary,e.builtInEffects?.[x.name]?.text,(x.kit||[]).join(" ")].join(" "))].join(" "));
     var score=0;
     if(name===q||short===q)score=120;
     else if(name.startsWith(q)||short.startsWith(q))score=100;
@@ -187,7 +187,7 @@ function jluRank(entries,query){
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.e.page-b.e.page||a.e.name.localeCompare(b.e.name,"pt-BR"));
 }
 function jluLoadCatalog(){
-  if(!jluCatalogPromise)jluCatalogPromise=fetch("data/jlu-reference-index.json?v=20261206-global-jlu-v3").then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(r=>{if(!Array.isArray(r.entries))throw Error("Catálogo inválido");return r.entries.concat(jluTopics);}).catch(e=>{jluCatalogPromise=null;throw e;});
+  if(!jluCatalogPromise)jluCatalogPromise=fetch("data/jlu-reference-index.json?v=20261207-global-jlu-v4").then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(r=>{if(!Array.isArray(r.entries))throw Error("Catálogo inválido");return r.entries.concat(jluTopics);}).catch(e=>{jluCatalogPromise=null;throw e;});
   return jluCatalogPromise;
 }
 function jluNode(tag,label,cls){var e=document.createElement(tag);if(label!==undefined)e.textContent=label;if(cls)e.className=cls;return e;}
@@ -240,6 +240,7 @@ function jluOpenEntry(entry,query){
   var range=entry.page+(entry.end&&entry.end!==entry.page?"–"+entry.end:"");
   host.append(jluNode("h2",entry.name),jluNode("p",entry.kind+" · Livro básico, p. "+range+(entry.cost!=null?" · "+entry.cost+" PAX/Grau":entry.fixedCost!=null?" · "+entry.fixedCost+" PAX por compra":""),"jlu-global-meta"));
   if(entry.summary)host.append(jluNode("p",entry.summary));
+  if(entry.builtInGeneral?.text)host.append(jluNode("p",entry.builtInGeneral.text));
   if(entry.category)host.append(jluNode("p","Categoria: "+entry.category));
   if(entry.kind==="Conhecimento")host.append(jluNode("p","Na ficha oficial, Perícias corresponde aos Conhecimentos. A compra concede todas as habilidades; descontos e benefícios gratuitos podem alterar o custo.","jlu-global-meta"));
   var grades=[...new Set((entry.sections||[]).map(x=>x.grade).filter(Boolean))].sort((a,b)=>a-b),select=null;
@@ -252,7 +253,7 @@ function jluOpenEntry(entry,query){
       if(a.grade&&grade)card.dataset.availability=a.grade<=grade?"current":"future";
       var meta=[a.grade?"Grau "+a.grade:null,a.activation,a.resolve!=null?a.resolve+" Determinação":null].filter(Boolean).join(" · ");
       if(meta)card.append(jluNode("small",meta+(grade&&a.grade?(a.grade<=grade?" · Dentro do Grau":" · Grau futuro"):"")));
-      card.append(jluNode("strong",a.name));if(a.summary)card.append(jluNode("p",a.summary));if(a.kit?.length)card.append(jluNode("p",a.kit.join(" · ")));list.append(card);
+      card.append(jluNode("strong",a.name));var description=entry.builtInEffects?.[a.name]?.text||a.summary;if(description)card.append(jluNode("p",description));if(a.kit?.length)card.append(jluNode("p",a.kit.join(" · ")));list.append(card);
     }
   }
   if(select)select.onchange=render;render();
@@ -304,8 +305,13 @@ async function searchJlu(query,run){
   try{
     var entries=await jluLoadCatalog();if(!jluStill(run,query))return;
     var hits=jluRank(entries,query);results.replaceChildren();
+    var categories=jluNode("div",undefined,"jlu-global-tools");
+    for(const [label,value] of [["Todas",""],["Origens","origens"],["Arquétipos","arquetipos"],["Poderes","poderes"],["Conhecimentos","conhecimentos"],["Traços","tracos"],["Limitações","limitacoes"],["Regras gerais","regra"]]){
+      categories.append(jluButton(label,()=>{searchInput.value=value;executeSearch();}));
+    }
+    results.append(categories);
     info.textContent=hits.length+" resultado(s) no índice JLU";
-    var tools=jluNode("div",undefined,"jlu-global-tools"),status=jluNode("p","O índice de regras funciona sem o PDF. A pesquisa integral usa somente a cópia local do livro.","jlu-global-meta"),full=jluNode("div");
+    var tools=jluNode("div",undefined,"jlu-global-tools"),status=jluNode("p","O catálogo integrado funciona em qualquer dispositivo, sem importação. O PDF original continua opcional para consulta integral.","jlu-global-meta"),full=jluNode("div");
     var fullBtn=jluButton("Pesquisar texto integral",async()=>{fullBtn.disabled=true;try{await jluFullSearch(query,run,full,status);}finally{fullBtn.disabled=false;}});
     tools.append(fullBtn,jluButton("Vincular PDF do livro",()=>jluPickBook(status,()=>{if(jluStill(run,query))fullBtn.click();})),status,full);results.append(tools);
     if(!hits.length)results.append(jluNode("div","Nenhum resultado no índice. Experimente a pesquisa integral.","search-empty"));
@@ -330,14 +336,14 @@ function switchSearchMode(mode){
     t.classList.toggle('active', t.getAttribute('data-mode') === mode);
   });
   var q = searchInput ? searchInput.value.trim() : '';
-  if(q.length >= 2) executeSearch();
+  if(q.length >= 2||mode==="jlu") executeSearch();
   else document.getElementById('searchPanel').classList.remove('show');
 }
 
 function executeSearch(){
   var query = searchInput.value.trim();
   var run=++jluSearchRun;
-  if(query.length < 2){
+  if(query.length < 2&&searchMode!=="jlu"){
     document.getElementById('searchPanel').classList.remove('show');
     clearLocalHighlights();
     return;

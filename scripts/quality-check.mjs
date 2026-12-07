@@ -1746,6 +1746,19 @@ function checkJluPersistenceMetadata(){
 }
 checkJluPersistenceMetadata();
 
+function checkConsolidatedHardening(){
+ const p=read("js/private-content.js"),b=read("js/backend-client.js"),s=read("js/search.js"),sw=read("sw.js");
+ if(!p.includes("epoch!==loadEpoch||!b.isAuthenticated()")||!p.includes("loadEpoch++;privateLoad=null;cache=null;")||!b.includes("epoch!==authEpoch||!getToken()")||!b.includes("tokenExpiry(token)<=Date.now()"))fail("Proteção de sessão expirada e requisições privadas");
+ else pass("Proteção contra respostas privadas após logout");
+ if(!s.includes("entry.builtInEffects?.[a.name]?.text")||!s.includes('["Todas",""]'))fail("Biblioteca JLU independente incompleta");
+ else pass("Biblioteca JLU: catálogo navegável e descrições integradas");
+ const core=sw.slice(sw.indexOf("const CORE_ASSETS"),sw.indexOf("function scoped"));
+ if(core.includes("jlu-original/part-")||!sw.includes("Preserve already downloaded optional PDF parts"))fail("PWA: PDF ainda obrigatório ou migração de cache ausente");
+ else pass("PWA: PDF sob demanda e migração de cache");
+}
+checkConsolidatedHardening();
+
+
 
 
 

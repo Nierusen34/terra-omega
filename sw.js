@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261207-integrity-v5rc18";
+const VERSION="terra-omega-pwa-v2.0.0-20261207-secure-library-v5rc18";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -19,7 +19,6 @@ const CORE_ASSETS=[
   "./data/jlu-sheet-schema.json",
   "./data/jlu-reference-index.json",
   "./data/jlu-effect-anchors.json",
-  ...Array.from({length:16},(_,i)=>"./data/jlu-original/part-"+String(i).padStart(2,"0")+".b64"),
   "./terra-omega.js",
   "./config.js",
   "./images/pwa/terra-omega-192.webp",
@@ -166,6 +165,17 @@ self.addEventListener("install",event=>{
 self.addEventListener("activate",event=>{
   event.waitUntil((async()=>{
     const names=await caches.keys();
+    // Preserve already downloaded optional PDF parts when upgrading the core.
+    const next=await caches.open(CORE_CACHE);
+    for(const old of names.filter(n=>n.startsWith(CACHE_PREFIX)&&n.endsWith("-core")&&n!==CORE_CACHE)){
+      const previous=await caches.open(old);
+      for(let i=0;i<16;i++){
+        const url=scoped("./data/jlu-original/part-"+String(i).padStart(2,"0")+".b64");
+        if(await next.match(url,{ignoreSearch:true}))continue;
+        const saved=await previous.match(url,{ignoreSearch:true});
+        if(saved)try{await next.put(url,saved);}catch(e){}
+      }
+    }
     await Promise.all(
       names.filter(name=>(name.startsWith(CACHE_PREFIX)||name.startsWith(LEGACY_CACHE_PREFIX))&&name!==CORE_CACHE&&name!==IMAGE_CACHE&&name!==TRANSLATION_CACHE)
         .map(name=>caches.delete(name))
