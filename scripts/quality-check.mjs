@@ -1637,8 +1637,8 @@ function checkJluSheet(){
   }
   if(!html.includes('id="jluSheetPageHost"')||!nav.match(/JLU_SHEET_VERSION="([^"]+)"/)||!sheet.includes('var VERSION="'+nav.match(/JLU_SHEET_VERSION="([^"]+)"/)[1]+'"'))fail("Ficha original não conectada");
   if(sheet.includes("vectorBackdrop")||!sheet.includes("ENABLE_FORMS")||!sheet.includes("originalPdf")||!sheet.includes("terraOmega_jlu_sheets_v1"))fail("Renderização nativa ou persistência ausente");
-  const catalogue=JSON.parse(read("data/jlu-reference-index.json"));const hydro=catalogue.entries.find(e=>e.name==="Hidrocinese");if(catalogue.entries.length!==205||catalogue.entries.filter(e=>e.kind==="Conhecimento").length!==19||catalogue.entries.find(e=>e.name==="Bilionário")?.fixedCost!==12||hydro?.cost!==5||hydro.sections.filter(s=>s.grade<=2).length!==5||!sheet.includes("restoreIndexedState"))fail("Catálogo ou persistência JLU incompletos");
-  const counts={Origem:15,"Arquétipo":15,Poder:94,Conhecimento:19,"Traço":36,"Limitação":26};
+  const catalogue=JSON.parse(read("data/jlu-reference-index.json"));const hydro=catalogue.entries.find(e=>e.name==="Hidrocinese");if(catalogue.entries.length!==227||catalogue.entries.filter(e=>e.kind==="Conhecimento").length!==19||catalogue.entries.find(e=>e.name==="Bilionário")?.fixedCost!==12||hydro?.cost!==5||hydro.sections.filter(s=>s.grade<=2).length!==5||!sheet.includes("restoreIndexedState"))fail("Catálogo ou persistência JLU incompletos");
+  const counts={Origem:15,"Arquétipo":15,Poder:94,Conhecimento:19,"Traço":36,"Limitação":26,Equipamento:22};
   const seen=new Set();
   for(const e of catalogue.entries){
     const key=e.kind+"|"+e.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
