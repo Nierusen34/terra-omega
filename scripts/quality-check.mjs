@@ -2054,6 +2054,21 @@ function checkJluMagicTechnologyReview(){
 }
 checkJluMagicTechnologyReview();
 
+function checkJluFinalArtifacts(){
+ const entries=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const e=n=>entries.find(x=>x.name===n&&x.kind==="Poder");
+ const sec=(n,k)=>e(n).sections.find(x=>x.name===k);
+ let ok=true,count=0;
+ for(const [n,c] of [["Tridente De Poseidon",10],["Orbe De Rá",12],["Pedra Filosofal",null],["Totem Tantu",12],["O Escaravelho",15],["Equipamento Único",null]]){
+  const v=e(n);if(!v||v.cost!==c||!v.reviewedActivation){ok=false;continue;}
+  for(const s of v.sections){count++;if(!v.builtInEffects[s.name]?.text)ok=false;}
+ }
+ if(count!==18||sec("Tridente De Poseidon","Explosão das Águas")?.resolve!==2||sec("Orbe De Rá","Escudo Metamórfico")?.activation!=="Reação"||sec("Orbe De Rá","Escudo Metamórfico")?.resolve!==2||sec("Pedra Filosofal","Transmutação Irrestrita")?.resolve!==4||sec("Pedra Filosofal","Transmutação Irrestrita")?.activation!=="2 Ações"||sec("O Escaravelho","Ativando o Escaravelho")?.activation!=="3 Ações"||!sec("O Escaravelho","Ativando o Escaravelho")?.costLabel.includes("1 Determinação por Rodada"))ok=false;
+ if(ok)pass("JLU: seis Artefatos finais, 18 registros, custos e exceções (pp. 180–182)");else fail("JLU: Artefatos finais pp. 180–182");
+}
+checkJluFinalArtifacts();
+
+
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
