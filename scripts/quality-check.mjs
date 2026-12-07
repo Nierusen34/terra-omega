@@ -1635,10 +1635,21 @@ function checkJluSheet(){
     const bytes=Buffer.from(parts.map(p=>read(p).trim()).join(""),"base64");
     if(bytes.length!==5729109||bytes.subarray(0,5).toString()!=="%PDF-")fail("PDF original inválido");
   }
-  if(!html.includes('id="jluSheetPageHost"')||!nav.includes('JLU_SHEET_VERSION="20261206-sheet-native-v5rc5"'))fail("Ficha original não conectada");
+  if(!html.includes('id="jluSheetPageHost"')||!nav.match(/JLU_SHEET_VERSION="([^"]+)"/)||!sheet.includes('var VERSION="'+nav.match(/JLU_SHEET_VERSION="([^"]+)"/)[1]+'"'))fail("Ficha original não conectada");
   if(sheet.includes("vectorBackdrop")||!sheet.includes("ENABLE_FORMS")||!sheet.includes("originalPdf")||!sheet.includes("terraOmega_jlu_sheets_v1"))fail("Renderização nativa ou persistência ausente");
   const catalogue=JSON.parse(read("data/jlu-reference-index.json"));const hydro=catalogue.entries.find(e=>e.name==="Hidrocinese");if(catalogue.entries.length!==205||catalogue.entries.filter(e=>e.kind==="Conhecimento").length!==19||catalogue.entries.find(e=>e.name==="Bilionário")?.fixedCost!==12||hydro?.cost!==5||hydro.sections.filter(s=>s.grade<=2).length!==5||!sheet.includes("restoreIndexedState"))fail("Catálogo ou persistência JLU incompletos");
-  pass("Ficha JLU: PDF original, formulário nativo, catálogo e armazenamento local");
+  const counts={Origem:15,"Arquétipo":15,Poder:94,Conhecimento:19,"Traço":36,"Limitação":26};
+  const seen=new Set();
+  for(const e of catalogue.entries){
+    const key=e.kind+"|"+e.name.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+    if(seen.has(key)||!e.summary||!Array.isArray(e.sections)||!Number.isInteger(e.page)||!Number.isInteger(e.end)||e.end<e.page)fail("Entrada JLU inválida: "+e.name);
+    seen.add(key);
+    if(e.kind!=="Poder"&&e.sections.some(s=>!s.heading&&!s.summary&&!s.kit?.length))fail("Seção JLU sem descrição integrada: "+e.name);
+    if(e.kind==="Arquétipo"&&e.sections.filter(s=>s.ability).length!==4)fail("Arquétipo sem quatro habilidades: "+e.name);
+  }
+  for(const [k,n] of Object.entries(counts))if(catalogue.entries.filter(e=>e.kind===k).length!==n)fail("Contagem JLU incorreta: "+k);
+  if(!exists("api/jlu-sheets.js")||!sheet.includes("publishShared")||!sheet.includes("expectedRevision")||!read("api/jlu-sheets.js").includes("requireEditor(req,res)"))fail("Compartilhamento de fichas JLU incompleto");
+  pass("Ficha JLU: PDF original, catálogo estruturado, armazenamento local e publicação compartilhada");
 }
 
 function checkCanonicalRendererResilience(){

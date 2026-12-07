@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261206-sheet-native-v5rc11-shared";
+var VERSION="20261206-sheet-native-v5rc12-shared-catalog";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -1421,7 +1421,7 @@ function renderReferenceDetail(d,e){
       updateReferenceHint();d.close();
     };
   }
-  const exact=refElement("button",bookDocument?"Abrir páginas originais do livro":integratedEffects?"Vincular PDF original (opcional)":"Vincular PDF para ler as regras completas");exact.type="button";h.append(exact);
+  const exact=refElement("button",bookDocument?"Abrir páginas originais do livro":(integratedEffects||e.kind!=="Poder")?"Vincular PDF original (opcional)":"Vincular PDF para ler as regras completas");exact.type="button";h.append(exact);
   exact.onclick=()=>{if(!bookDocument){d.querySelector("[data-ref-file]").click();return;}renderBookPages(d,e,h,exact).catch(err=>{console.error(err);exact.textContent="Falha ao abrir páginas. Tentar novamente.";exact.disabled=false;});};
   h.append(refElement("p","Índice auxiliar: conferir efeitos completos, requisitos e exceções no livro. Habilidades de magia, artefatos e tecnologia podem ter escolhas próprias.", "jlu-ref-note"));
 }
