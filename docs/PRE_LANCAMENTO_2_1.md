@@ -45,3 +45,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 4
 - 8dd7405 publicado e Quality Gate aprovado; auditoria ampla a confirmar. Sete entradas/58 habilidades pp. 95–103, correção de habilidade omitida, custos especiais e avisos, 23/94 acumuladas. Novo pacote aguarda testes e publicação; próximos Superpoderes a partir de Força de Aceleração. Efeitos de combate ainda manuais. Sem release 2.1.
+
+## Poderes — lote 5
+- e2c4ebf publicado; auditoria ampla a confirmar. Cinco Poderes pp. 103–110, 44 habilidades e uma regra geral, revisão de Força de Aceleração no Modo Mesa, correção p. 71 da Absorção de Memória. 28/94 entradas acumuladas. Novo pacote aguarda validação. Próxima Hidrocinese. Efeitos temporários continuam manuais; bloqueadores de release mantidos.

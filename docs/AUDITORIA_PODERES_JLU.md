@@ -55,3 +55,16 @@ Livro básico pp. 95–103 e Ficha Rápida pp. 2–3 reabertos. Comparação dos
 | Explosão | 5 | 6 | Escolha de Dano Físico/Energético; efeitos e bônus de ataques condicionados. |
 
 Metadados, texto e intervalos de página corrigidos no catálogo integrado; o índice geométrico legado do PDF local permanece inalterado. A biblioteca integrada tem precedência. Não automatizar escolhas, clones, transferência de Condições, duração ou RD universal; avisos não alteram fichas. 23/94 entradas acumuladas. Próximo: Força de Aceleração (p. 103). Não certifica todos os efeitos ou suas interações.
+
+## Lote 5 — Superpoderes pp. 103–110
+PDF local pp. 103–110, p. 71 e Ficha Rápida pp. 2–3 efetivamente consultados. 44 habilidades e 1 quadro explicativo.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Força de Aceleração | 12 | 14 | Exclusiva de Velocistas e incompatível com Velocidade Sobre-Humana. +3 Agilidade/Grau, sem duplicar total; escalonamento G2–5 no Modo Mesa, Resgate Relâmpago G1 6 DET, Vibração Molecular 1 Ação de Movimento. Quadro explicativo não é habilidade. |
+| Forma Gigante | 5 | 5 | Gigantificação +2 Potência/Resistência e +1 RD por Grau enquanto ativa; 2 DET e manutenção 1 ao final do Turno. |
+| Forma Minúscula | 4 | 7 | Contração Biométrica Ação Livre durante o Turno, 1 DET; +2 Defesa e redução da RD do alvo em Grau+1 apenas na forma reduzida. |
+| Presas/Garras | 4 | 7 | +Grau Ataque natural, rerrolagem de 1; G3 ignora RD igual Grau; Fúria Feral -4 até fim da Cena. |
+| Geocinese | 5 | 11 | Bastião Tectônico +Grau+1 no Bloqueio; Sentido Sísmico passiva com alternativa 2 ações/4 DET; Carapaça RD 5+Grau contra físico/elemental. |
+
+Retificação lote 4: Absorção de Memória não tem custo de Determinação, explicitamente esclarecido na p. 71; metadado e teste atualizados. Avisos não modificam atributos, PAX ou RD; efeitos temporários e escalonamento de movimento sob controle do Mestre. Modo Mesa importa Agilidade total sem duplicar o bônus e exibe referência por Grau. 28/94 entradas acumuladas, 211 habilidades de Superpoderes conferidas em metadados. Próxima Hidrocinese p. 110. Não é certificação de todas as interações.

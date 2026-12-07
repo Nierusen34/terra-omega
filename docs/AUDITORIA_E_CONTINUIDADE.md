@@ -86,3 +86,6 @@ Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualiz
 
 ## Poderes — lote 4: Superpoderes pp. 95–103
 - 8dd7405 READY; Quality Gate 47894993355 e deploy 47894993408 aprovados; confirmar auditoria pós-deploy. PDF local pp. 95–103 e Ficha Rápida pp. 2–3 efetivamente consultados. Sete Poderes/58 habilidades; Sobrevivência da Consciência separada do texto de Substituição Tática; corrigidos custos especiais e ativações, avisos por Grau/condição. Índice geométrico legado permanece, catálogo integrado tem precedência. Não aplicar RD física como universal, nem alterar fichas reais. Teste de metadados e textos. Próximo Força de Aceleração. Confirmar Quality Gate/deploy/auditoria.
+
+## Poderes — lote 5: Superpoderes pp. 103–110
+- e2c4ebf READY, Quality Gate 47895585966 e browser/deploy 47895585948 verificados; confirmar auditoria ampla. Consultados PDF local pp. 103–110, 71 e Ficha Rápida pp. 2–3. Cinco Poderes, 44 habilidades, quadro explicativo; metadados de ativação/manutenção/alternativas, avisos condicionais e referência de Força de Aceleração importada pelo Modo Mesa sem duplicação de Agilidade. Retificação p. 71: Absorção de Memória 0 DET. Testes das 44 habilidades e dos cinco Graus na iniciativa, sem fichas reais. Confirmar quality/deploy/auditoria. Próximo Hidrocinese p. 110. Mantida versão 2.0.

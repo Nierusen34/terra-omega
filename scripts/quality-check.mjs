@@ -1796,7 +1796,7 @@ function checkJluSuperpowersThree(){
  const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
  const specs=[
  ["Disparo Energético",4,["1 Ação|1","1 Ação|2","2 Ações|4","1 Ação|4","Passiva|null","3 Ações|8"]],
- ["Duplicação",5,["1 Ação|1","Passiva|null","2 Ações|2","Reação|2","Reação|4","2 Ações|4","Ação Livre|null","3 Ações|8"]],
+ ["Duplicação",5,["1 Ação|1","Passiva|null","2 Ações|2","Reação|2","Reação|4","2 Ações|4","Ação Livre|0","3 Ações|8"]],
  ["Empatia Animal",3,["Passiva|null","1 Ação|1","1 Ação|2","1 Ação|2","1 Ação|4","1 Ação|6","Passiva|null","1 Ação|8"]],
  ["Elasticidade",5,["Passiva|null","1 Ação|1","1 Ação|1","Reação|0","1 Ação|2","1 Ação|2","1 Ação|4","Livre|4","1 Ação|6","Passiva|null","1 Ação|8","2 Ações|8"]],
  ["Empatia Sombria",3,["Passiva|null","1 Ação|1","1 Ação|null","Passiva|null","2 Ações|4","Reação|6","3 Ações|8"]],
@@ -1813,11 +1813,35 @@ function checkJluSuperpowersThree(){
  const dup=cat.entries.find(x=>x.name==="Duplicação"),sub=dup.builtInEffects["Substituição Tática"],sur=dup.builtInEffects["Sobrevivência da Consciência"];
  if(sub.text.includes("Sobrevivência da Consciência")||!sur?.text.includes("10 de Determinação")||sur.page!==96||dup.sections.find(x=>x.name==="Sobrevivência da Consciência")?.grade!==3)ok=false;
  const s=(n,k)=>cat.entries.find(x=>x.name===n).sections.find(x=>x.name===k);
- if(s("Elasticidade","Alcance Esticado")?.costLabel!=="1 Determinação + 1 por Rodada de manutenção"||s("Empatia Sombria","Absorver a Dor")?.resolve!==null||!s("Empatia Sombria","Absorver a Dor")?.costLabel?.includes("Especial")||s("Duplicação","Absorção de Memória")?.resolve!==null)ok=false;
+ if(s("Elasticidade","Alcance Esticado")?.costLabel!=="1 Determinação + 1 por Rodada de manutenção"||s("Empatia Sombria","Absorver a Dor")?.resolve!==null||!s("Empatia Sombria","Absorver a Dor")?.costLabel?.includes("Especial")||s("Duplicação","Absorção de Memória")?.resolve!==0)ok=false;
  if(count!==58||!source.includes("exclusivamente contra Dano Físico")||!source.includes("substituem outras penalidades de ataques múltiplos"))ok=false;
  if(!ok)fail("JLU: Superpoderes pp. 95–103");else pass("JLU: 7 Superpoderes, 58 habilidades, recuperação de habilidade omitida, custos especiais (pp. 95–103)");
 }
 checkJluSuperpowersThree();
+function checkJluSuperpowersFour(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const specs=[
+ ["Força De Aceleração",12,["Passiva|null","1 Ação|6","1 Ação|1","1 Ação|1","Passiva|null","1 Ação|2","1 Ação|2","1 Ação de Movimento|4","1 Ação|4","Reação|4","1 Ação|6","Reação|8","3 Ações|8","2 Ações|8"]],
+ ["Forma Gigante",5,["1 Ação|2","Passiva|null","1 Ação|4","1 Ação|6","Passiva|null"]],
+ ["Forma Minúscula",4,["Ação Livre (durante seu Turno)|1","Passiva|null","Passiva|null","1 Ação|2","1 Ação|4","3 Ações|6","3 Ações|8"]],
+ ["Presas/Garras",4,["Passiva|null","1 Ação|1","1 Ação|2","Passiva|null","1 Ação|6","Passiva|null","3 Ações|8"]],
+ ["Geocinese",5,["1 Ação|1","Reação|1","Passiva|null","1 Ação|2","2 Ações|2","1 Ação|2","1 Ação|4","2 Ações|4","1 Ação|6","2 Ações|6","3 Ações|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ const actual=entry.sections.filter(s=>!s.optionList);if(actual.length!==meta.length)ok=false;
+ for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ if(!s("Força De Aceleração","Usando a Força de Aceleração")?.ruleNote||s("Forma Gigante","Gigantificação")?.costLabel!=="2 Determinação + 1 ao final de cada Turno (3 na primeira Rodada)"||s("Geocinese","Sentido Sísmico")?.costLabel!=="Passiva; alternativa: 2 Ações + 4 Determinação"||s("Duplicação","Absorção de Memória")?.costLabel!=="Sem custo de Determinação (p. 71)")ok=false;
+ const i=table.indexOf("function sheetInitiative("),j=table.indexOf("function sheetParticipant(",i);
+ const init=new Function("whole",table.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
+ for(let g=1;g<=5;g++){const a=init({"Powers Line 1":"Força de Aceleração Grau "+g,"Attribute Total 3":String(3*g+3)});if(a.value!==13+3*g||!a.notes.includes("+"+3*g+" Agilidade já incorporada")||!a.notes.includes("Não somado novamente"))ok=false;}
+ if(!init({"Powers Line 1":"Força de Aceleração"}).notes.includes("confirme Grau"))ok=false;
+ if(count!==44||!source.includes("Regra geral do Poder — não é habilidade independente")||!source.includes("Gigantificação ativa"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 103–110");else pass("JLU: 5 Superpoderes, 44 habilidades, regra geral, custos e 5 Graus de Força de Aceleração no Modo Mesa");
+}
+checkJluSuperpowersFour();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

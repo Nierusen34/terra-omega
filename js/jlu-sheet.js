@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers3";
+var VERSION="20261207-sheet-native-v5rc22-superpowers4";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -371,6 +371,27 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Empatia Sombria")||0)>=2)warnings.push("Absorver a Dor: transfere até 10 Determinação ou uma Condição até Ferido para o próprio Herói; não é cura gratuita (p. 100).");
     if(auditedPowerGrades.has("Eletrocinese"))warnings.push("Eletrocinese: escolha Potência ou Espírito para Testes de Dano. Estímulo Voltaico é bônus de Iniciativa da Cena ou remoção de Status, não bônus permanente (p. 101).");
     if(auditedPowerGrades.has("Explosão"))warnings.push("Explosão: escolha Dano Físico ou Energético na aquisição (p. 102). Não modificar o Dano global.");
+    if(auditedPowerGrades.has("Força De Aceleração")){
+      const g=auditedPowerGrades.get("Força De Aceleração");
+      const movement={1:"Movimento Acelerado permite uma Ação de Movimento como Reação quando ativado",2:"uma Ação de Movimento gratuita por Turno, antes ou depois do Ataque",3:"cada Ação de Movimento atravessa 2 Zonas; movimento vertical com superfície",4:"cada Ação de Movimento atravessa 3 Zonas; movimento gratuito antes ou depois de cada Ação de Ataque",5:"não precisa mais se preocupar com Zonas"};
+      warnings.push("Força de Aceleração G"+g+": "+movement[g]+" (pp. 103–105). Resgate Relâmpago custa 6 DET mesmo no G1. Não conceder bônus duas vezes.");
+    }
+    if(auditedPowerGrades.has("Forma Gigante")){
+      const g=auditedPowerGrades.get("Forma Gigante");
+      warnings.push("Gigantificação ativa: +"+(2*g)+" Potência e Resistência, RD "+g+". Ativação 2 DET e manutenção 1 ao final de cada Turno (p. 105); bônus não permanente.");
+    }
+    if(auditedPowerGrades.has("Forma Minúscula")){
+      const g=auditedPowerGrades.get("Forma Minúscula");
+      warnings.push("Forma Minúscula: Contração Biométrica concede +2 Defesa na forma encolhida; Massa Condensada ignora "+(g+1)+" RD em ataques corpo a corpo nessa forma (p. 106). Não somar à RD do Herói.");
+    }
+    if(auditedPowerGrades.has("Presas/Garras")){
+      const g=auditedPowerGrades.get("Presas/Garras");
+      warnings.push("Armas Naturais: +"+g+" Ataque com presas/garras; rerrole 1 no Dado de Dano, mantendo o segundo resultado."+ (g>=3?" Rasgar Armadura ignora "+g+" RD nesse ataque.":"") +" (pp. 107–108).");
+    }
+    if(auditedPowerGrades.has("Geocinese")){
+      const g=auditedPowerGrades.get("Geocinese");
+      warnings.push("Geocinese: Bastião Tectônico +"+(g+1)+" no Bloqueio contra ataque físico/energético, mediante Reação e 1 DET."+ (g>=4?" Carapaça Rochosa: RD "+(5+g)+" física/elemental até o fim da Cena.":"") +" (pp. 108–109).");
+    }
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1738,7 +1759,7 @@ function renderReferenceDetail(d,e){
       if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
       if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial||s.optionList?"eligible":"current"):"future";
-      const label=s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      const label=s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
       const technique=martial?martialTechniqueInfo(s):null;
