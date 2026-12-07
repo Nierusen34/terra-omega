@@ -16276,32 +16276,32 @@
         {
           "name": "Truques Baratos",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Ação Livre",
+          "resolve": 1
         },
         {
           "name": "Foco de Luz/Sombra",
           "grade": 1,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 1
         },
         {
           "name": "Barreira Mística",
           "grade": 1,
-          "activation": "1 Ação",
-          "resolve": null
+          "activation": "1 Ação ou Reação",
+          "resolve": 1
         },
         {
           "name": "Raio Místico",
           "grade": 1,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 1
         },
         {
           "name": "Tranca Mística",
           "grade": 1,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 1
         },
         {
           "name": "GRAU 2",
@@ -16313,31 +16313,31 @@
           "name": "Manto do Desaparecimento",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Luz Restauradora",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Marionetismo Místico",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Amarras Místicas",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Terceiro Olho",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "GRAU 3",
@@ -16348,32 +16348,32 @@
         {
           "name": "Anular Magia",
           "grade": 3,
-          "activation": null,
-          "resolve": null
+          "activation": "Reação",
+          "resolve": 4
         },
         {
           "name": "Explosão Elemental",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "Glamour",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "Levitação Mística",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "Comunhão Espiritual",
           "grade": 3,
           "activation": "3 Ações",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "GRAU 4",
@@ -16385,31 +16385,31 @@
           "name": "Compulsão",
           "grade": 4,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "Medo Manifesto",
           "grade": 4,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "Invocar Construto Mágico",
           "grade": 4,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "Transfiguração",
           "grade": 4,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "Portal de Viagem",
           "grade": 4,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "GRAU 5",
@@ -16421,37 +16421,37 @@
           "name": "Círculo de Aprisionamento",
           "grade": 5,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Magia do Caos",
           "grade": 5,
           "activation": "Reação",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Véu da Memória",
           "grade": 5,
           "activation": "3 Ações",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Desintegração Molecular",
           "grade": 5,
           "activation": "3 Ações",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Suspensão Temporal",
           "grade": 5,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Visão da Verdade",
           "grade": 5,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 8
         }
       ],
       "summary": "Tradição mágica de alteração direta da realidade, com efeitos e custos próprios de cada feitiço.",
@@ -16946,7 +16946,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Artes Ocultas",
@@ -16971,19 +16972,25 @@
           "name": "Proteção da Passagem (Ritual de Grau 1)",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Círculo de Vidência (Ritual de Grau 1)",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Contrato de Vínculo (Ritual de Grau 1)",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "GRAU 2",
@@ -16995,43 +17002,38 @@
           "name": "Círculo de Proteção (Ritual de Grau 2)",
           "grade": 2,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Explorar Fraqueza (Efeito Instantâneo)",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Afinidade Mística (Ritual de Grau 2)",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2,
+          "optionList": true
         },
         {
-          "name": "Purificação Ritualística (Ritual de",
+          "name": "Purificação Ritualística (Ritual de Grau 2)",
           "grade": 2,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
-          "name": "Grau 2)",
+          "name": "Ritual do Nome Verdadeiro (Ritual de Grau 2)",
           "grade": 2,
           "activation": null,
-          "resolve": null
-        },
-        {
-          "name": "Ritual do Nome Verdadeiro (Ritual de",
-          "grade": 2,
-          "activation": null,
-          "resolve": null
-        },
-        {
-          "name": "Grau 2)",
-          "grade": 2,
-          "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "GRAU 3",
@@ -17043,25 +17045,31 @@
           "name": "Ler o Padrão (Efeito Instantâneo)",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "Invocação Maior (Ritual de Grau 3)",
           "grade": 3,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Profecia (Ritual de Grau 3)",
           "grade": 3,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Rogar Praga (Ritual de Grau 3)",
           "grade": 3,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "GRAU 4",
@@ -17073,31 +17081,31 @@
           "name": "Banimento (Ritual de Grau 4)",
           "grade": 4,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
-          "name": "Conhecimento Oculto (Efeito",
+          "name": "Conhecimento Oculto (Efeito Instantâneo)",
           "grade": 4,
-          "activation": null,
-          "resolve": null
-        },
-        {
-          "name": "Instantâneo)",
-          "grade": 4,
-          "activation": null,
-          "resolve": null
+          "activation": "Ação Livre",
+          "resolve": 6
         },
         {
           "name": "Contra-Ritual (Ritual de Grau 4)",
           "grade": 4,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Âncora Espiritual (Ritual de Grau 4)",
           "grade": 4,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "GRAU 5",
@@ -17109,25 +17117,31 @@
           "name": "Desatar o Nó (Efeito Instantâneo)",
           "grade": 5,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Portal Dimensional (Ritual de Grau 5)",
           "grade": 5,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "Inscrição da Realidade (Ritual de Grau 5)",
           "grade": 5,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         },
         {
           "name": "O Grande Rito (Ritual de Grau 5)",
           "grade": 5,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Ritual selecionável; componentes e preparação conforme descrição"
         }
       ],
       "summary": "Tradição mágica baseada em identificação, investigação e manipulação de forças arcanas; exige Ocultismo.",
@@ -17558,7 +17572,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Pacto Das Trevas",
@@ -17577,19 +17592,19 @@
           "name": "Raio Trevoso",
           "grade": 1,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 1
         },
         {
           "name": "Proteção Infernal",
           "grade": 1,
-          "activation": "1 Ação",
-          "resolve": null
+          "activation": "1 Ação ou Reação",
+          "resolve": 1
         },
         {
           "name": "Língua do Abismo",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Ação Livre",
+          "resolve": 1
         },
         {
           "name": "GRAU 2",
@@ -17601,19 +17616,19 @@
           "name": "Sussurros Sombrios",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Correntes Infernais",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Passo das Trevas",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "GRAU 3",
@@ -17625,19 +17640,19 @@
           "name": "Marca Infernal",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "Dreno de Alma",
           "grade": 3,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "Invocar Diabrete",
           "grade": 3,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 4
         },
         {
           "name": "GRAU 4",
@@ -17649,19 +17664,19 @@
           "name": "Invocação Superior",
           "grade": 4,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "Fogo Infernal",
           "grade": 4,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "Dádiva Infernal",
           "grade": 4,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 6
         },
         {
           "name": "GRAU 5",
@@ -17673,19 +17688,19 @@
           "name": "Avatar do Pacto",
           "grade": 5,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Corrupção",
           "grade": 5,
           "activation": "3 Ações",
-          "resolve": null
+          "resolve": 8
         },
         {
           "name": "Domínio das Trevas",
           "grade": 5,
           "activation": "2 Ações",
-          "resolve": null
+          "resolve": 8
         }
       ],
       "summary": "Poder concedido por entidades sobrenaturais, sujeito a termos, custos e obrigações específicos.",
@@ -18014,7 +18029,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Aliado Robótico",
@@ -18278,7 +18294,7 @@
           "activation": "1 Ação",
           "resolve": null,
           "summary": "Sentidos Aprimorados à escolha, com Grau igual ao Exoesqueleto.",
-          "costLabel": "DET correspondente ao Grau empregado (p. 167)",
+          "costLabel": "DET por Grau empregado conforme regra do Exoesqueleto: 1/2/4/6/8 (p. 167)",
           "optionList": true
         },
         {
@@ -18497,7 +18513,7 @@
         {
           "name": "Modo Defesa",
           "grade": null,
-          "activation": "Livre",
+          "activation": "Ação Livre",
           "resolve": 2
         },
         {
