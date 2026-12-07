@@ -1570,6 +1570,7 @@ function originPowerGrant(sheet,field,entry,origin){
 function powerPurchaseReview(sheet,entry,origin){
   if(!entry)return "";
   const n=refNorm(entry.name),o=refNorm(origin?.name),tier=String(sheet.fields.Tier||"").toUpperCase();
+  if(n==="artes ocultas"&&!Object.entries(sheet.fields||{}).some(([key,value])=>/^KNOWLEDGE \d+$/i.test(key)&&refNorm(value)==="ocultismo"))return "Artes Ocultas: requer Conhecimento Ocultismo registrado na ficha (p. 158). Registre o Conhecimento antes de validar o custo automático; custos existentes são preservados para revisão.";
   if(n==="braceletes da submissao"&&o!=="amazona")return "Braceletes da Submissão: requer Origem Amazona (p. 176). Custo manual para revisão.";
   if(o==="humano"&&powerKit(origin,entry)===false)return entry.name+": Humanos não podem comprar Poderes fora do Kit (pp. 53, 55). Não há sugestão automática.";
   if(n==="forca de aceleracao"&&o!=="velocista")return "Força de Aceleração: somente Velocistas podem adquirir este Poder (p. 103). Revise a Origem; não há custo automático para esta combinação.";
