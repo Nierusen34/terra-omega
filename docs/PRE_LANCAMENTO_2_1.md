@@ -66,3 +66,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 11
 - 8969b94 sem execução de pipeline localizada; 02dc73d era o último deploy confirmado. Novo pacote cumulativo: seis entradas/40 habilidades, 66/94 acumuladas; encerrada revisão de metadados dos Superpoderes. Quality Gate/deploy/auditoria ainda precisam confirmação. Regeneração por Rodada permanece manual com nota na importação. Próxima Magia, bloqueadores e decisões editoriais preservados.
+
+## Lote 12 — revisão isolada de Magia
+- main 1f00ab41; produção 02dc73d, lote 10 startup_failure e reexecução 403. Testes específicos dos lotes 10 e 11 passaram fora do CI; nenhum Quality Gate completo confirmado. Ramo audit/magia-lote12: três tradições, 62 efeitos/rituais, requisitos e custos; 69/94 se integrado, 66/94 no main. Não integrar nem publicar até validação do pipeline. Bloqueadores 2.1 mantidos.

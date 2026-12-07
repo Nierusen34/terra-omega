@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers10";
+var VERSION="20261207-sheet-native-v5rc22-magic1";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -565,6 +565,22 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Hiperosmia")||0)>=3)warnings.push("Antecipação Olfativa: +"+auditedPowerGrades.get("Hiperosmia")+" Defesa contra o ataque que dispara a Reação, 4 DET; se errar, Vantagem no próximo ataque contra o mesmo alvo (p. 151).");
     if((auditedPowerGrades.get("Supersopro")||0)>=2)warnings.push("Vento de Furacão: uso normal 1 Ação/2 DET; também admite Reação para salvar aliado/civil em queda (p. 151).");
     if(auditedPowerGrades.has("Toxinas"))warnings.push("Retaliação Venenosa: 2 pontos de Dano Elemental a quem acerta o Herói em Ataque Corpo a Corpo (p. 152), não bônus de Dano global.");
+    const magicNames=["Feitiçaria","Artes Ocultas","Pacto Das Trevas"];
+    if(magicNames.some(n=>auditedPowerGrades.has(n)))warnings.push("Preço da Magia: no início da Edição, +1 Ponto de Edição para o Editor por personagem do grupo com ao menos uma tradição, não por tradição; máximo igual ao número de jogadores (pp. 41, 154). Controle manual, separado das Exigências do Patrono.");
+    if(auditedPowerGrades.has("Feitiçaria")){
+      const g=auditedPowerGrades.get("Feitiçaria");
+      warnings.push("Feitiçaria: todos os efeitos dos Graus adquiridos; Espírito como Atributo primário. Barreira Mística: +"+(g+3)+" Defesa/RD até próximo Turno ou absorver Dano igual a Espírito ×3 (p. 155), não permanente.");
+      if(g>=4)warnings.push("Portal de Viagem: 1 Rodada por Grau; manutenção por concentração 1 Ação/Rodada sem outras Ações (p. 157).");
+    }
+    if(auditedPowerGrades.has("Artes Ocultas")){
+      const g=auditedPowerGrades.get("Artes Ocultas");
+      warnings.push("Artes Ocultas: "+(g*2)+" rituais pela progressão normal, além dos Efeitos Instantâneos; aprendizado adicional a critério do Editor (p. 158). Registre os rituais aprendidos separadamente; ficha não mantém uma lista estruturada.");
+      warnings.push("Rituais: cumpra requisitos de conhecimento, componentes, duração e condição de não participar de combate direto; o Editor pode gastar 1 Ponto de Edição para complicação ao concluir (p. 158). Afinidade Mística apresenta ativação explícita; decisão editorial sobre exceção à regra geral.");
+    }
+    if(auditedPowerGrades.has("Pacto Das Trevas")){
+      warnings.push("Pacto das Trevas: Exigência do Patrono privada por Edição. Descumprimento bloqueia habilidades por toda a próxima Edição (p. 162), sem apagar a aquisição de PAX.");
+      if(auditedPowerGrades.get("Pacto Das Trevas")>=5)warnings.push("Avatar do Pacto: 1/Edição, efeitos tratados como um Grau acima, +5 Espírito em Testes do Pacto, RD 3 não mágica pela Cena e segunda Exigência ao fim (p. 164). Não é compra nem modificador permanente.");
+    }
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1530,6 +1546,7 @@ function originPowerGrant(sheet,field,entry,origin){
 function powerPurchaseReview(sheet,entry,origin){
   if(!entry)return "";
   const n=refNorm(entry.name),o=refNorm(origin?.name),tier=String(sheet.fields.Tier||"").toUpperCase();
+  if(n==="artes ocultas"&&!Object.entries(sheet.fields).some(([k,v])=>/^KNOWLEDGE \d+$/i.test(k)&&refNorm(v)==="ocultismo"))return "Artes Ocultas exige o Conhecimento Ocultismo (p. 158). Registre-o na ficha; custo manual até revisão.";
   if(n==="braceletes da submissao"&&o!=="amazona")return "Braceletes da Submissão: requer Origem Amazona (p. 176). Custo manual para revisão.";
   if(o==="humano"&&powerKit(origin,entry)===false)return entry.name+": Humanos não podem comprar Poderes fora do Kit (pp. 53, 55). Não há sugestão automática.";
   if(n==="forca de aceleracao"&&o!=="velocista")return "Força de Aceleração: somente Velocistas podem adquirir este Poder (p. 103). Revise a Origem; não há custo automático para esta combinação.";
@@ -1938,6 +1955,9 @@ function renderReferenceDetail(d,e){
     flags.textContent=e.kind==="Poder"?(grade==null?"Informe um Grau para separar habilidades atuais e futuras.":"Grau "+grade+" · Habilidades dos Graus adquiridos, salvo exceções específicas do livro."):"";
     if(martial)flags.textContent=(grade?"Grau "+grade+" · "+martialChoiceCount(grade)+" técnicas escolhidas pela progressão normal. ":"")+"No Grau 1, escolha 2 técnicas de Grau 1, no máximo uma Passiva; a cada Grau posterior, escolha mais uma técnica de Grau igual ou inferior. Treinamento Adicional pode conceder outras técnicas. Consultar não significa adquirir (pp. 73–78).";
     if(additional)flags.textContent="3 PAX por compra, repetível. Escolha uma técnica adicional de Treinamento Marcial que já possua; registre a técnica na ficha e confira os requisitos com o Editor (p. 78).";
+    if(refNorm(e.name)==="feiticaria")flags.textContent=(grade?"Grau "+grade+" · ":"")+"Todos os efeitos do Grau adquirido e dos inferiores são conhecidos; o custo de DET corresponde ao Grau do efeito (pp. 154–158). Espírito é o Atributo primário.";
+    if(refNorm(e.name)==="artes ocultas")flags.textContent=(grade?"Grau "+grade+" · "+(2*grade)+" rituais pela progressão normal; ":"")+"Pré-requisito: Conhecimento Ocultismo. A cada Grau, aprenda dois rituais daquele Grau ou inferior e receba o Efeito Instantâneo do Grau. Rituais adicionais por estudo a critério do Editor; elegível não significa aprendido. Componentes são consumidos mesmo em falha; em regra efeito ao fim da Cena sem combate direto. Afinidade Mística tem ativação explícita de 1 Ação/2 DET; confira sua interação com a regra geral (pp. 158–162).";
+    if(refNorm(e.name)==="pacto das trevas")flags.textContent="Custo de DET pelo Grau do efeito. Exigência do Patrono comunicada privadamente no início da Edição; descumprimento retira acesso a todas as habilidades na próxima Edição (p. 162).";
     if(e.name==="Mimetismo Animal")flags.textContent=(grade?"Grau "+grade+": até "+grade+" adaptações. ":"")+"Escolha adaptações elegíveis; 1 DET por adaptação ativada, duração de Cena (p. 143). Consultar não significa ativar; o livro não especifica o tipo de Ação neste quadro.";
     if(specialSense){const selected=senseChoice(e.name+" "+(senseSelect?.value||""));flags.textContent="Escolha um sentido e uma modalidade. +2 por Grau em Testes de Mente que envolvam o sentido escolhido; ativação de 1 DET para a modalidade especial. "+(selected?selected.price+" PAX/Grau, antes de descontos.":"Visão 3 PAX/Grau; Audição ou Olfato 2 PAX/Grau. Sem escolha inequívoca, custo manual.");}
     if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
@@ -1950,7 +1970,7 @@ function renderReferenceDetail(d,e){
       if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
       if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial||s.optionList?"eligible":"current"):"future";
-      const label=s.adaptation?"Grau "+s.grade+" · Adaptação selecionável (não é bônus permanente)":s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      const label=s.ritual?"Grau "+s.grade+" · Ritual "+(grade!=null&&s.grade>grade?"de evolução futura":"elegível para aprendizado (não adquirido automaticamente)"):s.instant?"Grau "+s.grade+" · Efeito Instantâneo":s.adaptation?"Grau "+s.grade+" · Adaptação selecionável (não é bônus permanente)":s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
       const technique=martial?martialTechniqueInfo(s):null;

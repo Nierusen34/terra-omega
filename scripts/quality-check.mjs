@@ -1710,7 +1710,7 @@ function checkJluOriginChoices(){
  const cat=JSON.parse(read("data/jlu-reference-index.json")).entries,e=n=>cat.find(x=>norm(x.name)===norm(n)),field="Powers Line 1";
  const s={fields:{Origin:"Homo Magi",Tier:"B",[field]:"Feitiçaria Grau 3","Origin Line 1":"Tradição Mágica: Feitiçaria"}};
  let ok=powerStandardCost(s,field,e("Feitiçaria"),e("Homo Magi"))===15;
- s.fields[field]="Artes Ocultas Grau 3";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===18;
+ s.fields[field]="Artes Ocultas Grau 3";s.fields["KNOWLEDGE 1"]="Ocultismo";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===18;
  s.fields["Origin Line 2"]="Tradição Mágica: Artes Ocultas";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===null;
  const c={fields:{Origin:"Construto",Tier:"B",[field]:"Hidrocinese Grau 2","Origin Line 1":"Manipulação Elemental: Hidrocinese"}};
  ok=ok&&sheetPowerKit(c,e("Construto"),e("Hidrocinese"))===true&&sheetPowerKit(c,e("Construto"),e("Pirocinese"))===false&&powerStandardCost(c,field,e("Hidrocinese"),e("Construto"))===10;
@@ -2021,6 +2021,41 @@ function checkJluSuperpowersTen(){
  if(!ok)fail("JLU: Superpoderes pp. 147–153");else pass("JLU: 6 Superpoderes, 40 habilidades, requisitos de possessão e recuperação por Rodada nos 5 Graus");
 }
 checkJluSuperpowersTen();
+function checkJluMagicReview(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder");
+ let ok=true,spells=0,rituals=0,instant=0;
+ for(const [n,counts] of [["Feitiçaria",[5,5,5,5,6]],["Pacto Das Trevas",[3,3,3,3,3]]]){
+  const entry=e(n);if(entry.cost!==6||!entry.reviewedActivation)ok=false;
+  for(let g=1;g<=5;g++){
+   const effects=entry.sections.filter(s=>s.grade===g&&!s.ruleNote);
+   if(effects.length!==counts[g-1])ok=false;
+   for(const s of effects){spells++;if(!s.activation||s.resolve!==[0,1,2,4,6,8][g]||!entry.builtInEffects[s.name]?.text)ok=false;}
+  }
+ }
+ const oc=e("Artes Ocultas");
+ for(const s of oc.sections.filter(s=>!s.ruleNote)){
+   if(!oc.builtInEffects[s.name]?.text)ok=false;
+   if(s.ritual){rituals++;if(!s.optionList)ok=false;if(s.name.startsWith("Afinidade Mística")){if(s.resolve!==2||s.activation!=="1 Ação")ok=false;}else if(s.resolve!==null||s.activation!==null)ok=false;}
+   else if(s.instant){instant++;if(s.resolve!==[0,1,2,4,6,8][s.grade]||!s.activation)ok=false;}
+   else ok=false;
+ }
+ if(spells!==41||rituals!==16||instant!==5||oc.cost!==6||!oc.reviewedActivation)ok=false;
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim(),start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
+ const {powerStandardCost,powerPurchaseReview}=new Function("refNorm",source.slice(start,end)+";return {powerStandardCost,powerPurchaseReview};")(norm);
+ const origin=n=>cat.entries.find(x=>x.kind==="Origem"&&x.name===n),field="Powers Line 1";
+ for(let g=1;g<=5;g++){
+  const sheet={fields:{Origin:"Homo Magi",Tier:"A",[field]:"Artes Ocultas Grau "+g,"Origin Line 1":"Tradição Mágica: Artes Ocultas"}};
+  if(powerStandardCost(sheet,field,oc,origin("Homo Magi"))!==null||!powerPurchaseReview(sheet,oc,origin("Homo Magi")).includes("Ocultismo"))ok=false;
+  sheet.fields["Knowledge 9"]="Ocultismo";
+  if(powerStandardCost(sheet,field,oc,origin("Homo Magi"))!==5*g)ok=false;
+  sheet.fields["Origin Line 1"]="Tradição Mágica: Feitiçaria";
+  if(powerStandardCost(sheet,field,oc,origin("Homo Magi"))!==6*g)ok=false;
+ }
+ if(!source.includes("não por tradição")||!source.includes("elegível para aprendizado (não adquirido automaticamente)")||!source.includes("segunda Exigência"))ok=false;
+ if(!ok)fail("JLU: revisão Magia pp. 153–164 ("+spells+"/"+rituals+"/"+instant+")");else pass("JLU: 3 tradições, 41 efeitos, 16 rituais, 5 efeitos instantâneos, requisito Ocultismo e descontos");
+}
+checkJluMagicReview();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

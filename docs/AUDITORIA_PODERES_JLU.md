@@ -154,3 +154,14 @@ PDF local pp. 147–154 e Ficha Rápida pp. 2–3 reabertos diretamente via pdft
 | Toxinas | 4 | 6 | Retaliação Venenosa 2 Dano Elemental ao ser acertado corpo a corpo, não bônus de Dano global; Desastre Químico termina p. 153. |
 
 66/94 entradas acumuladas, 510 habilidades de Superpoderes com Grau, 10 adaptações, 12 modalidades sensoriais e 50 técnicas marciais. Todos os 62 Poderes classificados como Superpoderes (pp. 80–152, início) foram submetidos aos lotes de revisão de metadados; quatro entradas de Treinamento Marcial. Isso não certifica todas as interações de combate. Nota de Regeneração só reconhece uma linha explícita; benefício concedido por outro Poder e duplicidade exigem revisão. Nenhuma ficha ou participante existente modificado. Próxima Magia pp. 153–165: Feitiçaria, Artes Ocultas, Pacto das Trevas, Preço da Magia. Pendências editoriais anteriores preservadas.
+
+## Lote 12 — Magia pp. 153–164 (ramo de revisão; não publicado)
+Livro básico local pp. 41, 153–164, Ficha Rápida pp. 2–3, conferidos diretamente. Três tradições, 6 PAX/Grau; Homo Magi: desconto 1 PAX/Grau em apenas uma tradição escolhida na criação. Preço da Magia +1 Ponto de Edição por personagem com uma ou mais tradições, máximo igual ao número de jogadores; separado de Exigência do Patrono e complicações de rituais (p. 158). Sem automação do saldo.
+
+| Tradição | Efeitos/opções | Tratamento |
+|---|---:|---|
+| Feitiçaria | 26 | Acesso a todos os efeitos de Grau adquirido/inferiores, Espírito, custos 1/2/4/6/8 DET por Grau do efeito, ativações alternativas. |
+| Artes Ocultas | 16 rituais + 5 efeitos instantâneos | Ocultismo obrigatório, dois rituais por Grau daquele Grau ou inferior, efeito instantâneo automático; aprendizado adicional por jogo. Normalmente componentes e conclusão ao fim da Cena, sem combate direto. Afinidade Mística tem custo/ativação expressos, mas interação com regra geral requer interpretação editorial. Três títulos antes fragmentados no índice são consolidados no dado fonte; interface anterior já os reunia. |
+| Pacto das Trevas | 15 | Custos por Grau do efeito, ativações alternativas; Exigência privada por Edição, descumprimento impede uso na Edição seguinte, Avatar do Pacto segunda exigência. |
+
+Avisos e metadados, sem alterar fichas, sem inferir rituais aprendidos, sem automatizar exigências ou efeitos. Bloqueia sugestão de custo de Artes Ocultas sem Ocultismo explícito; preenchimento manual para revisão permanece. Não presume componentes nem DET nos rituais sem indicação. Próxima Tecnologia após validação de main e deste ramo. Contagem se integrada: 69/94. Ramo audit/magia-lote12 não constitui aprovação ou release.
