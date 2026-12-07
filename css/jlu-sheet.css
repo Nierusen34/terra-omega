@@ -258,3 +258,8 @@ body.jlu-sheet-panel-open{overflow:hidden}
 #jluSheetPageHost .jlu-cover-live{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:white;background:#2783b0;font-family:Exo,Arial,sans-serif;font-weight:800;line-height:1;overflow:hidden;white-space:nowrap;text-align:center}
 #jluSheetPageHost .jlu-cover-live-summary{background:transparent;display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;line-height:1.12;padding:1px 3px;text-shadow:0 1px 2px #174a69}
 #jluSheetPageHost .jlu-cover-live[data-cover-field="Resolve Cover"],#jluSheetPageHost .jlu-cover-live[data-cover-field="Defense Cover"],#jluSheetPageHost .jlu-cover-live[data-cover-field="DMG Reduction Cover"]{background:#245d98}
+
+/* Single numeric display: original cover chrome remains visible. */
+#jluSheetPageHost .page[data-page-number="1"] .jlu-cover-native-number-hidden{visibility:hidden!important;pointer-events:none!important}
+#jluSheetPageHost .jlu-cover-live-layer{z-index:30}
+#jluSheetPageHost .jlu-cover-live:not(.jlu-cover-live-summary){background:transparent!important;letter-spacing:0;line-height:1;font-variant-numeric:tabular-nums;font-weight:800;text-shadow:0 1px 1px rgba(0,0,0,.25);padding:0;transform:none}

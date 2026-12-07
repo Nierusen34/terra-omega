@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc16-live-cover";
+var VERSION="20261207-sheet-native-v5rc17-cover-finish";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -460,7 +460,7 @@ async function pdfWithArt(art,placement=artSettings(activeSheet()),cover=coverSe
   const original=await originalPdf();
   // Load once during the online opening so the PWA can cache this dependency.
   const lib=await import(PDFLIB_URL);
-  if(!art&&!cover.name&&cover.tier==="D"&&cover.layer==="Enraged")return original.slice();
+  // Always prepare the cover numeric widgets, including an uncustomized sheet.
   const pdf=await lib.PDFDocument.load(original.slice(),{updateMetadata:false});
   if(art){
     if(!/^data:image\/(png|jpeg|webp);base64,/i.test(art))throw Error("Formato de imagem não suportado");
@@ -470,6 +470,14 @@ async function pdfWithArt(art,placement=artSettings(activeSheet()),cover=coverSe
     pdf.getForm().getButton("HeroArt").setImage(embedded,lib.ImageAlignment.Center);
   }
   applyOriginalCover(pdf,lib,cover);
+  // Clear the baked default appearances without touching the artwork or chrome.
+  // The actual values are still supplied through annotationStorage for PDF export.
+  const form=pdf.getForm();
+  const blank=pdf.context.register(pdf.context.flateStream("",{Type:"XObject",Subtype:"Form",BBox:[0,0,1,1],Resources:{}}));
+  for(const name of COVER_NUMERIC_FIELDS){
+    const field=form.getTextField(name);
+    for(const widget of field.acroField.getWidgets())widget.setNormalAppearance(blank);
+  }
   return pdf.save({updateFieldAppearances:false});
 }
 async function refreshNativeDocument(){
@@ -668,6 +676,7 @@ function syncCalculatedOverlay(name,w,value){
 }
 // Cover coordinates are percentages of the original PDF page, not points.
 // Render the live summary independently of readonly AcroForm appearances.
+const COVER_NUMERIC_FIELDS=new Set(["Potency Cover","Accuracy Cover","Agility Cover","Resistance Cover","Mind Cover","Spirit Cover","Attack Cover","Resolve Cover","Defense Cover","DMG Reduction Cover","PAX Cover Total"]);
 function syncLiveCover(values){
  const page=el("jluSheetPageHost")?.querySelector('.page[data-page-number="1"]');
  if(!page||!schema?.cover)return;
@@ -684,7 +693,11 @@ function syncLiveCover(values){
   node.textContent=String(values[name]??"");
   const scale=page.clientWidth/schema.pageWidth;
   if(summary){let size=10*scale;node.style.fontSize=size+"px";while(size>4*scale&&node.scrollHeight>node.clientHeight+1){size-=.5*scale;node.style.fontSize=size+"px";}}
-  else node.style.fontSize=12*scale+"px";
+  else {
+   const large=["Resolve Cover","Defense Cover","DMG Reduction Cover"].includes(name);
+   node.style.fontSize=(large?19:16)*scale+"px";
+   node.style.fontFamily=nativeFonts.numbers?'"'+nativeFonts.numbers+'",Exo,Arial,sans-serif':"Exo,Arial,sans-serif";
+  }
  }
 }
 function syncNativeFields(){
@@ -699,6 +712,10 @@ function syncNativeFields(){
    const button=w.type==="checkbox"||w.type==="radiobutton";
    const option=nativeOption(name,w,widgets),selected=value===String(option);
    nativeDoc.annotationStorage.setValue(w.id,{value:button?selected:value});
+   if(COVER_NUMERIC_FIELDS.has(name)){
+    const coverPage=el("jluSheetPageHost")?.querySelector('.page[data-page-number="1"]');
+    if(coverPage)for(const section of coverPage.querySelectorAll('.annotationLayer section[data-annotation-id="'+CSS.escape(w.id)+'"]'))section.classList.add("jlu-cover-native-number-hidden");
+   }
    const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
    for(const node of nodes){
     styleNativeWidget(node,name,w,option);

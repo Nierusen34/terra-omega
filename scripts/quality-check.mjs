@@ -1720,6 +1720,16 @@ function checkJluCoverValues(){
 }
 checkJluCoverValues();
 
+function checkJluCoverFinish(){
+ const s=read("js/jlu-sheet.js"),css=read("css/jlu-sheet.css");
+ const start=s.indexOf("const COVER_NUMERIC_FIELDS="),end=s.indexOf("function syncLiveCover",start);
+ const fields=new Function(s.slice(start,end)+";return COVER_NUMERIC_FIELDS;")();
+ if(fields.size!==11||!fields.has("PAX Cover Total")||!s.includes("widget.setNormalAppearance(blank)")||!s.includes('section.classList.add("jlu-cover-native-number-hidden")')||!css.includes(".jlu-cover-native-number-hidden"))fail("JLU: remoção de aparência numérica duplicada");
+ else pass("JLU: uma única camada numérica na capa");
+}
+checkJluCoverFinish();
+
+
 
 
 
