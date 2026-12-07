@@ -140,7 +140,10 @@ function set(name,value,options){
   }
   if(changed&&/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
   s.fields[name]=next;
-  if(name==="Tier"&&changed)applyTierDefaults(next);
+  if(name==="Tier"&&changed){
+    if(next==="S"&&!validTierSHistory(s.tierSPreSteps)&&Array.from({length:6},(_,i)=>num(s.fields["Attribute Base "+(i+1)])).every(v=>v===0))s.tierSPreSteps=[0,0,0,0,0,0];
+    applyTierDefaults(next);
+  }
   recalc();
   syncNativeFields();
   renderCover();renderBudget();renderMobileEditorValues();updateReferenceHint();persist(options&&options.immediate);
@@ -238,9 +241,7 @@ function recalc(){
   for(i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
     if(i===1&&exoReview.exempt)continue;
-    var steps=Math.max(0,Math.floor(base/3));
-    if(tier==="S"&&base>21)spent+=35+Math.max(0,steps-7)*10;
-    else spent+=steps*5;
+    spent+=attributePurchaseCost(base,tier,validTierSHistory(s.tierSPreSteps)?s.tierSPreSteps[i-1]:null);
   }
   [["TRAIT ","TRAIT COST "],["KNOWLEDGE ","KNOWLEDGE COST "]].forEach(function(pair){
     for(var x=1;x<=9;x++){
@@ -270,6 +271,16 @@ function recalc(){
   if(exoReview.warning)s._validation.push(exoReview.warning);
   if(num(s.purchasedResolve)>0&&num(f["Resolve Base"])<(tierRule.resolve+num(s.purchasedResolve)))s._validation.push("A Determinação base está abaixo da base do Tier mais os pontos comprados; confira o ajuste manual.");
 }
+// Livro p. 50: compras realizadas no Tier S custam 10 PAX por +3.
+function validTierSHistory(value){return Array.isArray(value)&&value.length===6&&value.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=6);}
+function attributePurchaseCost(base,tier,priorSteps){
+  const steps=Math.max(0,Math.floor(Number(base)/3)||0);
+  if(tier!=="S")return steps*5;
+  // Compatibilidade: conservar a estimativa antiga até o Editor confirmar o histórico.
+  // Não interpretar o limite +21 como regra oficial de custo.
+  if(priorSteps==null)return Math.min(steps,7)*5+Math.max(0,steps-7)*10;
+  return steps*10-Math.min(steps,priorSteps)*5;
+}
 function validateSheet(f,tier,spent){
   var warnings=creationReview(f,tier);
  const sheet=activeSheet(),bonus=permanentBonuses(f),exoReview=exoForceReview(sheet);
@@ -283,6 +294,8 @@ function validateSheet(f,tier,spent){
  if(sheet.permanentAuto&&((bonus.power&&num(f["Attribute Modifier 1"]))||(bonus.resistance&&num(f["Attribute Modifier 4"]))||(bonus.defense&&num(f["Defense Mod"]))))warnings.push("Automação passiva ativa: confira se os modificadores manuais não repetem os bônus de poderes.");
  if(f["Damage Dice"]!==TIER_RULES[tier].die)warnings.push("Dado de dano diferente do padrão do Tier; confirme se há benefício ou ajuste intencional.");
  var rule=TIER_RULES[tier];
+ if(tier==="S"&&!validTierSHistory(sheet.tierSPreSteps))warnings.push("Tier S: orçamento provisório, cálculo anterior preservado. Na Revisão da ficha, confirme os incrementos +3 comprados antes do Tier S (p. 50: novas compras custam 10 PAX). Para criação direta no S, confirme zero nos seis atributos.");
+ if(tier==="S"&&validTierSHistory(sheet.tierSPreSteps)&&sheet.tierSPreSteps.some((n,i)=>n>Math.max(0,Math.floor(num(f["Attribute Base "+(i+1)])/3))))warnings.push("Tier S: um atributo está abaixo do histórico confirmado; revise as compras anteriores.");
   if(tier==="E"){warnings.push("Tier E: humano comum ou ameaça básica (p. 37). Os valores base vêm da Ficha Rápida; a criação padrão de Heróis começa no Tier D (p. 49–50).");if(num(f["PAX TOTAL"])===40&&num(f["Resolve Base"])===12+Math.max(0,Math.floor(num(activeSheet().purchasedResolve))))warnings.push("Possível configuração antiga de Tier E com valores de D. Use Restaurar bases do Tier se não forem ajustes intencionais.");}
   for(var i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
@@ -1289,7 +1302,7 @@ function renameSheet(){
   s.title=next;s.manualTitle=true;persist(true);renderSheetList();
 }
 function deleteSheet(){
-  if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";delete s.artPlacement;delete s.purchasedResolve;delete s.exoForce;delete s.evolution;delete s.kitCredit;delete s.originGrants;delete s.autoCosts;delete s.publicDossier;delete s.permanentAuto;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();return;}
+  if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";delete s.artPlacement;delete s.purchasedResolve;delete s.exoForce;delete s.evolution;delete s.kitCredit;delete s.originGrants;delete s.autoCosts;delete s.publicDossier;delete s.permanentAuto;delete s.tierSPreSteps;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();return;}
   if(!confirm("Excluir esta ficha salva neste navegador?"))return;state.items=state.items.filter(function(x){return x.id!==activeId;});activeId=state.items[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
 }
 function exportSheet(){
@@ -1300,6 +1313,7 @@ function exportSheet(){
 // Preserve explicit mechanical choices; never infer them from already-derived totals.
 function restoreAutomationMetadata(target,source){
  for(const key of ["permanentAuto","originGrantReview"])if(typeof source[key]==="boolean")target[key]=source[key];
+ if(Array.isArray(source.tierSPreSteps)&&source.tierSPreSteps.length===6&&source.tierSPreSteps.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=6))target.tierSPreSteps=source.tierSPreSteps.slice();
  if(source.autoCosts&&typeof source.autoCosts==="object"&&!Array.isArray(source.autoCosts)){
   target.autoCosts=Object.fromEntries(Object.entries(source.autoCosts).filter(([k,v])=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)&&Object.hasOwn(target.fields,k)&&typeof v==="string"&&v===target.fields[k]&&/^\d+$/.test(v)));
  }
@@ -2235,6 +2249,21 @@ function reviewSheet(){
   recalc();const d=reportDialog("jluReviewDialog","Revisão da ficha"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();
   h.append(refElement("h2",get("HERO NAME")||"Nova ficha"),refElement("p","Tier "+get("Tier")+" · "+get("PAX AVAILABLE")+" PAX disponíveis"));
   const sheet=activeSheet(),f=sheet.fields,bonus=permanentBonuses(f),auto=sheet.permanentAuto===true;
+ if(f.Tier==="S"){
+   const box=refElement("section",undefined,"jlu-ref-ability");
+   box.append(refElement("h3","Histórico de compras de Atributo — Tier S"),refElement("p","Cada +3 adquirido no Tier S custa 10 PAX. Informe quantos incrementos de +3 foram comprados nos Tiers anteriores, a 5 PAX. Criação direta no S: zero em todos. Não inclua bônus de Poder ou Origem."));
+   const prior=validTierSHistory(sheet.tierSPreSteps)?sheet.tierSPreSteps:null,inputs=[];
+   for(let i=0;i<6;i++){
+     const label=refElement("label",ATTR_LABELS[i]+" — incrementos anteriores: "),input=refElement("input");input.type="number";input.min=0;input.max=Math.min(6,Math.max(0,Math.floor(num(f["Attribute Base "+(i+1)])/3)));input.step=1;input.value=prior?String(prior[i]):"";input.setAttribute("aria-label",ATTR_LABELS[i]+" incrementos anteriores ao Tier S");label.append(input);box.append(label);inputs.push(input);
+   }
+   const status=refElement("p",prior?"Histórico confirmado.":"Histórico não confirmado: cálculo anterior provisório.");
+   const save=refElement("button","Confirmar histórico de Atributos");save.type="button";save.onclick=()=>{
+     const values=inputs.map(x=>Number(x.value));
+     if(inputs.some((x,i)=>!trim(x.value)||!Number.isSafeInteger(values[i])||values[i]<0||values[i]>Number(x.max))){status.textContent="Preencha os seis campos com inteiros dentro dos limites.";return;}
+     if(!confirm("Confirmar histórico de compras e recalcular o orçamento?"))return;
+     sheet.tierSPreSteps=values;refreshSheetTools();d.close();reviewSheet();
+   };box.append(status,save);h.append(box);
+ }
  h.append(refElement("h3","Memória de cálculo"),refElement("p","Base + modificador manual + bônus automático (quando ativado)."));
  const toggle=refElement("button",auto?"Desativar bônus automáticos":"Ativar bônus automáticos confirmados");toggle.type="button";
  toggle.onclick=()=>{if(!auto&&!confirm("Ativar Superforça e Resistência Aprimorada? A interpretação atual de Corpo Robusto (+2 Resistência por Grau) está em revisão por ambiguidade da p. 129; confira com o Editor. Retire dos modificadores manuais apenas os bônus já lançados, para evitar duplicidade. A RD e a iniciativa são demonstradas separadamente."))return;sheet.permanentAuto=!auto;recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);d.close();reviewSheet();};h.append(toggle);
@@ -2254,7 +2283,7 @@ const WIZARD_STEPS=[
   ["Tier","Escolha o Tier. As bases são atualizadas pela ficha (p. 49–50).",["Tier"]],
   ["Origem","Escolha a Origem e consulte o Kit e os benefícios antes de registrá-los (p. 53–59).",["Origin","Origin Line 1","Origin Line 2","Origin Line 3","Origin Line 4"]],
   ["Arquétipo","Escolha o Arquétipo e as habilidades permitidas pelo Tier (p. 60–69).",["Archetype","Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"]],
-  ["Atributos","Distribua os atributos. Compras diretas: 5 PAX por +3, com exceções do Tier S (p. 50–53).",Array.from({length:6},(_,i)=>"Attribute Base "+(i+1))],
+  ["Atributos","Distribua os atributos. Compras diretas: 5 PAX por +3; no Tier S, 10 PAX por +3 adquirido neste Tier. Confirme o histórico na Revisão da ficha (p. 50–53).",Array.from({length:6},(_,i)=>"Attribute Base "+(i+1))],
   ["Poderes","Escolha os poderes e informe os Graus e custos. Confirme Kit, requisitos e descontos (p. 71–79).",[]],
   ["Conhecimentos e Traços","Registre conhecimentos e traços, inclusive benefícios gratuitos (p. 182–196).",[]],
   ["Detalhes finais","Nome, identidade, limitações e revisão (p. 196–199).",["HERO NAME","SECRET IDENTITY","LIMITATION 1","LIMITATION 2","LIMITATION 3"]]
