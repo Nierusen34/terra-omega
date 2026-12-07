@@ -2274,6 +2274,24 @@ function checkJluTableTools(){
 }
 checkJluTableTools();
 
+function checkJluSessionImport(){
+ const s=read("js/table-mode.js");
+ const start=s.indexOf("function sheetInitiative("),end=s.indexOf("const THREAT_TIERS",start);
+ const participant=new Function("whole","id",s.slice(start,end)+";return sheetParticipant;")((v,min,max,fallback=0)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.trunc(Number(v)))):fallback,()=>"synthetic");
+ const sheet={title:"Teste",fields:{Tier:"C","Resolve Total":"40","Resolve Pool":"17",Tired:"Yes",Wounded:"Yes",Defeated:"Off","Attribute Total 3":"3","Defense Total":"18","Damage Reduction":"2","Attack Total":"4","Damage Total":"1d6 + 3"}};
+ const original=JSON.stringify(sheet),fresh=participant(sheet),resume=participant(sheet,true);
+ let ok=fresh.resolve===40&&fresh.max===40&&fresh.condition===""&&resume.resolve===17&&resume.max===40&&resume.condition==="Cansado, Ferido"&&resume.initiative===13&&resume.defense===18&&resume.rd===2&&resume.attack===4&&resume.damage==="1d6 + 3"&&JSON.stringify(sheet)===original;
+ for(const [pool,expected] of [["0",0],["99",40],["",40],["invalid",40],["-1",40],["1.5",40]]){
+  const copy={...sheet,fields:{...sheet.fields,"Resolve Pool":pool}};
+  if(participant(copy,true).resolve!==expected)ok=false;
+ }
+ if(participant({...sheet,fields:{...sheet.fields,Defeated:"Yes"}},true).condition!=="Cansado, Ferido, Derrotado")ok=false;
+ if(!s.includes('importMode.value==="Continuar sessão"')||!s.includes("sheetParticipant(data.sheet,continuing)"))ok=false;
+ if(ok)pass("JLU: nova sessão e continuação, DET zero, condições, limites e cópia independente");else fail("JLU: importação de estado de sessão");
+}
+checkJluSessionImport();
+
+
 function checkJluPublicLibrary(){
  const s=read("js/jlu-sheet.js"),c=read("js/characters.js"),a=read("api/jlu-sheets.js");
  if(!s.includes("function publicGallery()")||!s.includes("await openShared(requested)")||!c.includes("r.dossier===characterName")||!c.includes('visibility!=="public"')||!a.includes('dossier:s.publicDossier||""'))fail("JLU: vínculo explícito ou galeria ausente");
