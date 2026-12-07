@@ -154,3 +154,8 @@ PDF local pp. 147–154 e Ficha Rápida pp. 2–3 reabertos diretamente via pdft
 | Toxinas | 4 | 6 | Retaliação Venenosa 2 Dano Elemental ao ser acertado corpo a corpo, não bônus de Dano global; Desastre Químico termina p. 153. |
 
 66/94 entradas acumuladas, 510 habilidades de Superpoderes com Grau, 10 adaptações, 12 modalidades sensoriais e 50 técnicas marciais. Todos os 62 Poderes classificados como Superpoderes (pp. 80–152, início) foram submetidos aos lotes de revisão de metadados; quatro entradas de Treinamento Marcial. Isso não certifica todas as interações de combate. Nota de Regeneração só reconhece uma linha explícita; benefício concedido por outro Poder e duplicidade exigem revisão. Nenhuma ficha ou participante existente modificado. Próxima Magia pp. 153–165: Feitiçaria, Artes Ocultas, Pacto das Trevas, Preço da Magia. Pendências editoriais anteriores preservadas.
+
+
+## Tecnologia e Artefatos — retomada 07/12/2026
+- Tecnologia: 56273b6 e a9be3bf; seis entradas, 44 registros internos. Metadados de custos/ativação, opções selecionáveis e avisos de efeitos condicionais; não alterar fichas reais. GitHub Actions apresentou startup_failure nos runs 47900414956 e 47900405535; Pages 47902365863 estava na fila. Não certificar deploy ou Quality Gate.
+- Artefatos lote inicial: 35329d8; PDF local pp. 170–175 consultado diretamente. Ampulheta do Homem-Hora, Anel do Lanterna Verde e Anel da Lanterna Violeta: 27 registros de metadados ajustados; custos de construtos e efeitos condicionais. Revisão complementar das características únicas violetas na p. 176, testes e deploy pendentes. Não certificar estes Artefatos integralmente. Próxima Armadura Égide após concluir p. 176. Magia ainda sem confirmação documental. Versão oficial permanece 2.0.
