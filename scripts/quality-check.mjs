@@ -2022,6 +2022,39 @@ function checkJluSuperpowersTen(){
 }
 checkJluSuperpowersTen();
 
+function checkJluMagicTechnologyReview(){
+ const entries=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const entry=n=>entries.find(e=>norm(e.name)===norm(n));
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
+ const {powerPurchaseReview}=new Function("refNorm",source.slice(start,end)+";return {powerPurchaseReview};")(norm);
+ const assert=(condition,message)=>{if(!condition)throw Error(message);};
+ try{
+  const occult=entry("Artes Ocultas");
+  for(const [fields,allowed] of [[{},false],[{"KNOWLEDGE 1":"Ocultismo"},true],[{"Knowledge 9":"OCULTISMO"},true],[{"KNOWLEDGE 1":"Tecnologia"},false],[{"Powers Line 1":"Ocultismo"},false],[{"KNOWLEDGE COST 1":"Ocultismo"},false],[{"KNOWLEDGE 1":"Sem Ocultismo"},false]]){
+   assert(!powerPurchaseReview({fields},occult,null)===allowed,"Requisito Ocultismo");
+  }
+  for(const [name,count] of [["Feitiçaria",26],["Pacto das Trevas",15]]){
+   const e=entry(name),abilities=e.sections.filter(s=>!/^GRAU /.test(s.name));
+   assert(e.cost===6&&e.reviewedActivation&&abilities.length===count,name);
+   for(const s of abilities)assert(s.resolve===[0,1,2,4,6,8][s.grade]&&!!s.activation&&!!e.builtInEffects[s.name]?.text,s.name);
+  }
+  assert(occult.sections.filter(s=>s.optionList).length===16,"Rituais selecionáveis");
+  for(const s of occult.sections.filter(s=>!/^GRAU /.test(s.name)))assert(!!occult.builtInEffects[s.name]?.text,s.name);
+  for(const [name,cost] of [["Aliado Robótico",4],["Arma de Energia",4],["Exoesqueleto",8],["Esferas Tecnológicas",4],["Mochila a Jato",4],["Mecha Gigante",10]]){
+   const e=entry(name);
+   assert(e.cost===cost&&e.reviewedActivation,name);
+   for(const s of e.sections)assert(!!e.builtInEffects[s.name]?.text,s.name);
+  }
+  const section=(n,s)=>entry(n).sections.find(x=>x.name===s);
+  assert(section("Esferas Tecnológicas","Modo Defesa").activation==="Ação Livre","Modo Defesa");
+  assert(section("Mecha Gigante","Protocolo de Ancoragem").resolve===8&&section("Mecha Gigante","Protocolo de Ancoragem").costLabel.includes("5 por Rodada"),"Ancoragem");
+  pass("JLU: requisito Ocultismo, 62 habilidades/rituais de Magia e seis Tecnologias");
+ }catch(e){fail("JLU Magia/Tecnologia: "+e.message);}
+}
+checkJluMagicTechnologyReview();
+
+
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
  const start=source.indexOf("function permanentBonuses("),end=source.indexOf("function recalc(",start);
