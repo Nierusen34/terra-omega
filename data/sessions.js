@@ -40,7 +40,9 @@ window.TerraOmegaData.sessions = [
       "Downtown",
       "Coral Gate"
     ],
-    "consequences": [],
+    "consequences": [
+      "Millie é colocada em uma casa misteriosa no Emaranhado por obra de uma mulher de cabelos rubros."
+    ],
     "visibility": "public",
     "links": []
   }
