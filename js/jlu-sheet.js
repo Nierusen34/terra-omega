@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-validation";
+var VERSION="20261207-sheet-native-v5rc22-origin-review";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -229,7 +229,7 @@ function recalc(){
     const expected=entry?powerStandardCost(s,spec.name,entry,refMatch(f.Origin,"Origem")):null;
     const auto=Object.hasOwn(s.autoCosts||{},key)&&String(s.autoCosts[key])===String(f[key]);
     if(expected!=null&&(!trim(f[key])||auto)){f[key]=String(expected);(s.autoCosts??={})[key]=f[key];}
-    else if(expected==null&&auto){f[key]="";delete s.autoCosts[key];}
+    else if(expected==null&&auto&&!powerPurchaseReview(s,entry,refMatch(f.Origin,"Origem"))){f[key]="";delete s.autoCosts[key];}
     spent+=Math.max(0,num(f[key]));
   }
   f["PAX AVAILABLE"]=String(num(f["PAX TOTAL"])-spent);
@@ -270,7 +270,7 @@ function validateSheet(f,tier,spent){
       if(!entry){warnings.push("Entrada não reconhecida no catálogo: "+value+". Confira a regra e o custo com o Editor.");continue;}
       const grade=kind==="Poder"?refGrade(value):null;
       if(kind==="Poder"){
-        if(refNorm(entry.name)==="forca de aceleracao"&&refNorm(origin?.name)!=="velocista")warnings.push("Força de Aceleração: somente Velocistas podem adquirir este Poder (p. 103). Revise a Origem; não há custo automático para esta combinação.");
+        const purchaseReview=powerPurchaseReview(activeSheet(),entry,origin);if(purchaseReview)warnings.push(purchaseReview);
         if(entry.cost!=null&&!grade)warnings.push(entry.name+": informe o Grau para validar.");
         if(grade&&limit&&grade>limit)warnings.push(entry.name+": Grau "+grade+" acima do limite de Tier "+tier+".");
         if(grade&&limit&&grade===limit){atMax++;if(origin?.name==="Metahumano"){if(atMax>1)warnings.push("Metahumano: apenas um Poder pode atingir o Grau máximo do Tier (p. 57).");}else if(powerKit(origin,entry)===false)warnings.push(entry.name+": confirme se pertence ao Kit de Origem para atingir o Grau máximo (p. 49).");}
@@ -1179,9 +1179,16 @@ function powerKit(origin,entry){
   if(kit.some(k=>k.startsWith("manipulacao elemental"))&&["aerocinese","criocinese","eletrocinese","hidrocinese","pirocinese"].includes(n))return null;
   return false;
 }
+function powerPurchaseReview(sheet,entry,origin){
+  if(!entry)return "";
+  const n=refNorm(entry.name),o=refNorm(origin?.name),tier=String(sheet.fields.Tier||"").toUpperCase();
+  if(n==="forca de aceleracao"&&o!=="velocista")return "Força de Aceleração: somente Velocistas podem adquirir este Poder (p. 103). Revise a Origem; não há custo automático para esta combinação.";
+  if(o==="velocista"&&entry.page>=80&&entry.page<=152&&powerKit(origin,entry)===false)return entry.name+": Velocistas não podem adquirir Superpoderes fora do Kit (pp. 58–59). Custo registrado preservado para revisão; não há sugestão automática.";
+  if(o==="novo deus"&&["A","S"].includes(tier)&&powerKit(origin,entry)===false)return entry.name+": Ascensão Divina (p. 58): confira se é o único Poder fora do Kit escolhido pelo custo padrão; os demais seguem o custo dobrado. Informe o custo manualmente.";
+  return "";
+}
 function powerStandardCost(sheet,field,entry,origin){
-  // p. 103: restriction overrides the general rule for purchases outside the Kit.
-  if(refNorm(entry.name)==="forca de aceleracao"&&refNorm(origin?.name)!=="velocista")return null;
+  if(powerPurchaseReview(sheet,entry,origin))return null;
   if(entry.fixedCost!=null)return entry.fixedCost;
   const degree=refGrade(sheet.fields[field]),member=powerKit(origin,entry);
   if(entry.cost==null||!degree||member==null||(!member&&origin?.name==="Humano"))return null;

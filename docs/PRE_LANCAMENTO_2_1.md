@@ -13,3 +13,8 @@ Estado: Release Candidate, congelamento de novas funcionalidades. Produção con
 
 ## Próxima ação
 Verificar o commit de segurança pré-lançamento e sua publicação; obter logs da auditoria automática. Prosseguir com revisão de permissões, segurança e auditoria mecânica; registrar bloqueios reais. O firewall requer reautenticação do usuário, e a migração dos spoilers exige decisão explícita. O beta exige participação dos jogadores. Não adicionar grandes recursos antes da versão 2.1.
+
+## Evidências da retomada — 07/12/2026
+- 5266594: quality, browser, smoke e auditoria ampla aprovados (47873123246, 47873123330, 47873530365). 8b2bf29: segurança de cache e teste local de login aprovados, publicação confirmada (47873938437, 47873938396); auditoria pós-deploy ainda a conferir.
+- Revisão mecânica em andamento: bases de Tier D–S e categorias/custos de catálogo conferidos parcialmente pelo livro; restrições de Velocista e exceção Ascensão Divina revisadas com testes novos. Efeitos individuais, benefícios de Origem, equipamentos, casos especiais, revisão de Tier S, exportação/compartilhamento e demais cenários continuam sujeitos a cobertura explícita.
+- Bloqueios de release mantidos: WAF sem acesso de leitura, decisão de spoilers, teste autenticado em aparelhos reais, restauração isolada e beta de sessão real. Versão oficial permanece 2.0.

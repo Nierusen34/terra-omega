@@ -1853,6 +1853,15 @@ function checkJluTensionAndRestrictions(){
  const f={fields:{Origin:"Metahumano","Powers Line 1":"Força de Aceleração Grau 2"}};
  if(cost(f,"Powers Line 1",e("Força de Aceleração"),e("Metahumano"))!==null||!s.includes("somente Velocistas podem adquirir"))fail("JLU: Força de Aceleração restrita a Velocistas");
  else pass("JLU: restrição específica p. 103 prevalece sobre custo fora do Kit p. 53");
+ const speed={fields:{Tier:"B",Origin:"Velocista","Powers Line 1":"Pirocinese Grau 2"}};
+ const god={fields:{Tier:"A",Origin:"Novo Deus","Powers Line 1":"Pirocinese Grau 2"}};
+ const speedKit={fields:{Tier:"B",Origin:"Velocista","Powers Line 1":"Eletrocinese Grau 2"}};
+ if(cost(speed,"Powers Line 1",e("Pirocinese"),e("Velocista"))!==null||
+    cost(speedKit,"Powers Line 1",e("Eletrocinese"),e("Velocista"))!==10||
+    cost(god,"Powers Line 1",e("Pirocinese"),e("Novo Deus"))!==null||
+    cost({...god,fields:{...god.fields,Tier:"B"}},"Powers Line 1",e("Pirocinese"),e("Novo Deus"))!==20||
+    !s.includes('&&auto&&!powerPurchaseReview(s,entry'))fail("JLU: restrição de Velocista ou exceção de Novo Deus");
+ else pass("JLU: Kit Velocista, Ascensão Divina e preservação dos custos em revisão (pp. 58–59)");
  const a=t.indexOf("const TENSION_DIFFICULTIES="),b=t.indexOf("function renderTensionReference(",a);
  const calc=new Function(t.slice(a,b)+";return tensionReference;")();
  const expected={D:[12,15,18,21,26],C:[15,18,21,24,28],B:[18,21,24,27,31],A:[21,25,29,33,36],S:[45,48,50,55,60]};
