@@ -1722,6 +1722,28 @@ function checkJluOriginChoices(){
  if(!ok)fail("JLU: escolhas explícitas de Origem");else pass("JLU: tradição mágica, elemento de Construto e Ascensão Divina; ausência e duplicidade");
 }
 checkJluOriginChoices();
+function checkJluMartialReview(){
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function martialTraining("),end=source.indexOf("function powerSections(",start);
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const {martialTraining,martialTechniqueInfo,martialChoiceCount}=new Function("refNorm",source.slice(start,end)+";return {martialTraining,martialTechniqueInfo,martialChoiceCount};")(norm);
+ const cat=JSON.parse(read("data/jlu-reference-index.json")).entries,entries=cat.filter(martialTraining);
+ let ok=entries.length===3,count=0,passives=0;
+ for(const e of entries){
+  if(e.cost!==6)ok=false;
+  for(const s of e.sections){
+   const m=martialTechniqueInfo(s);
+   if(/^GRAU\s+\d+$/i.test(s.name)){if(m!==null)ok=false;continue;}
+   count++;if(!m){ok=false;continue;}
+   if(m.passive){passives++;if(m.resolve!==null)ok=false;}
+   else if(m.resolve!==[0,1,2,4,6,8][s.grade])ok=false;
+  }
+ }
+ for(let g=1;g<=5;g++)if(martialChoiceCount(g)!==g+1)ok=false;
+ const extra=cat.find(e=>norm(e.name)==="treinamento adicional");
+ if(extra?.fixedCost!==3||martialTraining(extra)||martialChoiceCount(0)!==null||count!==50||!source.includes('additional?null:schema.fields.find')||!source.includes('martial?"eligible":"current"'))ok=false;
+ if(!ok)fail("JLU: revisão de Treinamento Marcial ("+count+" técnicas)");else pass("JLU: 50 técnicas marciais, "+passives+" passivas, custos de ativação por Grau e compra repetível");
+}
+checkJluMartialReview();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-origin-choices";
+var VERSION="20261207-sheet-native-v5rc22-martial-review";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -333,6 +333,9 @@ function validateSheet(f,tier,spent){
       const expected=kind==="Poder"?powerStandardCost(activeSheet(),spec.name,entry,origin):grantedNonPower?0:entry.fixedCost;
       if(expected!=null&&cost&&!/^(free|gratis|grátis)$/i.test(cost)&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
+    const martialEntries=schema.fields.filter(s=>refKind(s.name)==="Poder").map(s=>refMatch(f[s.name],"Poder")).filter(Boolean);
+    if(martialEntries.some(e=>refNorm(e.name)==="treinamento adicional")&&!martialEntries.some(martialTraining))warnings.push("Treinamento Adicional exige um Treinamento Marcial já adquirido (p. 78).");
+    if(martialEntries.some(martialTraining))warnings.push("Treinamento Marcial: confira as técnicas escolhidas (2 no Grau 1, no máximo uma Passiva; +1 por Grau posterior) e compras adicionais. Bônus condicionados ao tipo de arma e efeitos escolhidos não são presumidos (pp. 73–78).");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1392,6 +1395,21 @@ async function unlinkEffectPack(d){if(!confirm("Remover somente as descrições 
 let effectAnchorPromise=null;
 function effectKey(text){return refNorm(String(text||"").replace(/\u00ad/g,""));}
 function effectHash(text){let h=2166136261;for(const c of effectKey(text))h=Math.imul(h^c.charCodeAt(0),16777619);return h&65535;}
+// Livro pp. 73–78: técnicas são escolhas; Grau não equivale a aquisição.
+function martialTraining(entry){
+  return entry?.kind==="Poder"&&["artes marciais","armas brancas","atirador"].includes(refNorm(entry.name));
+}
+function martialTechniqueInfo(section){
+  const name=String(section.name||""),grade=Number(section.grade);
+  if(!grade||grade>5||/^GRAU\s+\d+$/i.test(name))return null;
+  const activation=name.match(/\((Passiva|Reação|Ação Livre|\d+ Ações|\d+ Ação)\)\)*$/i)?.[1];
+  if(!activation)return null;
+  const passive=refNorm(activation)==="passiva";
+  return {activation,passive,resolve:passive?null:[0,1,2,4,6,8][grade]};
+}
+function martialChoiceCount(grade){
+  return Number.isInteger(grade)&&grade>=1&&grade<=5?grade+1:null;
+}
 function powerSections(entry){
   if(entry.kind!=="Poder")return entry.sections;
   const result=[];
@@ -1642,7 +1660,9 @@ function renderReferenceDetail(d,e){
     if(instructions[e.name])h.append(refElement("p",instructions[e.name],"jlu-ref-note"));
     appendOriginGrants(h,d,e);
   }
-  const existing=schema.fields.find(x=>refKind(x.name)===e.kind&&refMatch(get(x.name),e.kind)===e)?.name;
+  const additional=e.kind==="Poder"&&refNorm(e.name)==="treinamento adicional";
+  // Compra repetível (p. 78): em consulta geral, não reutilizar a primeira compra.
+  const existing=additional?null:schema.fields.find(x=>refKind(x.name)===e.kind&&refMatch(get(x.name),e.kind)===e)?.name;
   const field=d._field||existing||(e.kind==="Origem"?"Origin":e.kind==="Arquétipo"?"Archetype":schema.fields.find(x=>refKind(x.name)===e.kind&&!trim(get(x.name)))?.name||""),matching=refMatch(get(field),refKind(field))===e;
   let grade=matching?refGrade(get(field)):null;
   const grades=[...new Set(e.sections.map(s=>s.grade).filter(Boolean))].sort((a,b)=>a-b);
@@ -1669,7 +1689,10 @@ function renderReferenceDetail(d,e){
   function showSections(){
     grade=gradeSelect?.value?Number(gradeSelect.value):null;list.replaceChildren();
     const tier=get("Tier"),tierLimit={D:2,C:3,B:4,A:5}[tier];
+    const martial=martialTraining(e);
     flags.textContent=e.kind==="Poder"?(grade==null?"Informe um Grau para separar habilidades atuais e futuras.":"Grau "+grade+" · Habilidades dos Graus adquiridos, salvo exceções específicas do livro."):"";
+    if(martial)flags.textContent=(grade?"Grau "+grade+" · "+martialChoiceCount(grade)+" técnicas escolhidas pela progressão normal. ":"")+"No Grau 1, escolha 2 técnicas de Grau 1, no máximo uma Passiva; a cada Grau posterior, escolha mais uma técnica de Grau igual ou inferior. Treinamento Adicional pode conceder outras técnicas. Consultar não significa adquirir (pp. 73–78).";
+    if(additional)flags.textContent="3 PAX por compra, repetível. Escolha uma técnica adicional de Treinamento Marcial que já possua; registre a técnica na ficha e confira os requisitos com o Editor (p. 78).";
     if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
     if(e.kind==="Poder"&&grade&&tierLimit&&tier!=="S"&&grade===tierLimit)flags.textContent+=" O Grau máximo do Tier é reservado ao Kit de Origem; verifique se este poder pertence ao Kit.";
     if(e.kind==="Arquétipo"){const count={E:0,D:2,C:2,B:3,A:3,S:4}[tier];flags.textContent="Escolha "+(count??"as")+" habilidades conforme o Tier; consultar não significa adquirir todas.";}
@@ -1679,11 +1702,12 @@ function renderReferenceDetail(d,e){
       if(e.kind==="Poder"&&s.grade&&s.grade!==lastDisplayedGrade&&!isGrade){const heading=refElement("h3","Grau "+s.grade,"jlu-ref-grade-heading");list.append(heading);}
       if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
-      if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?"current":"future";
-      const label=s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?"Grau "+s.grade+" · Disponível pelo Grau":"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial?"eligible":"current"):"future";
+      const label=s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
-      const meta=[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");
+      const technique=martial?martialTechniqueInfo(s):null;
+      const meta=technique?[technique.activation,technique.passive?"Sem ativação":technique.resolve+" Determinação"].join(" · "):[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");
       if(meta&&!/^(Ativação:|Custo de Ativação:)/i.test(effect?.text||""))card.append(refElement("p",meta));
       if(effect){appendPowerEffect(card,effect,effectDoc);}
       else if(isGrade&&effects!==null&&!s.summary)card.append(refElement("p","Habilidades deste Grau abaixo.","jlu-ref-note"));
@@ -1735,6 +1759,16 @@ function renderReferenceDetail(d,e){
       if(check?.checked&&mode==="outside"){
         if(refMatch(origin,"Origem")?.name==="Humano"){flags.textContent="Humanos não podem comprar Poderes fora do Kit (p. 53).";return;}
         if(!confirm("Confirmar que este Poder está fora do Kit e não possui exceção de custo?"))return;
+      }
+      // Preservar descrição de técnica escolhida já anotada na linha.
+      if(additional&&matching&&current&&refNorm(current)!==refNorm(e.name)){
+        if(!confirm("Substituir a técnica adicional registrada nesta linha?"))return;
+      }
+      if(martialTraining(e)&&matching&&current&&refNorm(current)!==refNorm(e.name+(degree?" Grau "+degree:""))){
+        if(!confirm("Esta linha contém informações adicionais. Substituir pelo nome e Grau?"))return;
+      }
+      if(additional&&!schema.fields.some(s=>refKind(s.name)==="Poder"&&martialTraining(refMatch(get(s.name),"Poder")))){
+        flags.textContent="Adquira primeiro um Treinamento Marcial (p. 78).";return;
       }
       set(field,e.name+(degree?" · Grau "+degree:""));
       if(check?.checked&&(degree||e.fixedCost!=null)){

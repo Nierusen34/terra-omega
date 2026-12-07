@@ -31,3 +31,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Revisão das 15 Origens
 - fa27869 publicado e auditado (47886474422, 47886474536, 47886893702). Matriz de auditoria em docs/AUDITORIA_ORIGENS_JLU.md. Novo pacote de escolhas explícitas e avisos, testes de regressão. Aguardar quality/deploy/auditoria. Próximo: efeitos individuais dos Poderes e integração Modo Mesa; segurança distribuída, testes autenticados reais, restauração, beta continuam bloqueadores.
+
+## Poderes — lote 1
+- 7cc2000 publicado e auditado. Treinamento Marcial revisado; quatro entradas de Poder, 50 técnicas, regras de aquisição e ativação. Novo pacote aguarda validação. Ficha sem registro estruturado de técnicas escolhidas; efeitos e consumo de Determinação continuam manuais. Próximo lote Superpoderes; não certificar 94 entradas integralmente.
