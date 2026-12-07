@@ -2069,6 +2069,39 @@ function checkJluFinalArtifacts(){
 }
 checkJluFinalArtifacts();
 
+function checkJluKnowledgeReview(){
+ const entries=JSON.parse(read("data/jlu-reference-index.json")).entries.filter(e=>e.kind==="Conhecimento");
+ const expected={
+ "Acadêmico":["Conhecimento Acadêmico","Contato na Área","Respeito dos Pares"],
+ "Acrobacia":["Escalada","Salto Acrobático","Corrida Livre"],
+ "Artes":["Performance Inspiradora","Arte Incomparável","Performance Curativa"],
+ "Ciências Biológicas":["Análise Forense","Síntese Rápida","Gene Metahumano"],
+ "Mundo Corporativo":["Recursos Ilimitados","Guerra Burocrática","Advogados de Plantão"],
+ "Diplomacia":["Etiqueta Universal","Negociador","Imunidade Diplomática"],
+ "Engenharia":["Engenheiro de Campo","Planta do Lugar","Equipamento Improvisado"],
+ "Espionagem":["Mestre do Disfarce","Documentos Falsos","Memória Eidética"],
+ "Estratégia":["Plano B","Manobra Número 52!","Análise Tática"],
+ "Investigação":["Lupa na Mão","Você Não Aguenta a Verdade!","Tenho um Palpite"],
+ "Liderança":["Em Formação!","Comigo!","Controlem a Situação!"],
+ "Medicina":["Primeiros Socorros","Médico de Campo","Eu Sou o Cirurgião"],
+ "Mundo do Crime":["Eu Conheço um Cara","Linguagem das Ruas","Rota de Fuga"],
+ "Ocultismo":["Mente Arcana","Faro Mágico","Amuleto Mágico"],
+ "Pilotagem":["Piloto de Fuga","Manobra Arriscada","Cavalo de Pau Heroico"],
+ "Psicologia":["Leitura Comportamental","Gatilho Emocional","Sessão Terapêutica"],
+ "Subterfúgio":["Passar Batido","Escapista","Golpe Desprevenido"],
+ "Sobrevivência":["Faro de Caçador","Encontrar Abrigo","Camuflagem Natural"],
+ "Tecnologia":["Hacker","Rato de Tecnologia","Apetrecho Tecnológico"]
+ };
+ let ok=entries.length===19;
+ for(const [name,names] of Object.entries(expected)){
+  const e=entries.find(x=>x.name===name);
+  if(!e||e.fixedCost!==4||e.page<183||e.page>188||e.sections.length!==3||e.sections.some((s,i)=>s.name!==names[i]||s.grade!=null||!s.summary))ok=false;
+ }
+ if(ok)pass("JLU: 19 Conhecimentos, 57 habilidades, 4 PAX por Conhecimento e ausência de Graus (pp. 182–188)");else fail("JLU: catálogo de Conhecimentos pp. 182–188");
+}
+checkJluKnowledgeReview();
+
+
 
 
 function checkJluModifiers(){
