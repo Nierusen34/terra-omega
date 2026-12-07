@@ -101,3 +101,5 @@ Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualiz
 
 ## Poderes — lote 9: Superpoderes pp. 134–140
 - e0e7d66 READY na Vercel; Quality Gate 47898547152 aprovado, deploy 47898546765 ainda em execução na consulta anterior. Auditoria 2c947cf/47898188108 aprovada. PDF local pp. 134–140 e Ficha Rápida pp. 2–3 reabertos via pdftotext. Cinco Poderes, 31 habilidades e 12 modalidades sensoriais. Correções de ativação/custo, avisos de invocação, Condição e ambiente; Sentidos Aprimorados admite escolha e preço explícitos na biblioteca, cálculo condicionado a escolha inequívoca e regras de Kit. Não alterar fichas reais, custos manuais ou inventar opções. Testes 60 combinações e regressões; confirmar quality/deploy/auditoria. Próximo Teletransporte. Versão oficial 2.0.
+
+- Ajuste preventivo no teste sintético do lote 9: busca de Origem separada da busca de Poder, para validar efetivamente Metahumano, Humano e Meta-Animal. Nenhuma alteração de regra ou ficha. Confirmar nova execução.

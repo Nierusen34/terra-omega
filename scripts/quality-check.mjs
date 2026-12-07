@@ -1949,7 +1949,8 @@ function checkJluSuperpowersEight(){
  const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
  const {senseChoice,powerStandardCost,SENSE_CHOICES}=new Function("refNorm",source.slice(start,end)+";return {senseChoice,powerStandardCost,SENSE_CHOICES};")(norm);
- const field="Powers Line 1",meta=e("Metahumano"),human=e("Humano"),animal=e("Meta-Animal");
+ const origin=n=>cat.entries.find(x=>x.name===n&&x.kind==="Origem");
+ const field="Powers Line 1",meta=origin("Metahumano"),human=origin("Humano"),animal=origin("Meta-Animal");if(!meta||!human||!animal)ok=false;
  const options=SENSE_CHOICES.flatMap(v=>v.choices.map(name=>({name,group:v.name,price:v.price})));
  for(const v of options){
  for(let g=1;g<=5;g++){
