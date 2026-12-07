@@ -568,6 +568,16 @@ function validateSheet(f,tier,spent){
     if(auditedPowerGrades.has("Feitiçaria"))warnings.push("Feitiçaria: Espírito; acesso aos efeitos do Grau adquirido e inferiores. Barreira Mística concede Defesa e RD temporárias, não permanentes (pp. 154–157).");
     if(auditedPowerGrades.has("Artes Ocultas"))warnings.push("Artes Ocultas: exige Ocultismo; dois Rituais escolhidos por Grau, além dos Efeitos Instantâneos. Confira escolhas, componentes e preparação (pp. 158–162).");
     if(auditedPowerGrades.has("Pacto Das Trevas"))warnings.push("Pacto das Trevas: Exigência do Patrono a cada Edição; descumprimento suspende habilidades durante a próxima Edição. Proteção Infernal é circunstancial (pp. 162–164).");
+    if(auditedPowerGrades.has("Tridente De Poseidon"))warnings.push("Tridente de Poseidon: concede Aquamancia, Armas Brancas e Empatia Animal no Grau do Artefato enquanto empunhado; Explosão das Águas custa 2 DET após acerto corpo a corpo (pp. 180–181).");
+    if(auditedPowerGrades.has("Orbe De Rá"))warnings.push("Orbe de Rá: concede Metamorfose Corporal, Toxinas e Regeneração no Grau do Artefato. Escudo Metamórfico: Reação/2 DET, uma vez por Cena, RD fixa 10 somente contra o ataque físico ou energético (p. 181).");
+    if(auditedPowerGrades.has("Pedra Filosofal"))warnings.push("Pedra Filosofal: custo PAX não especificado na p. 181; requer decisão do Editor. Transmutação Irrestrita: 2 Ações/4 DET; Catalisador Alquímico: dobro da DET normal de efeito G1 de Feitiçaria ou Artes Ocultas.");
+    if(auditedPowerGrades.has("Totem Tantu"))warnings.push("Totem Tantu: concede Empatia Animal, Mimetismo Animal, Resistência Aprimorada e Sentidos Aprimorados no Grau do Artefato; não presumir compras independentes (pp. 181–182).");
+    if(auditedPowerGrades.has("O Escaravelho")){
+      const g=auditedPowerGrades.get("O Escaravelho");
+      warnings.push("O Escaravelho: 3 Ações para ativar e 1 DET por Rodada ativa; concede cinco Poderes G"+Math.max(1,g-1)+" enquanto ativo (p. 182).");
+      if(g<5)warnings.push("Mente Simbiótica: Página Dupla ou Corte Editorial exige Teste de Mente contra Tensão "+(21+g)+"; falha transfere controle ao Editor até o final do próximo Turno do Herói.");
+    }
+    if(martialEntries.some(e=>refNorm(e.name)==="equipamento unico"))warnings.push("Equipamento Único: um Poder elegível por item, custo básico +2 PAX/Grau; exclui Artefatos, Força de Aceleração e Magia. Limite de itens com superpoderes: Espírito dividido por 3, mínimo 1 (p. 182). Confira composição e custo manualmente.");
     if(auditedPowerGrades.has("Laço Da Verdade")){
       const g=auditedPowerGrades.get("Laço Da Verdade");
       warnings.push("Laço da Verdade: requer Amazona; arma branca de alcance Próximo, inquebrável. Revelar a Verdade permite "+g+" perguntas a um alvo tocado pelo Laço (pp. 178–179).");
