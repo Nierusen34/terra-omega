@@ -121,7 +121,18 @@ async function commitTree(sha){
     "/repos/" + repo() + "/git/trees/" +
     encodeURIComponent(commit.tree.sha) + "?recursive=1"
   );
+  if(tree.truncated || !Array.isArray(tree.tree)){
+    const error=new Error("Árvore Git incompleta; operação cancelada sem modificar dados.");
+    error.status=409;
+    error.code="incomplete_tree";
+    throw error;
+  }
   return {commit,tree};
+}
+
+export async function listSnapshotEntries(sha){
+  const {tree}=await commitTree(sha);
+  return tree.tree.filter(item=>item && item.type==="blob");
 }
 
 async function createTreeCommit(treeSha,message,parentSha){

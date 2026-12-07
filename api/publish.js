@@ -8,7 +8,8 @@ import {
   listCommits,
   compareCommits,
   createCheckpointCommit,
-  restoreContentSnapshot
+  restoreContentSnapshot,
+  listSnapshotEntries
 } from "./_lib/github.js";
 import { parseDataAssignment, renderContentOverrides, renderTimeline } from "./_lib/data-files.js";
 import {
@@ -464,13 +465,32 @@ export default async function handler(req,res){
     const body = req.body || {};
 
     if(body.action === "export-backup"){
-      const uniquePaths=[...new Set(BACKUP_CONTENT_PATHS)];
+      // Freeze the commit before enumerating or reading any files.
+      const head=await getHead();
+      const entries=await listSnapshotEntries(head);
+      const byPath=new Map(entries.map(item=>[item.path,item]));
+      const optional=[STATIC_VAULT_PATH,"data/private-table-draft.enc.json"].filter(path=>byPath.has(path));
+      const shared=entries.filter(item=>/^data\/jlu-shared\/[^/]+\.enc\.json$/.test(item.path)).map(item=>item.path);
+      const uniquePaths=[...new Set([...BACKUP_CONTENT_PATHS,...optional,...shared])];
+      if(uniquePaths.some(path=>!byPath.has(path)) || (shared.length&&!byPath.has("data/jlu-shared/index.enc.json"))){
+        const error=new Error("Snapshot incompleto: arquivo obrigatório ou índice JLU ausente.");
+        error.status=409;throw error;
+      }
+      const maxBytes=3500000;
+      if(uniquePaths.reduce((sum,path)=>sum+Number(byPath.get(path).size||0),0)>maxBytes){
+        const error=new Error("Snapshot excede o limite de exportação JSON. Preserve o commit Git e exporte as fichas separadamente.");
+        error.status=413;throw error;
+      }
       const rows=await Promise.all(uniquePaths.map(async path=>{
-        const file=await readTextFile(path);
+        const file=await readTextFile(path,head);
+        const expected=byPath.get(path);
+        if(file.sha!==expected.sha || Buffer.byteLength(file.content,"utf8")!==expected.size){
+          const error=new Error("Snapshot inconsistente; exportação cancelada.");
+          error.status=409;throw error;
+        }
         return [path,file.content];
       }));
       const files=Object.fromEntries(rows);
-      for(const path of [STATIC_VAULT_PATH,"data/private-table-draft.enc.json"])try{files[path]=(await readTextFile(path)).content;}catch(e){if(e.status!==404)throw e;}
       const mediaPaths=new Set();
 
       for(const content of Object.values(files)){
@@ -479,9 +499,8 @@ export default async function handler(req,res){
         while((match=re.exec(String(content || "")))!==null) mediaPaths.add(match[0]);
       }
 
-      const head=await getHead();
       res.setHeader("Cache-Control","no-store, max-age=0");
-      return res.status(200).json({
+      const payload={
         ok:true,
         backup:{
           schema:"terra-omega-backup-v2",
@@ -494,10 +513,16 @@ export default async function handler(req,res){
           media_manifest:[...mediaPaths].sort(),
           notes:[
             "Conteúdo Mestre permanece criptografado neste arquivo.",
-            "Imagens binárias não são duplicadas no JSON; o manifesto registra seus caminhos no repositório."
+            "Imagens binárias não são duplicadas no JSON; preserve também o commit Git.",
+            "Fichas locais não estão neste snapshot; exporte-as no dispositivo. Preserve as chaves fora do arquivo."
           ]
         }
-      });
+      };
+      if(Buffer.byteLength(JSON.stringify(payload),"utf8")>maxBytes){
+        const error=new Error("Snapshot excede o limite de exportação JSON. Preserve o commit Git e exporte as fichas separadamente.");
+        error.status=413;throw error;
+      }
+      return res.status(200).json(payload);
     }
 
     if(body.action === "timeline-event-upsert" || body.action === "timeline-event-delete"){

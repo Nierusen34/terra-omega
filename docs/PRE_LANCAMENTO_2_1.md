@@ -18,3 +18,7 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 - 5266594: quality, browser, smoke e auditoria ampla aprovados (47873123246, 47873123330, 47873530365). 8b2bf29: segurança de cache e teste local de login aprovados, publicação confirmada (47873938437, 47873938396); auditoria pós-deploy ainda a conferir.
 - Revisão mecânica em andamento: bases de Tier D–S e categorias/custos de catálogo conferidos parcialmente pelo livro; restrições de Velocista e exceção Ascensão Divina revisadas com testes novos. Efeitos individuais, benefícios de Origem, equipamentos, casos especiais, revisão de Tier S, exportação/compartilhamento e demais cenários continuam sujeitos a cobertura explícita.
 - Bloqueios de release mantidos: WAF sem acesso de leitura, decisão de spoilers, teste autenticado em aparelhos reais, restauração isolada e beta de sessão real. Versão oficial permanece 2.0.
+
+## Recuperação e beta
+- Novo pacote de recuperação: snapshot consistente, JLU compartilhado criptografado, verificação de integridade e árvore completa, teste isolado da restauração. Aguardam validação automatizada; backup autenticado real e restauração em ambiente independente continuam necessários.
+- Guias e roteiro de beta: docs/GUIAS_E_NOTAS_PRE_LANCAMENTO_2_1.md. Ainda não são notas de uma versão lançada.

@@ -46,7 +46,7 @@ async function completeBackup(){
   try{
     var result=await backend().request("/api/publish",{method:"POST",body:{action:"export-backup"}});
     download("terra-omega-backup-"+stamp()+".json",JSON.stringify(result.backup,null,2),"application/json;charset=utf-8");
-    setStatus("Backup completo gerado. Conteúdo Mestre permanece criptografado dentro do arquivo.","success");
+    setStatus("Snapshot gerado. Cofres e fichas compartilhadas permanecem criptografados. Preserve também o commit Git, as chaves e as fichas locais.","success");
     showToast("Backup completo do Universo Oblívio exportado.","success",4500);
   }catch(error){
     console.error("Terra Omega backup export:",error);
@@ -69,7 +69,7 @@ async function exportPublicJson(){
     var source=result.backup||{};
     var files={};
     Object.keys(source.files||{}).forEach(function(path){
-      if(path==="data/private-character-data.enc.json"||path==="data/private-sessions.enc.json"||path==="data/private-static-blocks.enc.json"||path==="data/private-table-draft.enc.json")return;
+      if(path==="data/private-character-data.enc.json"||path==="data/private-sessions.enc.json"||path==="data/private-static-blocks.enc.json"||path==="data/private-table-draft.enc.json"||/^data\/private-/i.test(path)||/\.enc\.json$/i.test(path))return;
       files[path]=source.files[path];
     });
     var exported={
