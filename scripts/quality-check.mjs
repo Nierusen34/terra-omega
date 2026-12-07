@@ -1710,7 +1710,8 @@ function checkJluOriginChoices(){
  const cat=JSON.parse(read("data/jlu-reference-index.json")).entries,e=n=>cat.find(x=>norm(x.name)===norm(n)),field="Powers Line 1";
  const s={fields:{Origin:"Homo Magi",Tier:"B",[field]:"Feitiçaria Grau 3","Origin Line 1":"Tradição Mágica: Feitiçaria"}};
  let ok=powerStandardCost(s,field,e("Feitiçaria"),e("Homo Magi"))===15;
- s.fields[field]="Artes Ocultas Grau 3";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===18;
+ s.fields[field]="Artes Ocultas Grau 3";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===null;
+ s.fields["KNOWLEDGE 1"]="Ocultismo";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===18;
  s.fields["Origin Line 2"]="Tradição Mágica: Artes Ocultas";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===null;
  const c={fields:{Origin:"Construto",Tier:"B",[field]:"Hidrocinese Grau 2","Origin Line 1":"Manipulação Elemental: Hidrocinese"}};
  ok=ok&&sheetPowerKit(c,e("Construto"),e("Hidrocinese"))===true&&sheetPowerKit(c,e("Construto"),e("Pirocinese"))===false&&powerStandardCost(c,field,e("Hidrocinese"),e("Construto"))===10;
