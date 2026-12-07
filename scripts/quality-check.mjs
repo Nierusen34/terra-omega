@@ -1672,7 +1672,7 @@ function checkJluAutoCost(){
  const source=read("js/jlu-sheet.js");
  const start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
  const fn=new Function("refNorm",source.slice(start,end)+";return {powerKit,powerStandardCost};");
- const norm=x=>String(x||"").normalize("NFD").replace(/\\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const {powerKit,powerStandardCost}=fn(norm);
  const cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
  const e=n=>cat.find(x=>norm(x.name)===norm(n));
