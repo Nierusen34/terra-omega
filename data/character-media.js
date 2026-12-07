@@ -1202,9 +1202,9 @@ window.TerraOmegaData.characterMedia = {
       },
       "graph": {
         "fit": "cover",
-        "x": 50,
-        "y": 24,
-        "zoom": 1
+        "x": 68,
+        "y": 6,
+        "zoom": 2.5
       }
     }
   },
