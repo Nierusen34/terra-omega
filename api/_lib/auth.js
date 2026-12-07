@@ -54,20 +54,17 @@ export function createEditorToken(){
 }
 
 export function verifyEditorToken(token){
-  if(!token || !token.includes(".")) return false;
-  const [encoded, signature] = token.split(".",2);
-
-  if(!safeEqual(signature, sign(encoded))) return false;
-
+  if(typeof token!=="string"||token.length>2048||!(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43}$/).test(token))return false;
+  const [encoded,signature]=token.split(".");
   try {
-    const payload = JSON.parse(Buffer.from(encoded,"base64url").toString("utf8"));
-    return ["terra-omega-editor","terra-z-editor"].includes(payload.sub) && Number(payload.exp) > Math.floor(Date.now()/1000);
-  } catch {
-    return false;
-  }
+    if(!safeEqual(signature,sign(encoded)))return false;
+    const payload=JSON.parse(Buffer.from(encoded,"base64url").toString("utf8"));
+    return ["terra-omega-editor","terra-z-editor"].includes(payload.sub)&&Number.isSafeInteger(payload.exp)&&payload.exp>Math.floor(Date.now()/1000);
+  }catch{return false;}
 }
 
 export function requireEditor(req,res){
+  res.setHeader("Cache-Control","private, no-store, max-age=0");
   const header = String(req.headers.authorization || "");
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
 

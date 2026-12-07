@@ -38,3 +38,8 @@ Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualiz
 ## RC22 / validação
 - RC21 1839bdf publicada: auditoria automática 47870132404, 22/22 desktop e mobile, 52/52 testes, zero erros JS/overflow. Riot 307.616 -> 95.742 bytes em produção. WAF: projeto localizado, leitura firewall negada (404 de escopo); reautenticação Vercel necessária, não substituir configuração às cegas.
 - RC22: regra específica p. 103 limita Força de Aceleração a Velocistas, não sugere custo para combinação inválida; custos manuais preservados, alerta explícito. Campos de custo sem alteração não perdem marcador automático. Tensão no Modo Mesa baseada na tabela p. 211 (25 combinações verificadas; S usa Atributo Base; D–A Impossível é mínimo). Teste Playwright acrescentado. Confirmar publicação e auditoria. Revisão de todos os efeitos e exceções ainda não concluída; não declarar certificação integral. Migração de spoilers continua voluntária; histórico público permanece.
+
+## Transição para pré-lançamento 2.1
+- RC22 1e3eac7 confirmada na Vercel (47871914249); auditoria 47872321094: quatro jobs aprovados. Plano atualizado em docs/PRE_LANCAMENTO_2_1.md.
+- Primeiro pacote de segurança do ciclo: validação estrita de tokens, falha fechada se chave ausente, no-store centralizado, teste isolado de assinatura/expiração/formato/cache e 10 sondagens anônimas de leitura no smoke. Conferir resultados do novo commit e da produção; não afirmar aprovação antes dos logs.
+- Não abrir conversa automaticamente: usuário deve criar novo chat JLU e indicar os dois documentos. Autorização para continuar etapas técnicas já dada; congelar funcionalidades e não lançar 2.1 antes da validação final.

@@ -77,6 +77,16 @@ async function apiSmoke(){
   if(!shared.ok||!Array.isArray((await shared.json()).items))throw new Error("Biblioteca JLU compartilhada indisponível");
   const denied=await fetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
   if(denied.status!==401)throw new Error("Publicação anônima JLU não retornou 401");
+  // Read-only anonymous probes: never submit data or print private response bodies.
+  for(const path of ["api/master","api/master?action=template","api/master?action=table-draft","api/publish","api/session"]){
+    for(const authorization of [null,"Bearer invalid.token"]){
+      const headers={"cache-control":"no-cache"};if(authorization)headers.authorization=authorization;
+      const r=await fetch(root+path,{headers,redirect:"manual"});
+      if(r.status!==401)throw new Error("Acesso anônimo não rejeitado: "+path+" HTTP "+r.status);
+      if(!String(r.headers.get("cache-control")||"").includes("no-store"))throw new Error("Resposta privada sem no-store: "+path);
+    }
+  }
+  console.log("✓ 10 verificações de acesso anônimo a rotas privadas aprovadas");
   const portrait=root+"api/media?path="+encodeURIComponent("images/characters/riot.jpg")+"&v="+Date.now();
   const [full,thumb]=await Promise.all([fetch(portrait),fetch(portrait+"&thumb=1")]);
   if(!full.ok||!thumb.ok||!String(thumb.headers.get("content-type")||"").startsWith("image/"))throw new Error("Retrato ou miniatura indisponível");

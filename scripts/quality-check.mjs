@@ -1864,6 +1864,9 @@ function checkJluTensionAndRestrictions(){
  else pass("JLU: 25 referências de Tensão verificadas (p. 211)");
 }
 checkJluTensionAndRestrictions();
+const authTest=spawnSync(process.execPath,["scripts/test-editor-auth.mjs"],{encoding:"utf8"});
+if(authTest.status!==0)fail("Autenticação isolada: "+String(authTest.stderr||authTest.stdout).trim());else pass(authTest.stdout.trim());
+
 
 
 
