@@ -22,3 +22,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 ## Recuperação e beta
 - Novo pacote de recuperação: snapshot consistente, JLU compartilhado criptografado, verificação de integridade e árvore completa, teste isolado da restauração. Aguardam validação automatizada; backup autenticado real e restauração em ambiente independente continuam necessários.
 - Guias e roteiro de beta: docs/GUIAS_E_NOTAS_PRE_LANCAMENTO_2_1.md. Ainda não são notas de uma versão lançada.
+
+## Revisão da criação — 07/12/2026
+- 0fc2d17 publicado e auditado (47875640966, 47875640843, 47876068897). Novo pacote valida Sistemas de Força por Grau e confirmação, Limitação e quantidade de habilidades de Arquétipo. Testes de regressão sem fichas reais; aguardam execução. Revisão do Tier S, benefícios de Origem e efeitos individuais ainda aberta. Não lançar 2.1.

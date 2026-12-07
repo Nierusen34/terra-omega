@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-origin-review";
+var VERSION="20261207-sheet-native-v5rc22-creation-review";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -159,6 +159,33 @@ function permanentBonuses(fields){
  if(r.speedConflict)r.notes.push("Poderes incompatíveis: Força de Aceleração e Velocidade Sobre-Humana (p. 130).");
  return r;
 }
+// Livro pp. 49, 51, 167 e representação da Potência na Ficha Rápida.
+function exoForceReview(sheet){
+  const f=sheet.fields,base=num(f["Attribute Base 1"]);
+  const entries=Object.entries(f).filter(([k,v])=>/^Powers Line (?:1|2|3\.\d+)$/.test(k)&&/^(?:exoesqueleto|exo skeleton|exoskeleton)(?: |$)/.test(refNorm(v)));
+  const grade=entries.length===1?refGrade(entries[0][1]):null;
+  const expected=grade?10+3*(grade-1):null;
+  const special=[10,13,16,19,22].includes(base);
+  const exempt=sheet.exoForce===true&&expected!==null&&base===expected;
+  let warning="";
+  if(sheet.exoForce===true&&!entries.length)warning="Sistemas de Força: nenhum Exoesqueleto identificado. Não há isenção automática de PAX.";
+  else if(sheet.exoForce===true&&expected===null)warning="Sistemas de Força: registre um único Exoesqueleto com Grau explícito (p. 167). Isenção de PAX pendente.";
+  else if(sheet.exoForce===true&&!exempt)warning="Sistemas de Força (p. 167): a Potência definida pelo Exoesqueleto G"+grade+" é "+expected+". Se usar o valor no campo Base, confira a correspondência para aplicar a isenção de PAX; demais representações exigem revisão.";
+  else if(entries.length&&sheet.exoForce===undefined&&special)warning="Confirme se o Exoesqueleto possui a melhoria Sistemas de Força (p. 167). A isenção de PAX só será aplicada após confirmação explícita.";
+  return {exempt,warning};
+}
+function creationReview(f,tier){
+  const warnings=[],limit={D:2,C:2,B:3,A:3,S:4}[tier];
+  if(limit!==undefined){
+    if(!Object.keys(f).some(k=>/^LIMITATION \d+$/i.test(k)&&trim(f[k])))warnings.push("Todo Herói precisa de uma Limitação definida com o Editor (p. 49).");
+    if(trim(f.Archetype)){
+      const picks=[2,3,4,5].map(i=>trim(f["Archetype Line "+i])).filter(Boolean);
+      if(picks.length!==limit)warnings.push("Arquétipo: "+picks.length+" de "+limit+" habilidades registradas no Tier "+tier+" (p. 60). Revise as escolhas.");
+      if(new Set(picks.map(refNorm)).size!==picks.length)warnings.push("Arquétipo: habilidades repetidas; revise as escolhas (p. 60).");
+    }
+  }
+  return warnings;
+}
 function recalc(){
   var s=activeSheet();if(!s)return;
   var f=s.fields,tier=trim(f.Tier).toUpperCase();
@@ -200,12 +227,11 @@ function recalc(){
   var bonus=/^[1-6]$/.test(stat)?num(f["Attribute Total "+stat]):0;
   bonus+=num(f["Damage Mod"]);
   f["Damage Total"]=die+(bonus>0?" + "+bonus:(bonus<0?" - "+(-bonus):""));
-  var hasExo=false;
-  ["Powers Line 1","Powers Line 2"].concat(Array.from({length:29},function(_,x){return "Powers Line 3."+x;})).forEach(function(n){if(/exoesqueleto|exoskeleton/.test(normalizeLetters(f[n])))hasExo=true;});
+  const exoReview=exoForceReview(s);
   var spent=Math.max(0,Math.floor(num(s.purchasedResolve)))*2;
   for(i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
-    if(i===1&&hasExo&&s.exoForce===true&&[10,13,16,19,22].indexOf(base)>=0)continue;
+    if(i===1&&exoReview.exempt)continue;
     var steps=Math.max(0,Math.floor(base/3));
     if(tier==="S"&&base>21)spent+=35+Math.max(0,steps-7)*10;
     else spent+=steps*5;
@@ -235,12 +261,12 @@ function recalc(){
   f["PAX AVAILABLE"]=String(num(f["PAX TOTAL"])-spent);
   s._spentPax=spent;
   s._validation=validateSheet(f,tier,spent);
-  if(hasExo&&s.exoForce===undefined&&[10,13,16,19,22].includes(num(f["Attribute Base 1"])))s._validation.push("Confirme se o Exoesqueleto possui a melhoria Sistemas de Força (p. 167). A isenção de PAX só será aplicada após confirmação explícita.");
+  if(exoReview.warning)s._validation.push(exoReview.warning);
   if(num(s.purchasedResolve)>0&&num(f["Resolve Base"])<(tierRule.resolve+num(s.purchasedResolve)))s._validation.push("A Determinação base está abaixo da base do Tier mais os pontos comprados; confira o ajuste manual.");
 }
 function validateSheet(f,tier,spent){
-  var warnings=[];
- const sheet=activeSheet(),bonus=permanentBonuses(f);
+  var warnings=creationReview(f,tier);
+ const sheet=activeSheet(),bonus=permanentBonuses(f),exoReview=exoForceReview(sheet);
  for(const [k,v] of Object.entries(f)){
   if(!/^(Attribute (Base|Modifier) \d|Resolve (Base|Mod|Pool)|Attack Mod|Defense Mod|Block Mod|Dodge Mod|Damage Mod|Damage Reduction|PAX TOTAL)$/.test(k))continue;
   if(trim(v)&&!/^[-+]?\d+$/.test(trim(v)))warnings.push("Valor numérico inválido em "+labelFor(k)+": "+v+". Corrija; o total pode estar incorreto.");
@@ -255,8 +281,8 @@ function validateSheet(f,tier,spent){
   for(var i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
     if(base<0)warnings.push(ATTR_LABELS[i-1]+": valor base negativo; confira a compra direta.");
-    if(base%3!==0&&!(i===1&&[10,13,16,19,22].includes(base)&&activeSheet().exoForce===true))warnings.push(ATTR_LABELS[i-1]+": compras diretas de Atributo devem progredir em múltiplos de +3.");
-    if(rule&&rule.attributeMax!=null&&tier!=="S"&&base>rule.attributeMax)warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
+    if(base%3!==0&&!(i===1&&exoReview.exempt))warnings.push(ATTR_LABELS[i-1]+": compras diretas de Atributo devem progredir em múltiplos de +3.");
+    if(rule&&rule.attributeMax!=null&&tier!=="S"&&base>rule.attributeMax&&!(i===1&&exoReview.exempt))warnings.push(ATTR_LABELS[i-1]+": "+signed(base)+" ultrapassa o limite de compra direta do Tier "+tier+" ("+signed(rule.attributeMax)+").");
   }
   Object.keys(f).filter(k=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)).forEach(k=>{const v=trim(f[k]);if(v&&!/^(free|gratis|grátis)$/i.test(v)&&(!Number.isSafeInteger(Number(v))||Number(v)<0))warnings.push("Custo inválido em "+labelFor(k)+": "+v+".");});
   if(referenceData){
@@ -282,7 +308,7 @@ function validateSheet(f,tier,spent){
       if(expected!=null&&cost&&!/^(free|gratis|grátis)$/i.test(cost)&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
     if(activeSheet().originGrantReview)warnings.push("A Origem foi alterada. Revise os benefícios gratuitos registrados anteriormente; nenhuma compra foi removida automaticamente.");
-    if(origin?.name==="Metahumano"&&!Object.keys(f).some(k=>/^LIMITATION \d+$/i.test(k)&&trim(f[k])))warnings.push("Metahumano exige uma Limitação (p. 57).");
+    // Limitação obrigatória de todo Herói é validada independentemente do catálogo.
   }
   var available=num(f["PAX TOTAL"])-spent;
   if(available<0)warnings.push("PAX excedidos em "+Math.abs(available)+".");

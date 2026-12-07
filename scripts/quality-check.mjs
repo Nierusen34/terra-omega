@@ -1700,14 +1700,42 @@ function checkJluLiveTotals(){
  const start=source.indexOf("function recalc()"),end=source.indexOf("function validateSheet(",start);
  const f={Tier:"D","Resolve Base":"12","Resolve Mod":"0","Damage Dice":"D6","Damage Stat":"1","PAX TOTAL":"40","Attribute Modifier 1":"4","Attribute Base 2":"3","Attribute Base 4":"3","Attribute Modifier 4":"2","Attribute Base 6":"3"};
  const sheet={fields:f};
- const run=new Function("activeSheet","trim","num","TIER_RULES","permanentBonuses","normalizeLetters","schema","validateSheet",source.slice(start,end)+";recalc();");
- run(()=>sheet,x=>String(x??"").trim(),x=>Number(x)||0,{D:{attack:1,defense:15,die:"D6",resolve:12}},()=>({power:0,resistance:0,defense:0}),x=>String(x||""),{fields:[]},()=>[]);
+ const run=new Function("activeSheet","trim","num","TIER_RULES","permanentBonuses","normalizeLetters","schema","validateSheet","exoForceReview",source.slice(start,end)+";recalc();");
+ run(()=>sheet,x=>String(x??"").trim(),x=>Number(x)||0,{D:{attack:1,defense:15,die:"D6",resolve:12}},()=>({power:0,resistance:0,defense:0}),x=>String(x||""),{fields:[]},()=>[],()=>({exempt:false,warning:""}));
  const expected={"Attribute Total 1":"4","Attribute Total 2":"3","Attribute Total 3":"0","Attribute Total 4":"5","Attribute Total 5":"0","Attribute Total 6":"3","Resolve Spirit":"8","Resolve Total":"20","Attack Total":"4","Defense Total":"15","Block Total":"20","Dodge Total":"15","Damage Total":"1d6 + 4"};
  for(const [k,v] of Object.entries(expected))if(f[k]!==v)fail("JLU: "+k+" esperado "+v+" recebido "+f[k]);
  if(!source.includes("syncCalculatedOverlay(name,w,value)")||!read("css/jlu-sheet.css").includes(".jlu-calculated-live"))fail("JLU: camada de totais ausente");
  else pass("JLU: somas reproduzidas dos prints e camada visual integrada");
 }
 checkJluLiveTotals();
+
+// Teste da implementação real, com fichas sintéticas e sem persistência.
+function checkJluCreationReview(){
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function exoForceReview("),end=source.indexOf("function recalc()",start);
+ const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const grade=x=>Number(norm(x).match(/\b(?:grau|g)\s*([1-5])\b/)?.[1])||null;
+ const trim=x=>String(x??"").trim(),num=x=>Number(x)||0;
+ const {exoForceReview,creationReview}=new Function("refNorm","refGrade","num","trim",source.slice(start,end)+";return {exoForceReview,creationReview};")(norm,grade,num,trim);
+ let ok=true;
+ for(let g=1;g<=5;g++){
+  const base=10+3*(g-1),fields={"Powers Line 1":"Exoesqueleto · Grau "+g,"Attribute Base 1":String(base)};
+  if(!exoForceReview({fields,exoForce:true}).exempt||exoForceReview({fields,exoForce:false}).exempt||exoForceReview({fields}).exempt)ok=false;
+  if(exoForceReview({fields:{...fields,"Attribute Base 1":String(base===22?19:base+3)},exoForce:true}).exempt)ok=false;
+  if(exoForceReview({fields:{...fields,"Powers Line 2":"Exoesqueleto G1"},exoForce:true}).exempt)ok=false;
+ }
+ for(const value of ["Exoesqueleto","Outro Poder G2",""]){if(exoForceReview({fields:{"Powers Line 1":value,"Attribute Base 1":"13"},exoForce:true}).exempt)ok=false;}
+ for(const [tier,count] of Object.entries({D:2,C:2,B:3,A:3,S:4})){
+  const f={Archetype:"Teste","Limitation 9":"Limitação fictícia"};
+  for(let i=0;i<count;i++)f["Archetype Line "+(i+2)]="Habilidade "+i;
+  if(creationReview(f,tier).length)ok=false;
+  delete f["Limitation 9"];if(!creationReview(f,tier).some(x=>x.includes("Limitação")))ok=false;
+  f["Archetype Line 3"]=f["Archetype Line 2"];if(!creationReview(f,tier).some(x=>x.includes("repetidas")))ok=false;
+  delete f["Archetype Line 3"];if(!creationReview(f,tier).some(x=>x.includes("habilidades registradas")))ok=false;
+ }
+ if(creationReview({}, "E").length)ok=false;
+ if(!ok)fail("JLU: revisão de criação, exoesqueleto ou arquétipo");else pass("JLU: 5 Graus de Exoesqueleto, confirmação, divergências, Limitação e escolhas de Arquétipo D–S");
+}
+checkJluCreationReview();
 
 function checkJluCoverValues(){
  const source=read("js/jlu-sheet.js"),start=source.indexOf("function nativeCoverValues()"),end=source.indexOf("function styleNativeWidget(",start);
