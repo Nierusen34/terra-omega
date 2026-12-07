@@ -34,3 +34,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 1
 - 7cc2000 publicado e auditado. Treinamento Marcial revisado; quatro entradas de Poder, 50 técnicas, regras de aquisição e ativação. Novo pacote aguarda validação. Ficha sem registro estruturado de técnicas escolhidas; efeitos e consumo de Determinação continuam manuais. Próximo lote Superpoderes; não certificar 94 entradas integralmente.
+
+## Poderes — lote 2
+- 786415d publicado e auditado (47891475646, 47891475433, 47891885562). Lote 2: seis Superpoderes, 49 habilidades, correções de metadados e avisos. 10/94 entradas nos lotes, não certificação integral. Novo pacote aguarda quality/deploy/auditoria. Modo Mesa continua manual quanto a Carga, efeitos temporários e manutenção; próximo Campo de Força. Mantidos bloqueadores da versão 2.1.

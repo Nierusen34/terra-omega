@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-martial-review";
+var VERSION="20261207-sheet-native-v5rc22-superpowers1";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -336,6 +336,11 @@ function validateSheet(f,tier,spent){
     const martialEntries=schema.fields.filter(s=>refKind(s.name)==="Poder").map(s=>refMatch(f[s.name],"Poder")).filter(Boolean);
     if(martialEntries.some(e=>refNorm(e.name)==="treinamento adicional")&&!martialEntries.some(martialTraining))warnings.push("Treinamento Adicional exige um Treinamento Marcial já adquirido (p. 78).");
     if(martialEntries.some(martialTraining))warnings.push("Treinamento Marcial: confira as técnicas escolhidas (2 no Grau 1, no máximo uma Passiva; +1 por Grau posterior) e compras adicionais. Bônus condicionados ao tipo de arma e efeitos escolhidos não são presumidos (pp. 73–78).");
+    // Poderes concedidos por habilidades não representam automaticamente compras de PAX.
+    const aero=schema.fields.filter(s=>refKind(s.name)==="Poder"&&refMatch(f[s.name],"Poder")?.name==="Aerocinese").map(s=>refGrade(f[s.name])||0);
+    if(aero.some(g=>g>=3))warnings.push("Aerocinese G3+: Correntes Ascendentes concede Voo G2 (p. 82). Confira a ficha e a eventual compra independente de Voo; nenhum custo ou Grau adicional foi presumido.");
+    if(martialEntries.some(e=>["Aerocinese","Ataque Supersônico"].includes(e.name)))warnings.push("Aerocinese / Ataque Supersônico: confirme a escolha de Potência ou Espírito para Dano na aquisição (pp. 82–83). Não alteramos o atributo de Dano global.");
+    if(martialEntries.some(e=>refNorm(e.name)==="absorcao de energia"))warnings.push("Absorção de Energia: Carga máxima = 5 × Grau; dissipa ao fim da Cena (p. 80). Carga não é PAX nem Determinação.");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1707,8 +1712,9 @@ function renderReferenceDetail(d,e){
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
       const technique=martial?martialTechniqueInfo(s):null;
-      const meta=technique?[technique.activation,technique.passive?"Sem ativação":technique.resolve+" Determinação"].join(" · "):[s.activation,s.resolve!=null?s.resolve+" Determinação":null].filter(Boolean).join(" · ");
-      if(meta&&!/^(Ativação:|Custo de Ativação:)/i.test(effect?.text||""))card.append(refElement("p",meta));
+      const meta=technique?[technique.activation,technique.passive?"Sem ativação":technique.resolve+" Determinação"].join(" · "):[s.activation,s.costLabel||(s.resolve!=null?s.resolve+" Determinação":s.activation==="Passiva"?"Sem ativação":null)].filter(Boolean).join(" · ");
+      // Metadados auditados distinguem Carga, custos variáveis e custos de Determinação.
+      if(meta&&(e.reviewedActivation||! /^(Ativação:|Custo de Ativação:)/i.test(effect?.text||"")))card.append(refElement("p",meta));
       if(effect){appendPowerEffect(card,effect,effectDoc);}
       else if(isGrade&&effects!==null&&!s.summary)card.append(refElement("p","Habilidades deste Grau abaixo.","jlu-ref-note"));
       else if(s.summary){card.append(refElement("p",s.summary,"jlu-ref-effect"));if(s.summaryType==="resumo-editorial")card.append(refElement("small","Resumo de regras · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:""),"jlu-ref-source"));}

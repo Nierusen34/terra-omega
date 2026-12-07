@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261207-validation-v5rc22-martial1";
+const VERSION="terra-omega-pwa-v2.0.0-20261207-validation-v5rc22-superpowers1";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";

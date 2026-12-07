@@ -12,3 +12,17 @@ Total: 50 técnicas conferidas no catálogo, distribuídas pelos três treinamen
 
 ## Integração
 A biblioteca agora distingue elegibilidade de aquisição, mostra ativação e custo por Grau, e não reutiliza a primeira linha de Treinamento Adicional em consulta geral. Avisos não removem campos preenchidos. A ficha não possui registro estruturado de técnicas escolhidas/ordem de aquisição: não presume que todas foram adquiridas, não automatiza gasto de Determinação nem efeitos de combate. Os efeitos dependem da técnica, do Grau, da arma/estilo e da cena. Exemplos: Artista Marcial, Pugilista, Fortificação Corporal, Saque Rápido, Mira Mortífera e Mestre da Lâmina exigem escolha explícita e revisão dos modificadores. Modo Mesa importa totais; não somar novamente bônus manuais. Próximo lote: Superpoderes, em grupos menores por página, com testes específicos.
+
+## Lote 2 — Superpoderes pp. 80–86
+Fonte reaberta: livro básico pp. 80–86 e Ficha Rápida pp. 2–3. Comparação de 49 títulos/descrições e metadados de ativação, sem certificar todas as interações de combate.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Absorção de Energia | 5 | 7 | Carga máxima 5×Grau, encerra na Cena; custos mistos, 4/6 Carga, Recarga 1/Cena sem custo. |
+| Absorção de Poderes | 7 | 10 | Cópias temporárias, supressão, limites e testes opostos; sem aquisição permanente nem mudanças de PAX. |
+| Aerocinese | 5 | 11 | Escolha Potência/Espírito, Voo G2 por Correntes Ascendentes G3, Corrente Sônica G4 custa 4 DET, Horizonte dos Ventos 2 ações. |
+| Ataque Supersônico | 3 | 6 | Corrigido título Impacto Sônico G1 e ativação Ação Livre de Impulso Sônico; escolha de atributo de dano. |
+| Autossustento | 2 | 5 | Passivas; imunidades e resistências conforme Grau, sem imunidade global a dano não ambiental. |
+| Aquamancia | 4 | 10 | Dano mágico, Respiração por alvo, manutenção de funções, duração variável de Prisão Aquática. |
+
+O catálogo mantém texto e intervalos de página originais. Metadados corrigidos não transformam custo variável em número fixo, nem subtraem Carga da Determinação. Avisos sobre Voo G2 e atributo de Dano não alteram fichas. Modo Mesa ainda requer acompanhamento manual de Carga, estados, cópias, manutenção e efeitos situacionais. Total acumulado: 10/94 entradas em lotes de revisão; não equivale à auditoria integral de todos os efeitos. Próximo: Campo de Força em diante.

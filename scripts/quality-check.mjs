@@ -1744,6 +1744,29 @@ function checkJluMartialReview(){
  if(!ok)fail("JLU: revisão de Treinamento Marcial ("+count+" técnicas)");else pass("JLU: 50 técnicas marciais, "+passives+" passivas, custos de ativação por Grau e compra repetível");
 }
 checkJluMartialReview();
+function checkJluSuperpowersOne(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const specs=[
+  ["Absorção De Energia",5,["Reação|1","1 Ação|1","Passiva|null","Livre|0","Ação Livre|null","1 Ação|null","3 Ações|8"]],
+  ["Absorção De Poderes",7,["1 Ação|1","1 Ação|1","2 Ações|2","1 Ação|2","Livre|4","Passiva|null","1 Ação|6","Passiva|null","Passiva|null","Reação|8"]],
+  ["Aerocinese",5,["Passiva|null","Reação|1","1 Ação|1","2 Ações|2","Reação|2","Passiva|null","2 Ações|4","1 Ação|4","2 Ações|6","3 Ações|8","2 Ações|8"]],
+  ["Ataque Supersônico",3,["2 Ações|1","Reação|2","Ação Livre|2","1 Ação|4","1 Ação|6","1 Ação|8"]],
+  ["Autossustento",2,Array(5).fill("Passiva|null")],
+  ["Aquamancia",4,["2 Ações|1","1 Ação|1","1 Ação|2","2 Ações|2","2 Ações|4","Passiva|null","1 Ação|6","1 Ação|6","3 Ações|8","3 Ações|8"]]
+ ];
+ let count=0,ok=true;
+ for(const [name,price,meta] of specs){
+  const e=cat.entries.find(e=>e.name===name&&e.kind==="Poder");
+  if(!e||e.cost!==price||!e.reviewedActivation||e.sections.length!==meta.length){ok=false;continue;}
+  for(let i=0;i<meta.length;i++){const s=e.sections[i],v=e.builtInEffects[s.name];count++;if(s.activation+"|"+s.resolve!==meta[i]||!v?.text||!v.ranges?.length)ok=false;}
+ }
+ const e=n=>cat.entries.find(x=>x.name===n),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ if(s("Ataque Supersônico","Impacto Sônico")?.grade!==1||e("Ataque Supersônico").builtInEffects["GRAU 1"]||e("Ataque Supersônico").builtInEffects["Impacto Sônico"]?.heading!==false)ok=false;
+ for(const [n,k,label] of [["Absorção De Energia","Aumento Físico","4 de Carga"],["Absorção De Energia","Forma de Energia","6 de Carga"],["Absorção De Energia","Rajada Energética","1 Determinação + Carga (variável)"],["Absorção De Energia","Detonação Total","8 Determinação + Carga (variável)"],["Aquamancia","Respiração Aquática","1 Determinação por alvo"],["Aquamancia","Construtos Aquáticos","2 Determinação + 1 por Rodada adicional de cada função"]])if(s(n,k)?.costLabel!==label)ok=false;
+ if(count!==49||!source.includes("e.reviewedActivation")||!source.includes("s.costLabel")||!source.includes("Correntes Ascendentes concede Voo G2"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 80–86");else pass("JLU: 6 Superpoderes, 49 habilidades, ativação e custos específicos (pp. 80–86)");
+}
+checkJluSuperpowersOne();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
