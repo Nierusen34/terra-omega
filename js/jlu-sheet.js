@@ -564,6 +564,24 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Hiperosmia")||0)>=2)warnings.push("Visão Olfativa: imunidade aos efeitos de Cego e sem Desvantagem ao atacar/defender contra Invisíveis, encobertos ou fortemente camuflados (p. 150), não imunidade geral a Status.");
     if((auditedPowerGrades.get("Hiperosmia")||0)>=3)warnings.push("Antecipação Olfativa: +"+auditedPowerGrades.get("Hiperosmia")+" Defesa contra o ataque que dispara a Reação, 4 DET; se errar, Vantagem no próximo ataque contra o mesmo alvo (p. 151).");
     if((auditedPowerGrades.get("Supersopro")||0)>=2)warnings.push("Vento de Furacão: uso normal 1 Ação/2 DET; também admite Reação para salvar aliado/civil em queda (p. 151).");
+    if(auditedPowerGrades.has("Laço Da Verdade")){
+      const g=auditedPowerGrades.get("Laço Da Verdade");
+      warnings.push("Laço da Verdade: requer Amazona; arma branca de alcance Próximo, inquebrável. Revelar a Verdade permite "+g+" perguntas a um alvo tocado pelo Laço (pp. 178–179).");
+      if(g>=3)warnings.push("Laço Protetor: +"+g+" ao Bloqueio, não à Defesa permanente.");
+      if(g>=5)warnings.push("Domínio da Alma: uma vez por Saga, escolha um dos dois efeitos.");
+    }
+    if(auditedPowerGrades.has("Garra De Hórus"))warnings.push("Garra de Hórus: enquanto empunhada, concede Invulnerabilidade, Magnetismo e Superforça no Grau do Artefato; Voo G1 ou +1 Grau de Voo existente enquanto equipada. Golpe do Núcleo: uma vez por Edição, marque uma Condição própria (p. 179).");
+    if(auditedPowerGrades.has("Lança Do Destino")){
+      const g=auditedPowerGrades.get("Lança Do Destino");
+      warnings.push("Lança do Destino: concede Feitiçaria e Armas Brancas no Grau do Artefato enquanto empunhada. Dominação Metahumana: 2 Ações, 4 DET. Mácula da Loucura: Teste de Mente contra Tensão "+(20+g)+" nos gatilhos descritos no livro; não automatizar Perda de Controle (p. 179).");
+    }
+    if(auditedPowerGrades.has("Livro Do Destino"))warnings.push("Livro do Destino: concede Precognição e três habilidades específicas de Manipulação Cronal, não todo o Poder. Onisciência Crônica: 3 DET, até três perguntas ao Editor na Cena. Desvantagem em furtividade e acrobacias ativas (pp. 179–180).");
+    if(auditedPowerGrades.has("Anel Do Coração Estelar")){
+      const g=auditedPowerGrades.get("Anel Do Coração Estelar");
+      warnings.push("Anel do Coração Estelar: imunidade restrita a Dano físico de balas padrão, estilhaços e lâminas de aço mundanas, não imunidade física geral (p. 180).");
+      if(g>=2)warnings.push("Escudo Supremo: Reação, 2 DET; modificador de Espírito à Defesa apenas contra o ataque que dispara a Reação.");
+      if(g>=5)warnings.push("Portal da Realidade: uma vez por Edição, 3 Ações/8 DET; Ponto de Enredo usado imediatamente.");
+    }
     if(auditedPowerGrades.has("Anel Da Lanterna Violeta"))warnings.push("Anel da Lanterna Violeta: Características Únicas exigem Psicologia ou Estratégia conforme a escolha; confira Bateria e Volatilidade Emocional (pp. 174–176).");
     if(auditedPowerGrades.has("Armadura Égide")){
       const g=auditedPowerGrades.get("Armadura Égide");
