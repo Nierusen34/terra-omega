@@ -1827,6 +1827,24 @@ function checkStaticVaultAndLogin(){
 }
 checkStaticVaultAndLogin();
 
+function checkJluPassiveReviewAndThumbs(){
+ const s=read("js/jlu-sheet.js"),t=read("js/table-mode.js"),m=read("js/character-media.js"),a=read("api/media.js");
+ const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const grade=x=>Number(norm(x).match(/\b(?:grau|g)\s*([1-5])\b/)?.[1])||null;
+ const f={"Powers Line 1":"Força de Aceleração G2","Powers Line 3.0":"Velocidade Sobre-Humana G1","Attribute Total 3":"6","Attribute Total 5":"3",Archetype:"O Gênio"};
+ const passive=new Function("refNorm","refGrade",s.slice(s.indexOf("function permanentBonuses("),s.indexOf("function recalc("))+";return permanentBonuses;")(norm,grade);
+ const b=passive(f);
+ if(b.agilityAdvisory!==6||!b.speedConflict)fail("JLU: poderes de velocidade");
+ const i=t.indexOf("function sheetInitiative("),j=t.indexOf("function sheetParticipant(",i);
+ const init=new Function("whole",t.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
+ if(init(f).value!==13||init({...f,"Powers Line 1":""}).value!==18||init({...f,"Powers Line 1":"","Powers Line 3.0":"",Archetype:"O Novato"}).value!==16)fail("JLU: iniciativa na mesa");
+ else pass("JLU: iniciativa, Força de Aceleração e incompatibilidade de poderes");
+ if(!m.includes('u.searchParams.set("thumb","1")')||!a.includes('readBinaryFile("images/thumbnails/"+file.sha+".webp")')||!a.includes("return res.status(200).send(file.buffer)")||!read("scripts/build-portrait-thumbnails.py").includes("git"))fail("Miniaturas: derivação ou fallback ausente");
+ else pass("Miniaturas por SHA da imagem original, com fallback");
+}
+checkJluPassiveReviewAndThumbs();
+
+
 
 
 

@@ -1579,6 +1579,7 @@ function renderGraph(){
     }
 
     var media=nodeMedia(node);
+    var smallSrc=characterMediaApi()?.thumbnailUrl?.(media.src)||media.src;
     if(node.mediaMode==="character" && !media.src) queueGraphPortrait(node);
 
     var nodeVisual='';
@@ -1589,7 +1590,7 @@ function renderGraph(){
         '</g>'+
         '<foreignObject class="graph-node-portrait-fo" x="'+(node.x-node.r+3)+'" y="'+(node.y-node.r+3)+'" width="'+((node.r-3)*2)+'" height="'+((node.r-3)*2)+'" clip-path="url(#graph-portrait-clip-'+svgId(node.id)+')">'+
           '<div xmlns="http://www.w3.org/1999/xhtml" class="graph-node-portrait-frame" style="'+escapeAttr(media.style)+'">'+
-            '<img src="'+escapeAttr(media.src)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+
+            '<img src="'+escapeAttr(smallSrc)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+
           '</div>'+
         '</foreignObject>'+
         '<circle cx="'+node.x+'" cy="'+node.y+'" r="'+(node.r-1.5)+'" fill="none" stroke="var(--graph-node-stroke,#fff)" stroke-width="2.5"/>';

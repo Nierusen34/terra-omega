@@ -91,6 +91,16 @@ function framingStyle(name,context,override){
     ';--portrait-zoom:'+frame.zoom;
 }
 
+function thumbnailUrl(src){
+  // Only the same application's existing public media endpoint, never arbitrary external URLs.
+  const b=window.TerraOmegaApp?.backend;
+  if(!src||!b?.isConfigured?.()||!b.endpoint)return src;
+  try{
+    const u=new URL(src,location.href),endpoint=new URL(b.endpoint("/api/media"),location.href);
+    if(u.origin!==endpoint.origin||u.pathname!==endpoint.pathname||!/^images\/(?:characters|library)\/[a-z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(u.searchParams.get("path")||""))return src;
+    u.searchParams.set("thumb","1");return u.href;
+  }catch(e){return src;}
+}
 function getMeta(name){
   var item = media[name] || {};
   var resolved = autoResolved[name] || null;
@@ -98,6 +108,7 @@ function getMeta(name){
   var localSrc = item.src && runtime && runtime.mediaUrl ? runtime.mediaUrl(item.src) : item.src;
   return {
     src: localSrc || (resolved && resolved.imageUrl) || '',
+    thumbnail: localSrc ? thumbnailUrl(localSrc) : (resolved && resolved.imageUrl) || '',
     fullImageUrl: localSrc || (resolved && (resolved.fullImageUrl || resolved.imageUrl)) || '',
     alt: item.alt || name,
     source: item.src ? (item.source || 'local') : (resolved ? resolved.provider : (automaticConfig(item) ? 'auto' : (item.source || ''))),
@@ -285,7 +296,7 @@ function renderPortraitHtml(name, size, context, framingOverride){
   var frameStyle=framingStyle(name,context,framingOverride);
 
   if(meta.src){
-    var src = meta.src;
+    var src = size==='large'||context==='sheet'?meta.src:(meta.thumbnail||meta.src);
     var sourceClass = meta.automatic ? ' auto-source' : '';
     var zoomAttrs = size === 'large'
       ? ' data-portrait-zoom="1" role="button" tabindex="0" aria-label="Abrir retrato de ' + escapeAttr(name) + ' em tamanho maior"'
@@ -583,6 +594,7 @@ window.TerraOmegaApp.characterMedia = {
   framingStyle:framingStyle,
   defaultFraming:defaultFraming,
   renderPortraitHtml:renderPortraitHtml,
+  thumbnailUrl:thumbnailUrl,
   decorateCard:decorateCard,
   hydrate:hydratePortraits,
   refresh:refreshPortraits,

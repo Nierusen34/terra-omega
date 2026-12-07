@@ -657,6 +657,16 @@ export default async function handler(req,res){
     try {
       const file = await readBinaryFile(path);
       const ext = path.split(".").pop().toLowerCase();
+      if(String(req.query?.thumb||"")==="1"&&/^[a-f0-9]{40}$/.test(file.sha||"")){
+        try{
+          const thumb=await readBinaryFile("images/thumbnails/"+file.sha+".webp");
+          if(thumb.buffer.length>0&&thumb.buffer.length<file.buffer.length){
+            res.setHeader("Content-Type","image/webp");
+            res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
+            return res.status(200).send(thumb.buffer);
+          }
+        }catch(error){if(error.status!==404)console.warn("Miniatura indisponível, usando original.");}
+      }
       res.setHeader("Content-Type",MIME_BY_EXT[ext] || "application/octet-stream");
       res.setHeader("Cache-Control","public, max-age=60, s-maxage=60");
       return res.status(200).send(file.buffer);

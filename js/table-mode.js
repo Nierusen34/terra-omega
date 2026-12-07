@@ -388,9 +388,17 @@ function input(host,label,type="text",v=""){const i=element("input");i.type=type
 function select(host,label,opts){const i=element("select");for(const v of opts){const o=element("option",v);o.value=v;i.append(o);}i.setAttribute("aria-label",label);return labeled(host,label,i);}
 function id(){return globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);}
 function toolCard(host,title){const s=element("section");s.className="table-mode-live-card table-jlu-card";s.append(element("h3",title));host.append(s);return s;}
+function sheetInitiative(f){
+ const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const n=k=>whole(f[k],-999,99999);
+ const names=Object.entries(f).filter(([k])=>/^Powers Line (?:1|2|3\.\d+)$/.test(k)).map(([,v])=>norm(v));
+ const speed=names.some(x=>/^velocidade sobre humana(?: |$)/.test(x)),force=names.some(x=>/^forca de aceleracao(?: |$)/.test(x));
+ const genius=/^(?:o )?genio$/.test(norm(f.Archetype)),bonus=speed&&!force?5:0,penalty=genius?n("Attribute Total 5"):0;
+ return {value:10+n("Attribute Total 3")+bonus-penalty,notes:"Iniciativa: 10 + Agilidade"+(bonus?" + 5 (Velocidade Sobre-Humana, p. 130)":"")+(genius?" - Mente (O Gênio, p. 65)":"")+(speed&&force?"; poderes incompatíveis, revise antes de combater (p. 130)":"")+"; ajuste Voo Tático e demais efeitos situacionais manualmente."};
+}
 function sheetParticipant(sheet){
- const f=sheet.fields||{},n=k=>whole(f[k],-999,99999);
- return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:10+n("Attribute Total 3"),tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:"Iniciativa base: confira bônus específicos de poderes e arquétipo."};
+ const f=sheet.fields||{},n=k=>whole(f[k],-999,99999),initiative=sheetInitiative(f);
+ return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:initiative.notes};
 }
 
 const THREAT_TIERS={E:[5,12,0,"1d6"],D:[12,15,1,"1d6"],C:[15,18,2,"1d6"],B:[20,21,3,"1d8"],A:[30,25,4,"1d8"],S:[50,30,5,"1d12"]};
