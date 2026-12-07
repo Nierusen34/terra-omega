@@ -2164,6 +2164,26 @@ function checkJluLiveTotals(){
 }
 checkJluLiveTotals();
 
+function checkJluTierSHistory(){
+ const src=read("js/jlu-sheet.js"),api=read("api/jlu-sheets.js");
+ const start=src.indexOf("function validTierSHistory("),end=src.indexOf("function validateSheet(",start);
+ const {validTierSHistory,attributePurchaseCost}=new Function(src.slice(start,end)+";return {validTierSHistory,attributePurchaseCost};")();
+ let ok=true;
+ for(const [base,tier,prior,want] of [[3,"D",null,5],[18,"A",null,30],[3,"S",0,10],[21,"S",0,70],[24,"S",0,80],[24,"S",6,50],[21,"S",6,40],[12,"S",4,20],[24,"S",null,45],[21,"S",null,35],[0,"S",0,0]])if(attributePurchaseCost(base,tier,prior)!==want)ok=false;
+ for(const [value,want] of [[[0,1,2,3,4,6],true],[[0,0,0,0,0,7],false],[[0,0,0,0,0,"1"],false],[[0,0,0,0,0,-1],false],[null,false],[[0],false]])if(validTierSHistory(value)!==want)ok=false;
+ const i=src.indexOf("function restoreAutomationMetadata("),j=src.indexOf("function importSheet(",i);
+ const restore=new Function(src.slice(i,j)+";return restoreAutomationMetadata;")();
+ const source={tierSPreSteps:[0,1,2,3,4,6]};
+ const target=restore({fields:{}},JSON.parse(JSON.stringify(source)));
+ if(JSON.stringify(target.tierSPreSteps)!==JSON.stringify(source.tierSPreSteps)||restore({fields:{}},{tierSPreSteps:[99]}).tierSPreSteps)ok=false;
+ const u=api.indexOf("function clean("),v=api.indexOf("export default",u);
+ const clean=new Function("validId","problem","Buffer",api.slice(u,v)+";return clean;")(()=>true,(status,msg)=>{throw Error(msg);},{byteLength:x=>x.length});
+ if(JSON.stringify(clean({id:"jlu-test",fields:{},...source}).tierSPreSteps)!==JSON.stringify(source.tierSPreSteps)||clean({id:"jlu-test",fields:{},tierSPreSteps:[99]}).tierSPreSteps)ok=false;
+ if(!ok)fail("JLU: histórico de compras de Atributos Tier S");else pass("JLU: Tier S, custos de 5/10 PAX, histórico explícito, importação e publicação");
+}
+checkJluTierSHistory();
+
+
 // Teste da implementação real, com fichas sintéticas e sem persistência.
 function checkJluCreationReview(){
  const source=read("js/jlu-sheet.js"),start=source.indexOf("function exoForceReview("),end=source.indexOf("function recalc()",start);
