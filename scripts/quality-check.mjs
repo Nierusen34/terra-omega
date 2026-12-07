@@ -1931,6 +1931,42 @@ function checkJluSuperpowersSeven(){
  if(!ok)fail("JLU: Superpoderes pp. 127–134");else pass("JLU: 7 Superpoderes, 55 habilidades, custos especiais, movimento e iniciativa situacional");
 }
 checkJluSuperpowersSeven();
+function checkJluSuperpowersEight(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const specs=[
+ ["Supersalto",2,["1 Ação|1","1 Ação|2","Passiva|null","Ação Livre|4","3 Ações|8"]],
+ ["Oniromancia",5,["1 Ação|1","1 Ação|1","1 Ação|2","2 Ações|2","2 Ações|4","1 Ação|4","3 Ações|6","1 Ação|6","3 Ações|8"]],
+ ["Simbiose Urbana",4,["Passiva|null","1 Ação|1","1 Ação|2","3 Ações|4","1 Ação|4","2 Ações|4","2 Ações|6","2 Ações|8"]],
+ ["Tecnopatia",5,["Passiva|null","1 Ação|1","1 Ação|2","1 Ação|2","Passiva|null","2 Ações|4","2 Ações|6","Passiva|null","3 Ações|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ if(entry.sections.length!==meta.length)ok=false;
+ for(let i=0;i<entry.sections.length;i++){const s=entry.sections[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ const sense=e("Sentidos Aprimorados");
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
+ const {senseChoice,powerStandardCost,SENSE_CHOICES}=new Function("refNorm",source.slice(start,end)+";return {senseChoice,powerStandardCost,SENSE_CHOICES};")(norm);
+ const field="Powers Line 1",meta=e("Metahumano"),human=e("Humano"),animal=e("Meta-Animal");
+ const options=SENSE_CHOICES.flatMap(v=>v.choices.map(name=>({name,group:v.name,price:v.price})));
+ for(const v of options){
+ for(let g=1;g<=5;g++){
+ const f={fields:{Origin:"Metahumano",Tier:"A",[field]:"Sentidos Aprimorados · "+v.group+": "+v.name+" · Grau "+g}};
+ if(senseChoice(f.fields[field])?.price!==v.price||powerStandardCost(f,field,sense,meta)!==v.price*g)ok=false;
+ f.kitCredit={field,origin:"Metahumano",name:sense.name};if(powerStandardCost(f,field,sense,meta)!==v.price*(g-1))ok=false;
+ delete f.kitCredit;if(powerStandardCost(f,field,sense,human)!==null)ok=false;
+ }
+ }
+ if(sense.cost!==null||options.length!==12||sense.sections.length!==3||sense.sections.some(x=>!x.ruleNote||!x.costLabel||!sense.builtInEffects[x.name]?.text)||senseChoice("Sentidos Aprimorados Grau 2")!==null||senseChoice("Sentidos Aprimorados Visão Especial Sonar Grau 2")!==null)ok=false;
+ const f={fields:{Origin:"Meta-Animal",Tier:"B",[field]:"Sentidos Aprimorados · AUDIÇÃO ESPECIAL: Sonar · Grau 2"},originGrants:{"Meta-Animal:Poder:Presas/Garras|Sentidos Aprimorados":"Sentidos Aprimorados"}};
+ if(powerStandardCost(f,field,sense,animal)!==2)ok=false;
+ if(s("Supersalto","Cratera de Impacto")?.resolve!==4||!s("Simbiose Urbana","Restauração Urbana")?.costLabel?.includes("Condição")||!s("Oniromancia","A Realidade é um Sonho")?.costLabel?.includes("Espírito"))ok=false;
+ if(count!==31||!source.includes("senseSelect.onchange=showSections")||!source.includes("custo manual existente preservado"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 134–140");else pass("JLU: 5 Superpoderes, 31 habilidades, 12 modalidades sensoriais, 60 combinações de Grau, custos e crédito");
+}
+checkJluSuperpowersEight();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

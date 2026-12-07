@@ -113,3 +113,16 @@ Livro básico local pp. 127–134 e Ficha Rápida pp. 2–3 extraídos e conferi
 | Portais | 5 | 7 | Chegar com Estilo +Grau Iniciativa para equipe 1/Edição ao chegar por portais, sem soma permanente; Caminhos Estelares 3 Ações + 1 Rodada e 6 DET. |
 
 Metadados especiais, avisos e notas de movimento/iniciativa situacional de novos participantes corrigidos, sem modificar totais de fichas, participantes existentes ou automatizar efeitos circunstanciais. Testes sintéticos G1–5 comprovam que Voo/Portais não alteram Iniciativa base e velocidade não duplica. Próximo Supersalto (p. 134). 49/94 entradas, 389 habilidades de Superpoderes e 50 técnicas marciais submetidas aos lotes. Não certifica todas as interações. Pendência interpretativa Corpo Robusto e revisão de Precognição G2 mantidas.
+
+## Lote 9 — Superpoderes pp. 134–140
+PDF local pp. 134–140 e Ficha Rápida pp. 2–3 reabertos. Cinco Poderes, 31 habilidades com Grau e três grupos de Sentidos Aprimorados (12 modalidades).
+
+| Poder | PAX/Grau | Habilidades/Opções | Tratamento |
+|---|---:|---|---|
+| Supersalto | 2 | 5 | Cratera de Impacto G4 Ação Livre 4 DET, depende de Impacto Sísmico. |
+| Oniromancia | 5 | 9 | Sonho Lúcido concede um Poder G1 pela Cena; Monstro do Pesadelo com estatísticas próprias e duas adaptações; A Realidade é um Sonho reduz Espírito e marca Condição após uso. |
+| Sentidos Aprimorados | 3 Visão / 2 Audição / 2 Olfato | 12 modalidades | Escolha explícita de grupo e modalidade, Grau 1–5; biblioteca permite registrar escolha e preço. Cálculo automático apenas em linha inequívoca, preserva custo manual, aplica regras de Kit/benefício reconhecido. +2/Grau em Testes de Mente com sentido escolhido e 1 DET na ativação especial. |
+| Simbiose Urbana | 4 | 8 | Limitação de ambiente urbano; Restauração Urbana 4 DET e Condição por nível; Gárgula Viva RD 5 pela Cena. |
+| Tecnopatia | 5 | 9 | Exército de Silício tem três escolhas, proteção é RD circunstancial; sem somar globalmente. |
+
+Convenção técnica de registro: Sentidos Aprimorados · AUDIÇÃO ESPECIAL: Sonar · Grau 2 (exemplo). Não presume escolha de fichas antigas, não afirma que múltiplos sentidos são concedidos numa compra. Sem migrar fichas reais. Testes de 31 ativações, 12 modalidades x 5 Graus, crédito de Kit, restrição Humano, benefício Meta-Animal, ausência e incompatibilidade de escolha. 54/94 entradas, 420 habilidades de Superpoderes com Grau, 50 técnicas marciais e 12 opções sensoriais submetidas à revisão. Próximo Teletransporte p. 140. Efeitos temporários e recursos de cena manuais.

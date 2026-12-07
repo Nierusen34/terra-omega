@@ -57,3 +57,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 8
 - 2c947cf publicado, quality e deploy aprovados; auditoria ampla a confirmar. Lote 7 anterior a este; 4fb8360 auditado. Sete Poderes/55 habilidades pp. 127–134, 49/94 acumuladas. Novo pacote aguarda validação. Corpo Robusto: interpretação +2 Resistência por Grau pendente de decisão do Editor, comportamento atual mantido explicitamente como provisório. Próximo Supersalto. Efeitos temporários manuais e bloqueadores de release mantidos.
+
+## Poderes — lote 9
+- e0e7d66 READY, quality aprovado; confirmar pipeline/auditoria. 2c947cf auditoria aprovada. Cinco Poderes, 31 habilidades e 12 modalidades sensoriais, 54/94 acumuladas. Escolha explícita de Sentidos Aprimorados, preços diferenciados e custos especiais; pacote aguarda validação. Próximo Teletransporte. Bloqueadores 2.1 permanecem.

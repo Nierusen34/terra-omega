@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers7";
+var VERSION="20261207-sheet-native-v5rc22-superpowers8";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -494,6 +494,26 @@ function validateSheet(f,tier,spent){
       warnings.push("Chegar com Estilo: +"+g+" Iniciativa para o Herói e equipe, uma vez por Edição, ao chegar usando portais (p. 133). Ajuste situacional.");
       if(g>=4)warnings.push("Caminhos Estelares exige 3 Ações + 1 Rodada e 6 DET; concentração mantém o portal (p. 134).");
     }
+    if(auditedPowerGrades.has("Supersalto")&&auditedPowerGrades.get("Supersalto")>=4)warnings.push("Cratera de Impacto: Ação Livre/4 DET quando usar Impacto Sísmico (p. 134); não substitui automaticamente a ativação de Impacto Sísmico.");
+    if(auditedPowerGrades.has("Oniromancia")){
+      const g=auditedPowerGrades.get("Oniromancia");
+      if(g>=2)warnings.push("Sonho Lúcido: escolha Disparo Energético, Campo de Força OU Voo G1 até o fim da Cena (p. 135); não é compra permanente.");
+      if(g>=3)warnings.push("Monstro do Pesadelo: 20 DET, até 2 Condições, Defesa 10+Espírito do Herói, 2d6 Dano Psíquico, duas adaptações; age no Turno do Herói (p. 135). Não somar à ficha do Herói.");
+      if(g>=5)warnings.push("A Realidade é um Sonho: 8 DET, Espírito reduzido a 0 até descanso e marcação de Condição após uso (p. 135). Controle manual.");
+    }
+    for(const spec of schema.fields){
+      if(refKind(spec.name)!=="Poder"||refMatch(f[spec.name],"Poder")?.name!=="Sentidos Aprimorados")continue;
+      const selected=senseChoice(f[spec.name]),g=refGrade(f[spec.name]);
+      if(!selected)warnings.push("Sentidos Aprimorados: escolha explícita de modalidade necessária para calcular preço (Visão 3, Audição/Olfato 2 PAX/Grau, pp. 136–137). Use a biblioteca; custo manual existente preservado.");
+      else if(g)warnings.push("Sentidos Aprimorados — "+selected.name+": +"+(2*g)+" em Testes de Mente envolvendo o sentido escolhido; 1 DET para ativar a modalidade. Não é bônus geral de Mente.");
+    }
+    if(auditedPowerGrades.has("Simbiose Urbana")){
+      const g=auditedPowerGrades.get("Simbiose Urbana");
+      warnings.push("Simbiose Urbana: todas as habilidades são Anuladas fora de ambientes urbanos (p. 137).");
+      if(g>=2)warnings.push("Restauração Urbana: 4 DET e uma Condição por Nível de Integridade restaurado, até "+g+" níveis, uma vez por Edição (p. 138).");
+      if(g>=3)warnings.push("Gárgula Viva: RD 5 durante a Cena; Alma da Cidade concede Cobertura +"+g+" Defesa à equipe na próxima Rodada (p. 138).");
+    }
+    if((auditedPowerGrades.get("Tecnopatia")||0)>=4)warnings.push("Exército de Silício: escolha um de três efeitos; Exército Protetor concede RD igual ao Grau ao Herói e aliados Próximos até o fim da Cena (p. 139). Não somar permanentemente.");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1468,20 +1488,28 @@ function powerPurchaseReview(sheet,entry,origin){
   if(o==="novo deus"&&["A","S"].includes(tier)&&powerKit(origin,entry)===false&&!originCostChoice(sheet,entry,origin))return entry.name+": Ascensão Divina (p. 58): confira se é o único Poder fora do Kit escolhido pelo custo padrão; os demais seguem o custo dobrado. Informe o custo manualmente.";
   return "";
 }
+// Livro pp. 136–137: escolher uma modalidade de um sentido; preços distintos.
+const SENSE_CHOICES=[{"name":"VISÃO ESPECIAL","price":3,"choices":["Visão de Raio X","Visão Térmica","Visão Microscópica","Visão Noturna"]},{"name":"AUDIÇÃO ESPECIAL","price":2,"choices":["Audição Seletiva","Sonar","Percepção de Frequências","Detecção de Mentiras"]},{"name":"OLFATO ESPECIAL","price":2,"choices":["Faro Rastreador","Análise Química","Percepção Empática","Memória Olfativa"]}];
+function senseChoice(value){
+  const q=refNorm(value).replace(/ (?:grau|g) (?:[1-5]|i|ii|iii|iv|v)$/,"");
+  const matches=SENSE_CHOICES.flatMap(v=>v.choices.map(name=>({name,price:v.price,group:v.name}))).filter(v=>q===refNorm("Sentidos Aprimorados "+v.group+" "+v.name));
+  return matches.length===1?matches[0]:null;
+}
 function powerStandardCost(sheet,field,entry,origin){
   if(powerPurchaseReview(sheet,entry,origin))return null;
   if(entry.fixedCost!=null)return entry.fixedCost;
   const degree=refGrade(sheet.fields[field]),member=sheetPowerKit(sheet,origin,entry);
   const grant=originPowerGrant(sheet,field,entry,origin);
   if(grant&&degree===1)return 0;
-  if(entry.cost==null||!degree||member==null||(!member&&origin?.name==="Humano"))return null;
+  const price=refNorm(entry.name)==="sentidos aprimorados"?senseChoice(sheet.fields[field])?.price:entry.cost;
+  if(price==null||!degree||member==null||(!member&&origin?.name==="Humano"))return null;
   const choice=originCostChoice(sheet,entry,origin);
   if(!choice)return null;
   const credit=sheet.kitCredit;
   const free=member&&credit?.field===field&&credit.origin===sheet.fields.Origin&&credit.name===entry.name?1:0;
   // Não presumir acumulação de dois benefícios sobre a mesma compra nem evolução de artefato concedido fora do Kit.
   if(grant&&(free||!member))return null;
-  return (entry.cost-choice.discount)*Math.max(0,degree-free-(grant?1:0))*(member||choice.normal?1:2);
+  return (price-choice.discount)*Math.max(0,degree-free-(grant?1:0))*(member||choice.normal?1:2);
 }
 function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
 function refMatch(text,kind){
@@ -1824,8 +1852,16 @@ function renderReferenceDetail(d,e){
   const field=d._field||existing||(e.kind==="Origem"?"Origin":e.kind==="Arquétipo"?"Archetype":schema.fields.find(x=>refKind(x.name)===e.kind&&!trim(get(x.name)))?.name||""),matching=refMatch(get(field),refKind(field))===e;
   let grade=matching?refGrade(get(field)):null;
   const grades=[...new Set(e.sections.map(s=>s.grade).filter(Boolean))].sort((a,b)=>a-b);
-  let gradeSelect=null;
-  if(e.kind==="Poder"&&(grades.length||e.cost!=null)){
+  let gradeSelect=null,senseSelect=null;
+  const specialSense=e.kind==="Poder"&&refNorm(e.name)==="sentidos aprimorados";
+  if(specialSense){
+    const label=refElement("label","Escolha o sentido e a modalidade (pp. 136–137): ");
+    senseSelect=refElement("select");const blank=refElement("option","Escolha não registrada");blank.value="";senseSelect.append(blank);
+    for(const v of SENSE_CHOICES)for(const choice of v.choices){const opt=refElement("option",v.name+" — "+choice+" ("+v.price+" PAX/Grau)");opt.value=v.name+": "+choice;senseSelect.append(opt);}
+    const chosen=matching?senseChoice(get(field)):null;if(chosen)senseSelect.value=chosen.group+": "+chosen.name;
+    label.append(senseSelect);h.append(label);
+  }
+  if(e.kind==="Poder"&&(grades.length||e.cost!=null||specialSense)){
     const row=refElement("div",undefined,"jlu-ref-grade");const label=refElement("label","Grau atual ou em consulta ");
     gradeSelect=refElement("select");const empty=refElement("option","Não informado");empty.value="";gradeSelect.append(empty);
     for(let n=1;n<=(grades.length?Math.max(...grades):5);n++){const opt=refElement("option","Grau "+n);opt.value=String(n);gradeSelect.append(opt);}
@@ -1851,6 +1887,7 @@ function renderReferenceDetail(d,e){
     flags.textContent=e.kind==="Poder"?(grade==null?"Informe um Grau para separar habilidades atuais e futuras.":"Grau "+grade+" · Habilidades dos Graus adquiridos, salvo exceções específicas do livro."):"";
     if(martial)flags.textContent=(grade?"Grau "+grade+" · "+martialChoiceCount(grade)+" técnicas escolhidas pela progressão normal. ":"")+"No Grau 1, escolha 2 técnicas de Grau 1, no máximo uma Passiva; a cada Grau posterior, escolha mais uma técnica de Grau igual ou inferior. Treinamento Adicional pode conceder outras técnicas. Consultar não significa adquirir (pp. 73–78).";
     if(additional)flags.textContent="3 PAX por compra, repetível. Escolha uma técnica adicional de Treinamento Marcial que já possua; registre a técnica na ficha e confira os requisitos com o Editor (p. 78).";
+    if(specialSense){const selected=senseChoice(e.name+" "+(senseSelect?.value||""));flags.textContent="Escolha um sentido e uma modalidade. +2 por Grau em Testes de Mente que envolvam o sentido escolhido; ativação de 1 DET para a modalidade especial. "+(selected?selected.price+" PAX/Grau, antes de descontos.":"Visão 3 PAX/Grau; Audição ou Olfato 2 PAX/Grau. Sem escolha inequívoca, custo manual.");}
     if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
     if(e.kind==="Poder"&&grade&&tierLimit&&tier!=="S"&&grade===tierLimit)flags.textContent+=" O Grau máximo do Tier é reservado ao Kit de Origem; verifique se este poder pertence ao Kit.";
     if(e.kind==="Arquétipo"){const count={E:0,D:2,C:2,B:3,A:3,S:4}[tier];flags.textContent="Escolha "+(count??"as")+" habilidades conforme o Tier; consultar não significa adquirir todas.";}
@@ -1884,21 +1921,26 @@ function renderReferenceDetail(d,e){
       else list.append(refElement("p","Consulte as páginas originais para esta regra.","jlu-ref-note"));
     }else if(!e.sections.length&&!e.summary)list.append(refElement("p","Esta entrada possui regras próprias. Consulte a página original."));
   }
-  if(gradeSelect)gradeSelect.onchange=showSections;showSections();
+  if(gradeSelect)gradeSelect.onchange=showSections;if(senseSelect)senseSelect.onchange=showSections;showSections();
   if(e.kind==="Poder"&&hasEffectSource&&!integratedEffects){loadPowerEffects(e,sections).then(result=>{if(d._entry!==e||!h.contains(list)||bookDocument!==effectDoc||localEffectPack!==effectPack)return;effects=result;showSections();}).catch(err=>{console.warn("Descrição local indisponível",err);if(d._entry===e&&h.contains(list)){effects=new Map();showSections();}});}
   if(e.kind==="Poder")h.append(refElement("p",integratedEffects?"Descrições integradas à biblioteca, extraídas do livro básico. O PDF é opcional.":effectPack?"Descrições do catálogo local, extraídas do livro básico.":effectDoc?"Descrições extraídas do PDF local.":"Resumos de regras disponíveis acima; para o catálogo completo, vincule o PDF ou importe o pacote de descrições.","jlu-ref-note"));
   else if(e.sections.some(s=>!s.summary&&!s.heading))h.append(refElement("p","As entradas sem resumo individual podem ser consultadas diretamente nas páginas do livro vinculado.","jlu-ref-note"));
   if(field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
     const standard=refElement("label",undefined,"jlu-ref-check");let check=null,priceMode=null;
-    if((e.kind==="Poder"&&((e.cost!=null&&gradeSelect)||e.fixedCost!=null))||(["Traço","Conhecimento"].includes(e.kind)&&e.fixedCost!=null)){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
-    if(e.kind==="Poder"&&e.cost!=null&&gradeSelect){const l=refElement("label","Regra de custo (p. 53): ");priceMode=refElement("select");for(const [v,t] of [["base","Normal / sem ajustes"],["free","Um Grau gratuito do Kit (criação)"],["outside","Fora do Kit — custo dobrado"]]){const o=refElement("option",t);o.value=v;priceMode.append(o);}l.append(priceMode);h.append(l);}
+    if((e.kind==="Poder"&&(((e.cost!=null||specialSense)&&gradeSelect)||e.fixedCost!=null))||(["Traço","Conhecimento"].includes(e.kind)&&e.fixedCost!=null)){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
+    if(e.kind==="Poder"&&(e.cost!=null||specialSense)&&gradeSelect){const l=refElement("label","Regra de custo (p. 53): ");priceMode=refElement("select");for(const [v,t] of [["base","Normal / sem ajustes"],["free","Um Grau gratuito do Kit (criação)"],["outside","Fora do Kit — custo dobrado"]]){const o=refElement("option",t);o.value=v;priceMode.append(o);}l.append(priceMode);h.append(l);}
     apply.onclick=()=>{
       if(d._sheetId!==activeId){d.close();return;}
       const degree=gradeSelect?.value?Number(gradeSelect.value):null;
       if(e.kind==="Poder"&&gradeSelect&&!degree){flags.textContent="Escolha o Grau antes de preencher.";return;}
       if(!d._field&&trim(get(field))&&!matching&&!confirm("Substituir o campo "+labelFor(field)+"?"))return;
       const current=trim(get(field));
+      const chosenSense=specialSense?senseChoice(e.name+" "+(senseSelect?.value||"")):null;
+      if(specialSense&&!chosenSense){flags.textContent="Escolha um sentido e uma modalidade antes de preencher. Registros antigos podem ser revisados manualmente.";return;}
+      const chosenName=specialSense?e.name+" · "+chosenSense.group+": "+chosenSense.name:e.name;
+      const price=specialSense?chosenSense.price:e.cost;
+      if(specialSense&&matching&&current&&!senseChoice(current)&&!confirm("Esta linha contém uma descrição anterior. Substituí-la pela modalidade escolhida?"))return;
       if(e.kind==="Limitação"&&matching&&current&&refNorm(current)!==refNorm(e.name)){if(!confirm("Substituir a descrição personalizada da Limitação pelo nome do catálogo?"))return;}
       const sheet=activeSheet(),mode=priceMode?.value||"base",origin=get("Origin"),oldCredit=sheet.kitCredit;
       if(check?.checked&&e.kind==="Poder"){
@@ -1906,7 +1948,7 @@ function renderReferenceDetail(d,e){
         if(review){flags.textContent=review+" Desmarque o preenchimento de custo para registrar uma entrada em revisão.";return;}
         if(mode==="free"&&member===false){flags.textContent="O Grau gratuito só pode ser usado em Poder do Kit (p. 53).";return;}
         if(mode==="outside"&&member===true){flags.textContent="Este Poder pertence ao Kit; não aplique custo dobrado.";return;}
-        if(mode==="base"&&member===false&&e.cost!=null&&!originCostChoice(sheet,e,originEntry)?.normal){flags.textContent="Poder fora do Kit: use custo dobrado ou registre a exceção manualmente (p. 53).";return;}
+        if(mode==="base"&&member===false&&price!=null&&!originCostChoice(sheet,e,originEntry)?.normal){flags.textContent="Poder fora do Kit: use custo dobrado ou registre a exceção manualmente (p. 53).";return;}
         if(mode==="outside"&&originCostChoice(sheet,e,originEntry)?.normal){flags.textContent="Ascensão Divina: o Poder escolhido custa o valor padrão, sem dobrar.";return;}
         if(originPowerGrant(sheet,field,e,originEntry)){flags.textContent="Benefício de Origem registrado. Desmarque o custo para preservar a automação existente ou revisar o custo manualmente.";return;}
       }
@@ -1929,14 +1971,14 @@ function renderReferenceDetail(d,e){
       if(additional&&!schema.fields.some(s=>refKind(s.name)==="Poder"&&martialTraining(refMatch(get(s.name),"Poder")))){
         flags.textContent="Adquira primeiro um Treinamento Marcial (p. 78).";return;
       }
-      set(field,e.name+(degree?" · Grau "+degree:""));
+      set(field,chosenName+(degree?" · Grau "+degree:""));
       if(check?.checked&&(degree||e.fixedCost!=null)){
         const costField=referenceCostField(field);
         if(fieldSpec(costField)){
           if(mode==="free"){sheet.kitCredit={field,origin,name:e.name};}
           else if(sheet.kitCredit?.field===field)delete sheet.kitCredit;
           const choice=originCostChoice(sheet,e,refMatch(origin,"Origem"));
-          const base=e.fixedCost??(e.cost-(choice?.discount||0))*(mode==="free"?Math.max(0,degree-1):degree)*(mode==="outside"?2:1);
+          const base=e.fixedCost??(price-(choice?.discount||0))*(mode==="free"?Math.max(0,degree-1):degree)*(mode==="outside"?2:1);
           set(costField,String(base),{immediate:true});
         }
       }
