@@ -263,3 +263,5 @@ body.jlu-sheet-panel-open{overflow:hidden}
 #jluSheetPageHost .page[data-page-number="1"] .jlu-cover-native-number-hidden{visibility:hidden!important;pointer-events:none!important}
 #jluSheetPageHost .jlu-cover-live-layer{z-index:30}
 #jluSheetPageHost .jlu-cover-live:not(.jlu-cover-live-summary){background:transparent!important;letter-spacing:0;line-height:1;font-variant-numeric:tabular-nums;font-weight:800;text-shadow:0 1px 1px rgba(0,0,0,.25);padding:0;transform:none}
+
+.jlu-public-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.jlu-public-card{border:1px solid var(--line,#666);border-radius:8px;padding:12px;overflow-wrap:anywhere}.jlu-public-card h3{margin:0 0 8px}.jlu-public-card p{margin:6px 0}.jlu-public-card button{margin:4px 4px 0 0}

@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc18-integrity";
+var VERSION="20261207-sheet-native-v5rc19-public-library";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -833,8 +833,8 @@ async function refreshShared(){
  }catch(e){sharedMessage("Biblioteca compartilhada indisponível. Suas fichas locais permanecem intactas.");}
  sharedControls();
 }
-async function openShared(){
- const id=el("jluSharedSelect")?.value;if(!id||sharedBusy)return;
+async function openShared(requestedId){
+ const id=typeof requestedId==="string"?requestedId:el("jluSharedSelect")?.value;if(!/^jlu-[a-z0-9-]{5,100}$/.test(id||"")||sharedBusy)return;
  const existing=state.items.find(s=>s.id===id);
  if(existing&&!confirm("Já existe uma cópia local dessa ficha. Substituí-la pela versão pública? Exporte o backup antes se necessário."))return;
  sharedBusy=true;sharedControls();
@@ -843,6 +843,7 @@ async function openShared(){
   if(!data.sheet||data.sheet.id!==id||!data.revision)throw Error("Ficha compartilhada inválida.");
   if(saveTimer)persist(true);
   const incoming=clone(data.sheet);incoming.sharedRevision=data.revision;
+  if(incoming.publicDossier&&!isPublicDossier(incoming.publicDossier))delete incoming.publicDossier;
   state.items=state.items.filter(s=>s.id!==id);state.items.push(incoming);activeId=id;
   recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
   sharedMessage("Cópia pública aberta. Alterações locais não afetam outros jogadores até o editor publicar.");
@@ -854,6 +855,7 @@ async function publishShared(){
  if(!confirm("Publicar esta ficha completa para todos os visitantes, incluindo identidade, anotações e arte? Não publique informações secretas do Mestre. A versão local será mantida."))return;
  if(saveTimer)persist(true);
  const snapshot=clone(s),expectedRevision=s.sharedRevision||null;
+ if(snapshot.publicDossier&&!isPublicDossier(snapshot.publicDossier)){sharedMessage("Vínculo de dossiê inválido ou não público. Revise o vínculo antes de publicar.");return;}
  delete snapshot.sharedRevision;
  sharedBusy=true;sharedControls();sharedMessage("Publicando ficha…");
  try{
@@ -878,12 +880,30 @@ async function removeShared(){
  }catch(e){sharedMessage("Não removida: "+e.message);}
  finally{sharedBusy=false;sharedControls();}
 }
+function publicGallery(){
+ const d=reportDialog("jluPublicGallery","Biblioteca pública de fichas JLU"),h=d.querySelector(".jlu-tool-body");
+ h.replaceChildren();h.append(refElement("p","Fichas disponibilizadas pelo Mestre. Abrir cria uma cópia no seu navegador. Não há edição pública nem conta individual de jogador."));
+ const filter=refElement("input");filter.type="search";filter.placeholder="Pesquisar personagem ou ficha";filter.setAttribute("aria-label","Pesquisar fichas públicas");
+ const list=refElement("div",undefined,"jlu-public-gallery");h.append(filter,list);
+ function draw(){
+  list.replaceChildren();const q=refNorm(filter.value);
+  for(const r of sharedRows.filter(x=>!q||refNorm([x.title,x.hero,x.dossier,x.tier].join(" ")).includes(q)).slice().sort((a,b)=>String(a.hero||a.title).localeCompare(String(b.hero||b.title),"pt-BR"))){
+   const card=refElement("section",undefined,"jlu-public-card");card.append(refElement("h3",r.hero||r.title),refElement("p",r.tier?"Tier "+r.tier:"Ficha publicada"));
+   if(r.title&&r.title!==r.hero)card.append(refElement("p",r.title));
+   const open=refElement("button","Abrir ficha");open.type="button";open.onclick=()=>{d.close();openShared(r.id);};card.append(open);
+   if(r.dossier&&isPublicDossier(r.dossier)){const link=refElement("button","Ver dossiê");link.type="button";link.onclick=()=>{d.close();window.TerraOmegaApp.characters.open(r.dossier);};card.append(link);}
+   list.append(card);
+  }
+  if(!list.children.length)list.append(refElement("p","Nenhuma ficha disponível para esta pesquisa."));
+ }
+ filter.oninput=draw;draw();if(!d.open)d.showModal();refreshShared().then(()=>{if(d.open)draw();});
+}
 function bindShared(){
  const toolbar=el("jluSheetSelect")?.closest(".jlu-sheet-toolbar");if(!toolbar||el("jluSharedSelect"))return;
  const host=document.createElement("div");host.className="jlu-reference-bar";
- host.innerHTML='<label><span>Fichas compartilhadas · todos os jogadores</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha pública</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluSharedPublish" type="button" hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" hidden>Retirar publicação</button><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
+ host.innerHTML='<label><span>Fichas compartilhadas · todos os jogadores</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha pública</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluPublicGalleryOpen" type="button">Galeria pública</button><button id="jluSharedPublish" type="button" hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" hidden>Retirar publicação</button><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
  toolbar.after(host);
- el("jluSharedOpen").onclick=openShared;el("jluSharedRefresh").onclick=refreshShared;
+ el("jluSharedOpen").onclick=openShared;el("jluSharedRefresh").onclick=refreshShared;el("jluPublicGalleryOpen").onclick=publicGallery;
  el("jluSharedPublish").onclick=publishShared;el("jluSharedRemove").onclick=removeShared;
  el("jluSharedSelect").onchange=sharedControls;
  document.addEventListener("terra-omega:auth-changed",sharedControls);
@@ -1771,7 +1791,7 @@ function isPublicDossier(name){
 function dossierDialog(){
   const d=reportDialog("jluDossierDialog","Vincular ao dossiê público"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();
   const s=activeSheet(),app=window.TerraOmegaApp;
-  h.append(refElement("p","Vínculo local e opcional. Apenas personagens explicitamente públicos; não copia informações secretas nem publica a ficha mecânica."));
+  h.append(refElement("p","Vínculo opcional com personagem público. Salve o vínculo e publique a ficha para habilitar o acesso pelo dossiê. Não copia segredos nem publica automaticamente."));
   const select=refElement("select");const empty=refElement("option","Sem vínculo");empty.value="";select.append(empty);
   const names=(app?.characters?.names?.()||[]).filter(isPublicDossier).sort((a,b)=>a.localeCompare(b,"pt-BR"));
   for(const name of names){const o=refElement("option",name);o.value=name;select.append(o);}
@@ -1833,6 +1853,8 @@ async function mount(){
     schema=decodeSchema(await res.json());loadState();await restoreIndexedState();await loadReference().catch(console.warn);recalc();
   }
   bindShared();renderSheetList();renderPage();renderBudget();renderMobileEditor();loadReference().catch(console.warn);refreshShared();await nativeInitPromise;
+  const requested=window.TerraOmegaApp.pendingJluSheetId;
+  if(requested){delete window.TerraOmegaApp.pendingJluSheetId;await openShared(requested);}
 }
 window.TerraOmegaApp.jluSheet={mount:mount,version:VERSION};
 })();

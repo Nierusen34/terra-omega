@@ -118,6 +118,36 @@ function openFichaModal(characterName, options){
   }
   bodyHtml += '<div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line2)"><button id="fichaSearchBtn" style="background:var(--accent);color:#fff;border:none;padding:10px 22px;border-radius:20px;font-family:\'Share Tech Mono\',monospace;font-size:11px;letter-spacing:1px;cursor:pointer;text-transform:uppercase">🔍 Buscar na DC Wiki</button></div>';
   body.innerHTML = bodyHtml;
+  // No lookup or link for private/spoiler dossiers. Use only explicit published associations.
+  var taxonomy=window.TerraOmegaData?.characterTaxonomy?.characters||{};
+  if(taxonomy[characterName]?.visibility==="public"&&backend?.isConfigured()){
+    var section=document.createElement("section");section.className="ficha-section";
+    var heading=document.createElement("h3");heading.textContent="Ficha mecânica JLU";
+    var button=document.createElement("button");button.type="button";button.className="fh-link";button.textContent="Consultar fichas publicadas";
+    var links=document.createElement("div");links.setAttribute("role","status");
+    section.append(heading,button,links);body.append(section);
+    button.onclick=async function(){
+      button.disabled=true;links.textContent="Consultando…";
+      try{
+        var result=await backend.request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);
+        if(!section.isConnected||!modal.classList.contains("show"))return;
+        links.replaceChildren();
+        var rows=(result.items||[]).filter(r=>r.dossier===characterName&&/^jlu-[a-z0-9-]{5,100}$/.test(r.id));
+        for(const row of rows){
+          var open=document.createElement("button");open.type="button";open.className="fh-link";open.textContent="Abrir "+(row.hero||row.title);
+          open.onclick=function(){
+            if(!canViewCharacter(characterName)||window.TerraOmegaData?.characterTaxonomy?.characters?.[characterName]?.visibility!=="public")return;
+            closeFichaModal({fromRouter:true});
+            window.TerraOmegaApp.pendingJluSheetId=row.id;
+            window.TerraOmegaApp.router.go("/capa/ficha");
+          };
+          links.append(open);
+        }
+        if(!rows.length)links.textContent="Nenhuma ficha publicada vinculada a este dossiê.";
+      }catch(e){links.textContent="Biblioteca indisponível. Tente novamente.";}
+      finally{button.disabled=false;}
+    };
+  }
   modal.classList.add('show');
   document.body.style.overflow = 'hidden';
   if(window.TerraOmegaApp.characterMedia) window.TerraOmegaApp.characterMedia.hydrate(header);

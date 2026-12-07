@@ -17,8 +17,9 @@ function clean(input){
  if(Object.keys(fields).length>500)problem(400,"Campos demais.");
  const s={id:input.id,title:String(input.title||fields["HERO NAME"]||"Ficha JLU").slice(0,120),fields,createdAt:Number(input.createdAt)||Date.now(),updatedAt:Date.now(),manualTitle:!!input.manualTitle,art:""};
  if(input.art){if(typeof input.art!=="string"||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.art))problem(400,"Imagem inválida.");s.art=input.art;}
- for(const k of ["artPlacement","purchasedResolve","exoForce","evolution","kitCredit","originGrants","originGrantReview","autoCosts","publicDossier"]){if(Object.hasOwn(input,k))s[k]=input[k];}
+ for(const k of ["artPlacement","purchasedResolve","exoForce","evolution","kitCredit","originGrants","originGrantReview","autoCosts"]){if(Object.hasOwn(input,k))s[k]=input[k];}
  if(typeof input.permanentAuto==="boolean")s.permanentAuto=input.permanentAuto;
+ if(typeof input.publicDossier==="string")s.publicDossier=input.publicDossier.trim().slice(0,200);
  if(Buffer.byteLength(JSON.stringify(s),"utf8")>680000)problem(413,"Ficha muito grande para publicação. Reduza a imagem da capa e tente novamente; a ficha local foi preservada.");
  return s;
 }
@@ -51,7 +52,7 @@ export default async function handler(req,res){
    if(body.confirmPublic!==true)problem(400,"Confirme a divulgação pública da ficha.");
    if(!old&&x.items.length>=500)problem(409,"Limite de 500 fichas compartilhadas atingido.");
    const s=clean(body.sheet),revision=crypto.randomUUID();
-   const row={id,title:s.title,hero:String(s.fields["HERO NAME"]||"").slice(0,120),updatedAt:s.updatedAt,revision};
+   const row={id,title:s.title,hero:String(s.fields["HERO NAME"]||"").slice(0,120),updatedAt:s.updatedAt,revision,tier:/^[EDCBAS]$/.test(s.fields.Tier)?s.fields.Tier:"",dossier:s.publicDossier||""};
    x.items=x.items.filter(r=>r.id!==id);x.items.push(row);
    files.push({path:ROOT+id+".enc.json",content:seal({sheet:s,revision}),encoding:"utf-8"});
   }

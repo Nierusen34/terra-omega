@@ -1771,6 +1771,14 @@ function checkJluTableTools(){
 }
 checkJluTableTools();
 
+function checkJluPublicLibrary(){
+ const s=read("js/jlu-sheet.js"),c=read("js/characters.js"),a=read("api/jlu-sheets.js");
+ if(!s.includes("function publicGallery()")||!s.includes("await openShared(requested)")||!c.includes("r.dossier===characterName")||!c.includes('visibility!=="public"')||!a.includes('dossier:s.publicDossier||""'))fail("JLU: vínculo explícito ou galeria ausente");
+ else pass("JLU: galeria e acesso por dossiê público explícito");
+}
+checkJluPublicLibrary();
+
+
 
 
 
