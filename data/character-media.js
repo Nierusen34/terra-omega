@@ -1187,6 +1187,12 @@ window.TerraOmegaData.characterMedia = {
     "alt": "Malik Barqi",
     "source": "local",
     "credit": ""
+  },
+  "Misha Balik": {
+    "src": "",
+    "alt": "Misha Balik",
+    "source": "local",
+    "credit": ""
   }
 };
 
