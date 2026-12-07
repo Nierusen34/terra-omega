@@ -68,3 +68,19 @@ PDF local pp. 103–110, p. 71 e Ficha Rápida pp. 2–3 efetivamente consultado
 | Geocinese | 5 | 11 | Bastião Tectônico +Grau+1 no Bloqueio; Sentido Sísmico passiva com alternativa 2 ações/4 DET; Carapaça RD 5+Grau contra físico/elemental. |
 
 Retificação lote 4: Absorção de Memória não tem custo de Determinação, explicitamente esclarecido na p. 71; metadado e teste atualizados. Avisos não modificam atributos, PAX ou RD; efeitos temporários e escalonamento de movimento sob controle do Mestre. Modo Mesa importa Agilidade total sem duplicar o bônus e exibe referência por Grau. 28/94 entradas acumuladas, 211 habilidades de Superpoderes conferidas em metadados. Próxima Hidrocinese p. 110. Não é certificação de todas as interações.
+
+## Lote 6 — Superpoderes pp. 110–119
+Livro básico pp. 110–119 (texto local e imagem p. 117), Ficha Rápida pp. 2–3 consultados. Oito Poderes e 68 habilidades; conferência de custos, ativações, nomes e condições, não certificação de todas as interações.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Hidrocinese | 5 | 10 | Potência/Espírito para Dano; Fluxo Aquático +2 Defesa em contato com água; Escudo Torrencial +Grau+1 Bloqueio; Construto de Maré Viva benefícios de Forma Gigante G4 pela Cena. |
+| Ilusionismo | 4 | 10 | Criar Ilusão e Cenário Imersivo manutenção 1 DET/Rodada; Exército de Reflexos 3 DET/Rodada; Defesa da ilusão 10+Espírito, não Defesa do Herói. |
+| Intangibilidade | 6 | 5 | Renomeada entrada G1 para Fase Vibracional; sustentada 2 DET só na ativação; G4 RD igual Grau contra não físicos enquanto intangível. |
+| Invisibilidade | 5 | 7 | Manto Invisível G3 custa 3 DET; duração e término conforme habilidade. |
+| Invulnerabilidade | 12 | 6 | Corpo de Aço +Grau Defesa/RD permanentes: aviso, preenchimento manual; Corpo Fechado 2 ações convertidas em reação; escolhas de imunidade restritas ao tipo. |
+| Fotocinese | 5 | 11 | Escolha Precisão/Mente/Espírito para Ataque e Dano; cobertura de Construtos de Luz situacional. |
+| Manipulação de Densidade | 6 | 10 | Recuperada Âncora de Deslocamento G4/Reação/4 DET; Compressão de Liga +Grau+1 Potência e Resistência, RD física igual Grau pela Cena. |
+| Manipulação de Gravidade | 6 | 9 | Voo Gravitacional concede Voo G3 pela Cena; RD e controle de deslocamento sujeitos à habilidade ativa. |
+
+Metadados e texto corrigidos; âncora separada conforme posição no PDF p. 117, índice geométrico legado permanece inalterado. Sem dedução automática de DET, aquisição de Voo, mudança de ficha ou duplicação de Corpo de Aço. 36/94 entradas acumuladas, 279 habilidades de Superpoderes e 50 técnicas marciais conferidas nos lotes. Próximo: A Matriz Nuclear (p. 119).

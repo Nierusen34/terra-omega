@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers4";
+var VERSION="20261207-sheet-native-v5rc22-superpowers5";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -392,6 +392,39 @@ function validateSheet(f,tier,spent){
       const g=auditedPowerGrades.get("Geocinese");
       warnings.push("Geocinese: Bastião Tectônico +"+(g+1)+" no Bloqueio contra ataque físico/energético, mediante Reação e 1 DET."+ (g>=4?" Carapaça Rochosa: RD "+(5+g)+" física/elemental até o fim da Cena.":"") +" (pp. 108–109).");
     }
+    if(auditedPowerGrades.has("Hidrocinese")){
+      const g=auditedPowerGrades.get("Hidrocinese");
+      warnings.push("Hidrocinese: escolha Potência ou Espírito para Testes de Dano. Fluxo Aquático concede +2 Defesa somente em contato com água (p. 110).");
+      if(g>=2)warnings.push("Escudo Torrencial: +"+(g+1)+" no Bloqueio mediante Reação/2 DET; Jato de Alta Pressão ignora RD igual ao Tier +2, não reduz a RD permanentemente (p. 110).");
+      if(g>=5)warnings.push("Construto de Maré Viva concede os benefícios de Forma Gigante G4 durante o restante da Cena (p. 111), não uma aquisição permanente.");
+    }
+    if(auditedPowerGrades.has("Ilusionismo")){
+      warnings.push("Criar Ilusão: Defesa da ilusão = 10 + Espírito do Herói, manutenção 1 DET/Rodada (p. 111). Não é Defesa do Herói.");
+      if(auditedPowerGrades.get("Ilusionismo")>=3)warnings.push("Cenário Imersivo: manutenção 1 DET/Rodada; Ilusão Autônoma não consome Ações do Herói para agir (p. 112).");
+    }
+    if(auditedPowerGrades.has("Intangibilidade")){
+      const g=auditedPowerGrades.get("Intangibilidade");
+      warnings.push("Intangibilidade: Fase Vibracional reduz à metade Dano Físico de fontes mundanas durante o efeito. Energia, magia e psiquismo continuam afetando normalmente, salvo benefícios de Graus superiores (pp. 112–113).");
+      if(g>=4)warnings.push("Resiliência Astral: RD "+g+" contra ataques não físicos enquanto intangível, com duração pela Cena (p. 113). Não é RD universal.");
+    }
+    if(auditedPowerGrades.has("Invisibilidade")){
+      const g=auditedPowerGrades.get("Invisibilidade");
+      warnings.push("Invisibilidade: o efeito termina ao atacar nos Graus 1–3; no G4+, termina ao sofrer Dano, respeitando a duração e a habilidade ativa (pp. 113–114).");
+      if(g>=3)warnings.push("Manto Invisível: 3 DET, não 4; aplicado a aliado em vez de si (p. 114).");
+    }
+    if(auditedPowerGrades.has("Invulnerabilidade")){
+      const g=auditedPowerGrades.get("Invulnerabilidade");
+      warnings.push("Corpo de Aço: bônus permanente +"+g+" Defesa e +"+g+" RD (p. 114). Confira ambos nos campos da ficha; não somamos automaticamente para evitar duplicação.");
+      if(g>=3)warnings.push("Imunidade Parcial: escolha um tipo de Dano; redução pela metade (p. 115).");
+      if(g>=5)warnings.push("Intocável: imunidade ao tipo já escolhido OU metade do Dano de outro tipo (p. 115). Registre a escolha; não presuma imunidade universal.");
+    }
+    if(auditedPowerGrades.has("Fotocinese"))warnings.push("Fotocinese: escolha Precisão, Mente ou Espírito para Testes de Ataque e Dano ao adquirir (p. 115).");
+    if((auditedPowerGrades.get("Fotocinese")||0)>=2)warnings.push("Construtos de Luz concede +2 Defesa de Cobertura aos aliados, não Defesa permanente (p. 116).");
+    if((auditedPowerGrades.get("Manipulação De Densidade")||0)>=2){
+      const g=auditedPowerGrades.get("Manipulação De Densidade");
+      warnings.push("Compressão de Liga ativa: +"+(g+1)+" Potência/Resistência e RD "+g+" apenas contra impactos físicos até o fim da Cena (p. 117).");
+    }
+    if((auditedPowerGrades.get("Manipulação De Gravidade")||0)>=3)warnings.push("Voo Gravitacional: Voo G3 concedido pela Cena após ativação (p. 118), sem presumir compra independente.");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];

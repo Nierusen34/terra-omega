@@ -1842,6 +1842,32 @@ function checkJluSuperpowersFour(){
  if(!ok)fail("JLU: Superpoderes pp. 103–110");else pass("JLU: 5 Superpoderes, 44 habilidades, regra geral, custos e 5 Graus de Força de Aceleração no Modo Mesa");
 }
 checkJluSuperpowersFour();
+function checkJluSuperpowersFive(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const specs=[
+ ["Hidrocinese",5,["1 Ação|1","1 Ação|1","Passiva|null","Reação|2","1 Ação|2","2 Ações|4","1 Ação|4","2 Ações|6","2 Ações|6","2 Ações|8"]],
+ ["Ilusionismo",4,["1 Ação|1","1 Ação|1","1 Ação|2","1 Ação|2","2 Ações|4","Passiva|null","Reação|4","Passiva|null","3 Ações|6","3 Ações|8"]],
+ ["Intangibilidade",6,["1 Ação|1","1 Ação|2","1 Ação|4","Passiva|null","1 Ação|8"]],
+ ["Invisibilidade",5,["1 Ação|1","1 Ação|2","1 Ação|3","Passiva|null","Passiva|null","Passiva|null","1 Ação|8"]],
+ ["Invulnerabilidade",12,["Passiva|null","Reação|1","Reação|2","Passiva|null","2 Ações convertidas em 1 Reação|6","Passiva|null"]],
+ ["Fotocinese",5,["1 Ação|1","1 Ação|1","Passiva|null","1 Ação|2","Reação|2","2 Ações|4","1 Ação|4","1 Ação|6","2 Ações|6","1 Ação|8","3 Ações|8"]],
+ ["Manipulação De Densidade",6,["1 Ação|1","Passiva|null","1 Ação|2","1 Ação|2","1 Ação|4","1 Ação|4","1 Ação|6","Reação|4","2 Ações|8","2 Ações|8"]],
+ ["Manipulação De Gravidade",6,["1 Ação|1","Reação|2","2 Ações|2","1 Ação|4","2 Ações|4","1 Ação|6","1 Ação|6","2 Ações|8","Reação|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ if(entry.sections.length!==meta.length)ok=false;
+ for(let i=0;i<entry.sections.length;i++){const s=entry.sections[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ const d=e("Manipulação De Densidade"),c=d.builtInEffects["Compartilhamento de Massa"],a=d.builtInEffects["Âncora de Deslocamento"];
+ if(c.text.includes("Âncora de Deslocamento")||!a?.text.startsWith("Ativação: Reação Custo: 4 de Determinação")||a.page!==117||s(d.name,"Âncora de Deslocamento")?.grade!==4||a.ranges[0].y1!==350)ok=false;
+ const phase=e("Intangibilidade");if(phase.builtInEffects["GRAU 1"]||phase.builtInEffects["Fase Vibracional"]?.heading!==false||s(phase.name,"Fase Vibracional")?.grade!==1)ok=false;
+ for(const [n,k,label] of [["Ilusionismo","Criar Ilusão","1 Determinação de ativação; 1 por Rodada enquanto ativa"],["Ilusionismo","Cenário Imersivo","4 Determinação; manutenção 1 por Rodada"],["Ilusionismo","Exército de Reflexos","6 Determinação; manutenção 3 por Rodada"],["Intangibilidade","Intangibilidade Sustentada","2 Determinação apenas na ativação"]])if(s(n,k)?.costLabel!==label)ok=false;
+ if(count!==68||!source.includes("Corpo de Aço: bônus permanente")||!source.includes("não uma aquisição permanente"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 110–119");else pass("JLU: 8 Superpoderes, 68 habilidades, manutenção, Fase Vibracional e Âncora de Deslocamento (pp. 110–119)");
+}
+checkJluSuperpowersFive();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

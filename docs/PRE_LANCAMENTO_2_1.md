@@ -48,3 +48,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 5
 - e2c4ebf publicado; auditoria ampla a confirmar. Cinco Poderes pp. 103–110, 44 habilidades e uma regra geral, revisão de Força de Aceleração no Modo Mesa, correção p. 71 da Absorção de Memória. 28/94 entradas acumuladas. Novo pacote aguarda validação. Próxima Hidrocinese. Efeitos temporários continuam manuais; bloqueadores de release mantidos.
+
+## Poderes — lote 6
+- 4424ebc publicado, Quality Gate aprovado; auditoria ampla a confirmar. Oito entradas pp. 110–119, 68 habilidades; título e habilidade omitida recuperados, custos e avisos revisados, 36/94 acumuladas. Novo pacote aguarda validação. Próxima A Matriz Nuclear. Efeitos circunstanciais e DET ainda manuais. Não lançar 2.1.
