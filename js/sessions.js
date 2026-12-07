@@ -9,6 +9,7 @@ var escapeHtml = core.escapeHtml;
 var escapeAttr = core.escapeAttr;
 var publicSessions = (window.TerraOmegaData && window.TerraOmegaData.sessions) || [];
 var privateSessions = [];
+var privateSessionEpoch=0;
 
 function backend(){ return window.TerraOmegaApp && window.TerraOmegaApp.backend; }
 
@@ -58,7 +59,37 @@ function visibilityBadge(level){
   return '<span class="session-visibility public">🌐 Público</span>';
 }
 
+
+function publicCampaignRows(rows){
+  return rows.filter(row=>row&&row.id&&row.visibility==="public").slice().sort((a,b)=>String(b.realDate||"").localeCompare(String(a.realDate||"")));
+}
+function renderCampaignHub(){
+  const root=document.getElementById("campaignHubContent");if(!root)return;
+  const rows=publicCampaignRows(publicSessions),latest=rows[0],app=window.TerraOmegaApp;
+  function node(tag,value,cls){const e=document.createElement(tag);if(value!==undefined)e.textContent=String(value);if(cls)e.className=cls;return e;}
+  function button(label,fn){const b=node("button",label);b.type="button";b.addEventListener("click",fn);return b;}
+  root.replaceChildren();
+  const journal=document.getElementById("campaignHubJournal");
+  if(journal)journal.onclick=()=>app.router?.go("/universo/sessoes");
+  if(!latest){root.append(node("p","Nenhuma sessão pública registrada."));return;}
+  const main=node("article",undefined,"campaign-hub-latest"),meta=node("p",[(latest.realDate||""),(latest.inWorldDate||"")].filter(Boolean).join(" · "),"campaign-hub-meta");
+  main.append(node("p","ÚLTIMA SESSÃO PÚBLICA","campaign-hub-kicker"),node("h4",latest.title||"Sessão sem título"),meta);
+  const summary=String(latest.summary||"").trim();if(summary)main.append(node("p",summary.length>480?summary.slice(0,480).replace(/\s+\S*$/,"")+"…":summary,"campaign-hub-summary"));
+  main.append(button("Ler registro completo",()=>app.router?.openSession(latest.id)));
+  const side=node("div",undefined,"campaign-hub-side");side.append(node("p",rows.length+" sessão"+(rows.length===1?" pública registrada":"ões públicas registradas"),"campaign-hub-kicker"));
+  const tax=window.TerraOmegaData?.characterTaxonomy?.characters||{};
+  const names=(Array.isArray(latest.characters)?latest.characters:[]).filter(name=>tax[name]?.visibility==="public"&&app.characters?.canView(name));
+  if(names.length){side.append(node("h4","Personagens envolvidos"));const chips=node("div",undefined,"campaign-hub-chips");for(const name of names)chips.append(button(name,()=>{if(tax[name]?.visibility==="public"&&app.characters?.canView(name))app.characters.open(name);}));side.append(chips);}
+  const places=Array.isArray(latest.locations)?latest.locations:[];
+  if(places.length){side.append(node("h4","Locais registrados"));const chips=node("div",undefined,"campaign-hub-chips");for(const name of places){const route=app.router?.routeForLocation(name);if(route)chips.append(button(name,()=>app.router.go(route)));else chips.append(node("span",name));}side.append(chips);}
+  const consequences=Array.isArray(latest.consequences)?latest.consequences:[];
+  if(consequences.length){side.append(node("h4","Consequências públicas"));const ul=node("ul");for(const text of consequences.slice(0,4))ul.append(node("li",text));side.append(ul);}
+  if(rows.length>1){side.append(node("h4","Sessões anteriores"));for(const row of rows.slice(1,4))side.append(button(row.title||"Sessão",()=>app.router?.openSession(row.id)));}
+  root.append(main,side);
+}
+
 function render(){
+  renderCampaignHub();
   var root = document.getElementById('campaignSessions');
   var count = document.getElementById('campaignSessionCount');
   if(!root) return;
@@ -142,7 +173,7 @@ function render(){
 }
 
 async function loadPrivateSessions(){
-  var b = backend();
+  var b = backend(),epoch=++privateSessionEpoch;
 
   if(!b || !b.isConfigured() || !b.isAuthenticated()){
     privateSessions = [];
@@ -152,8 +183,10 @@ async function loadPrivateSessions(){
 
   try {
     var result = await b.request('/api/private-sessions',{method:'GET'});
+    if(epoch!==privateSessionEpoch||!b.isAuthenticated())return;
     privateSessions = Array.isArray(result.sessions) ? result.sessions : [];
   } catch(error){
+    if(epoch!==privateSessionEpoch)return;
     privateSessions = [];
     console.error('Terra Omega private sessions:',error);
   }
@@ -190,6 +223,7 @@ function upsertSession(item){
 }
 
 document.addEventListener('terra-omega:auth-changed', loadPrivateSessions);
+document.addEventListener('terra-omega:characters-rendered',renderCampaignHub);
 document.addEventListener('terra-omega:runtime-data-loaded',function(){
   publicSessions = (window.TerraOmegaData && window.TerraOmegaData.sessions) || [];
   render();

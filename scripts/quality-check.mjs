@@ -1790,6 +1790,19 @@ function checkThreatAndDraftVault(){
 }
 checkThreatAndDraftVault();
 
+function checkCampaignHub(){
+ const src=read("js/sessions.js"),g=read("js/graph.js");
+ const start=src.indexOf("function publicCampaignRows("),end=src.indexOf("function renderCampaignHub(",start);
+ const rows=new Function(src.slice(start,end)+";return publicCampaignRows;")();
+ const visible=rows([{id:"a",realDate:"2026-01-01",visibility:"public"},{id:"b",realDate:"2026-02-01",visibility:"master"},{id:"c",realDate:"2026-03-01",visibility:"spoiler"},{id:"d",realDate:"2026-04-01"},{id:"e",realDate:"2026-05-01",visibility:"public"}]);
+ if(visible.map(x=>x.id).join("")!=="ea"||!src.includes("publicCampaignRows(publicSessions)")||!src.includes("epoch!==privateSessionEpoch"))fail("Central da campanha: privacidade/ordenação");
+ else pass("Central da campanha: somente sessões explicitamente públicas");
+ if(!g.includes("displayNodes.get(edge.from)")||!g.includes("visibleEdges(nodeIds,displayNodes)"))fail("Grafo: índice de nós não aplicado");
+ else pass("Grafo: acesso indexado a nós durante renderização");
+}
+checkCampaignHub();
+
+
 
 
 

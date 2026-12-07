@@ -1393,14 +1393,14 @@ function visibleNodes(){
   return base.filter(function(node){ return expanded.has(node.id); });
 }
 
-function visibleEdges(nodeIds){
+function visibleEdges(nodeIds,displayNodes){
   var view=viewGraph();
   if(!view) return [];
   return view.edges.filter(function(edge){
     if(!allowed(edge.visibility)) return false;
     if(graphRelationFilter!=="all" && edge.type!==graphRelationFilter) return false;
     if(!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) return false;
-    var from=nodeById(edge.from),to=nodeById(edge.to);
+    var from=displayNodes?displayNodes.get(edge.from):nodeById(edge.from),to=displayNodes?displayNodes.get(edge.to):nodeById(edge.to);
     return from && to && allowed(from.visibility) && allowed(to.visibility);
   });
 }
@@ -1519,8 +1519,9 @@ function renderGraph(){
 
   var view=viewGraph();
   var nodes=visibleNodes().map(graphDisplayNode);
-  var nodeIds=new Set(nodes.map(function(n){ return n.id; }));
-  var edges=visibleEdges(nodeIds);
+  var displayNodes=new Map(nodes.map(function(n){return [n.id,n];}));
+  var nodeIds=new Set(displayNodes.keys());
+  var edges=visibleEdges(nodeIds,displayNodes);
   var html=renderDefs(nodes);
   var bounds=graphCanvasBounds();
   var focusSet=graphFocusActive() ? graphConnectedIds(graphFocusNodeId) : null;
@@ -1535,7 +1536,7 @@ function renderGraph(){
   });
 
   edges.forEach(function(edge,index){
-    var a=graphDisplayNodeById(edge.from),b=graphDisplayNodeById(edge.to);
+    var a=displayNodes.get(edge.from),b=displayNodes.get(edge.to);
     if(!a || !b) return;
     var geometry=curveForEdge(a,b,index);
     var color=relationColor(edge.type);

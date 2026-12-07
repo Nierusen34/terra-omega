@@ -19,3 +19,8 @@ Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualiz
 ## Auditoria inicial — 07/12/2026
 - Run 47822638269: desktop 22/22 rotas, nenhum erro JS, overflow ou imagem quebrada detectado na amostra; 25 testes funcionais desktop e 25 mobile passaram. Captura desktop da capa recuperada dos logs e inspecionada visualmente. Mobile: falsos positivos por tentativa de clicar em menu lateral recolhido; auditoria corrigida para abrir menu, clicar na rota e verificar fechamento. Não significa que todos os botões foram testados.
 - A auditoria agora gera previews de até três rotas, com identificadores AUDIT_IMAGE_PART <slug> <índice> <base64> e AUDIT_IMAGE_END <slug> <comprimento>. Recuperar logs, concatenar partes por slug e verificar comprimento antes de visualizar. Service workers bloqueados na inspeção pública para garantir interceptação de métodos de escrita; offline segue testado no ambiente isolado.
+
+## Retomada após auditoria 2
+- Run 47823211680: 22/22 rotas desktop e mobile, 50/50 testes isolados, nenhum erro JS ou overflow horizontal; capturas reais JLU recuperadas nas duas resoluções. Infraestrutura funcional, cobertura individual de todos os controles ainda incompleta.
+- Pacote seguinte: central pública da campanha, proteção contra resposta atrasada das sessões privadas, índice de nós na renderização do grafo, uniformização dos controles JLU RC20. Verificar execução Vercel antes de declarar publicado.
+- Atenção de segurança: conteúdo marcado restricted permanece no HTML estático. Ocultar via CSS/JS não equivale a criptografar. Planejar migração autenticada e reversível sem perder cânone; não declarar resolvida nem reproduzir conteúdo privado em relatórios.
