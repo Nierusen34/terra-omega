@@ -126,3 +126,17 @@ PDF local pp. 134–140 e Ficha Rápida pp. 2–3 reabertos. Cinco Poderes, 31 h
 | Tecnopatia | 5 | 9 | Exército de Silício tem três escolhas, proteção é RD circunstancial; sem somar globalmente. |
 
 Convenção técnica de registro: Sentidos Aprimorados · AUDIÇÃO ESPECIAL: Sonar · Grau 2 (exemplo). Não presume escolha de fichas antigas, não afirma que múltiplos sentidos são concedidos numa compra. Sem migrar fichas reais. Testes de 31 ativações, 12 modalidades x 5 Graus, crédito de Kit, restrição Humano, benefício Meta-Animal, ausência e incompatibilidade de escolha. 54/94 entradas, 420 habilidades de Superpoderes com Grau, 50 técnicas marciais e 12 opções sensoriais submetidas à revisão. Próximo Teletransporte p. 140. Efeitos temporários e recursos de cena manuais.
+
+## Lote 10 — Superpoderes pp. 140–147
+PDF local pp. 140–147 e Ficha Rápida pp. 2–3 reabertos via pdftotext; posições de títulos em p. 143 conferidas com PyMuPDF. Seis Poderes, 50 habilidades e 10 adaptações.
+
+| Poder | PAX/Grau | Habilidades/Opções | Tratamento |
+|---|---:|---:|---|
+| Teletransporte | 5 | 10 | Salto Tático Ação de Movimento, Resgate 4 DET e Condição; Noção Espacial +Grau+1 Defesa permanente e +Grau em testes específicos, não Agilidade global. |
+| Telepatia | 4 | 10 | Elo Tático Ação Livre, Sondagem Profunda 1 Cena; regra geral permite Espírito/Mente para Dano, Golpe Psíquico cita Mente; decisão editorial pendente. Barreira Psíquica restrita a ataques mentais. |
+| Telecinese | 4 | 8 | Manipulação Telecinética Ação Livre; Levitação Voo G2 pela Cena; Campo Telecinético RD Grau+1 pela Cena. |
+| Mimetismo Animal | 3 | 10 adaptações | Recuperados Couro Reforçado, Agilidade Felina e Forma de Enxame, separados do texto anterior. Até Grau adaptações, 1 DET por ativação, duração Cena, sem tipo de Ação especificado. Opções selecionáveis, não bônus automáticos. |
+| Pirocinese | 5 | 11 | Esquentar as Coisas Ação Livre, 1 Condição e +Grau+1 Potência/Resistência/Agilidade pela Cena; custos especiais preservados. |
+| Radiocinese | 5 | 11 | Vanguarda Atômica 3 DET e +Grau+1 Bloqueio; Propulsão Ionizante Voo G2 passivo; duração de Absorção Radioativa não indicada. |
+
+Catálogo integrado corrigido; índice geométrico legado não alterado. Intervalos de texto recortados em p. 143. Nenhuma ficha real alterada, nenhum custo de PAX ou efeito temporário automatizado neste lote. Testes sintéticos conferem 50 ativações e 10 adaptações, incluindo três entradas recuperadas. 60/94 entradas submetidas à revisão; 470 habilidades de Superpoderes, 10 adaptações, 50 técnicas marciais e 12 modalidades sensoriais. Próxima Projeção Espiritual p. 147. Não certifica todas as interações.

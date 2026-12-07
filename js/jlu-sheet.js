@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers8";
+var VERSION="20261207-sheet-native-v5rc22-superpowers9";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -514,6 +514,34 @@ function validateSheet(f,tier,spent){
       if(g>=3)warnings.push("Gárgula Viva: RD 5 durante a Cena; Alma da Cidade concede Cobertura +"+g+" Defesa à equipe na próxima Rodada (p. 138).");
     }
     if((auditedPowerGrades.get("Tecnopatia")||0)>=4)warnings.push("Exército de Silício: escolha um de três efeitos; Exército Protetor concede RD igual ao Grau ao Herói e aliados Próximos até o fim da Cena (p. 139). Não somar permanentemente.");
+    if(auditedPowerGrades.has("Teletransporte")){
+      const g=auditedPowerGrades.get("Teletransporte");
+      warnings.push("Noção Espacial: +"+g+" em Testes de Agilidade relacionados a movimento/salto e +"+(g+1)+" Defesa permanente (p. 140). Confira Defesa manual; não somar duas vezes nem aumentar Agilidade global.");
+      if(g>=2)warnings.push("Teletransporte Evasivo: Reação/2 DET, +"+g+" em Bloqueio OU Esquiva do ataque que disparou a reação (p. 140).");
+    }
+    if(auditedPowerGrades.has("Telepatia")){
+      warnings.push("Telepatia: regra geral permite escolher Espírito ou Mente para Dano na aquisição; Golpe Psíquico cita Mente especificamente (p. 141). Confira interpretação com o Editor; não mudar atributo global.");
+      if(auditedPowerGrades.get("Telepatia")>=4)warnings.push("Barreira Psíquica: +5 Defesa e RD contra ataques mentais até o fim da Cena, não RD universal (p. 142). Projeção Astral deixa o corpo Vulnerável.");
+    }
+    if((auditedPowerGrades.get("Telecinese")||0)>=2)warnings.push("Levitação: Voo G2 até o fim da Cena, mediante 2 DET (p. 143). Não presumir compra de Voo.");
+    if((auditedPowerGrades.get("Telecinese")||0)>=4)warnings.push("Campo Telecinético: RD "+(auditedPowerGrades.get("Telecinese")+1)+" após ativação, até o fim da Cena (p. 143). Não somar permanentemente.");
+    if(auditedPowerGrades.has("Mimetismo Animal")){
+      const g=auditedPowerGrades.get("Mimetismo Animal");
+      warnings.push("Mimetismo Animal: até "+g+" adaptações, 1 DET por adaptação ativada, duração de Cena (p. 143); Couro Reforçado +"+g+" Defesa apenas enquanto ativo; escolha efeitos manualmente.");
+      if(g>=2)warnings.push("Asas da Águia: Voo G"+Math.min(4,g)+" enquanto a adaptação estiver ativa (p. 143), sem presumir compra adicional.");
+      if(g>=3)warnings.push("Forma de Enxame: RD 5 contra Dano Físico e não pode atacar (p. 143).");
+    }
+    if(auditedPowerGrades.has("Pirocinese")){
+      const g=auditedPowerGrades.get("Pirocinese");
+      warnings.push("Pirocinese: Dano Elemental; escolha Potência ou Espírito quando uma habilidade exigir Atributo de Dano (p. 144).");
+      if(g>=3)warnings.push("Esquentar as Coisas: marque 1 Condição; +"+(g+1)+" Potência, Resistência e Agilidade até fim da Cena (p. 144). Não é bônus permanente.");
+    }
+    if(auditedPowerGrades.has("Radiocinese")){
+      const g=auditedPowerGrades.get("Radiocinese");
+      if(g>=2)warnings.push("Vanguarda Atômica: Reação/3 DET, +"+(g+1)+" ao Bloqueio (p. 146).");
+      if(g>=3)warnings.push("Propulsão Ionizante concede Voo G2 passivamente (p. 146); não presumir compra adicional.");
+      if(g>=4)warnings.push("Absorção Radioativa: +"+(g+1)+" em Potência, Agilidade OU Resistência perto de fonte radioativa. O texto não especifica duração (p. 146); confira com o Editor.");
+    }
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1887,6 +1915,7 @@ function renderReferenceDetail(d,e){
     flags.textContent=e.kind==="Poder"?(grade==null?"Informe um Grau para separar habilidades atuais e futuras.":"Grau "+grade+" · Habilidades dos Graus adquiridos, salvo exceções específicas do livro."):"";
     if(martial)flags.textContent=(grade?"Grau "+grade+" · "+martialChoiceCount(grade)+" técnicas escolhidas pela progressão normal. ":"")+"No Grau 1, escolha 2 técnicas de Grau 1, no máximo uma Passiva; a cada Grau posterior, escolha mais uma técnica de Grau igual ou inferior. Treinamento Adicional pode conceder outras técnicas. Consultar não significa adquirir (pp. 73–78).";
     if(additional)flags.textContent="3 PAX por compra, repetível. Escolha uma técnica adicional de Treinamento Marcial que já possua; registre a técnica na ficha e confira os requisitos com o Editor (p. 78).";
+    if(e.name==="Mimetismo Animal")flags.textContent=(grade?"Grau "+grade+": até "+grade+" adaptações. ":"")+"Escolha adaptações elegíveis; 1 DET por adaptação ativada, duração de Cena (p. 143). Consultar não significa ativar; o livro não especifica o tipo de Ação neste quadro.";
     if(specialSense){const selected=senseChoice(e.name+" "+(senseSelect?.value||""));flags.textContent="Escolha um sentido e uma modalidade. +2 por Grau em Testes de Mente que envolvam o sentido escolhido; ativação de 1 DET para a modalidade especial. "+(selected?selected.price+" PAX/Grau, antes de descontos.":"Visão 3 PAX/Grau; Audição ou Olfato 2 PAX/Grau. Sem escolha inequívoca, custo manual.");}
     if(grade&&tierLimit&&grade>tierLimit)flags.textContent+=" Atenção: ultrapassa o limite padrão do Tier "+tier+".";
     if(e.kind==="Poder"&&grade&&tierLimit&&tier!=="S"&&grade===tierLimit)flags.textContent+=" O Grau máximo do Tier é reservado ao Kit de Origem; verifique se este poder pertence ao Kit.";
@@ -1898,7 +1927,7 @@ function renderReferenceDetail(d,e){
       if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
       if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial||s.optionList?"eligible":"current"):"future";
-      const label=s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      const label=s.adaptation?"Grau "+s.grade+" · Adaptação selecionável (não é bônus permanente)":s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
       const technique=martial?martialTechniqueInfo(s):null;

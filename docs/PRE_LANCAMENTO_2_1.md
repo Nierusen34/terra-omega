@@ -60,3 +60,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 9
 - e0e7d66 READY, quality aprovado; confirmar pipeline/auditoria. 2c947cf auditoria aprovada. Cinco Poderes, 31 habilidades e 12 modalidades sensoriais, 54/94 acumuladas. Escolha explícita de Sentidos Aprimorados, preços diferenciados e custos especiais; pacote aguarda validação. Próximo Teletransporte. Bloqueadores 2.1 permanecem.
+
+## Poderes — lote 10
+- 02dc73d publicado e quality/deploy aprovados; auditoria ampla a confirmar. Seis Poderes pp. 140–147, 50 habilidades e 10 adaptações, três entradas recuperadas, 60/94 acumuladas. Novo pacote aguarda validação. Próxima Projeção Espiritual. Efeitos circunstanciais manuais, pendências editoriais documentadas, bloqueadores de lançamento preservados.

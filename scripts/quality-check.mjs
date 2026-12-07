@@ -1968,6 +1968,30 @@ function checkJluSuperpowersEight(){
  if(!ok)fail("JLU: Superpoderes pp. 134–140");else pass("JLU: 5 Superpoderes, 31 habilidades, 12 modalidades sensoriais, 60 combinações de Grau, custos e crédito");
 }
 checkJluSuperpowersEight();
+function checkJluSuperpowersNine(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const specs=[
+ ["Teletransporte",5,["Passiva|null","1 Ação de Movimento|1","1 Ação|1","1 Ação|2","Reação|2","3 Ações|4","1 Ação|4","2 Ações|6","2 Ações|6","3 Ações|8"]],
+ ["Telepatia",4,["1 Ação|1","Ação Livre|1","1 Ação|2","1 Ação|2","1 Ação|4","1 Cena|4","1 Ação|4","2 Ações|6","Reação|6","3 Ações|8"]],
+ ["Telecinese",4,["Ação Livre|1","1 Ação|1","1 Ação|2","1 Ação|2","Reação|4","3 Ações|4","1 Ação|6","2 Ações|8"]],
+ ["Pirocinese",5,["1 Ação|2","2 Ações|2","Reação|2","2 Ações|4","2 Ações|4","1 Ação|2","Ação Livre|null","1 Ação|3","1 Ação|4","2 Ações|4","3 Ações|8"]],
+ ["Radiocinese",5,["1 Ação|1","1 Ação|3","2 Ações|3","2 Ações|2","Reação|3","1 Ação|2","Passiva|null","2 Ações|4","1 Ação|6","1 Ação|6","3 Ações|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ if(entry.sections.length!==meta.length)ok=false;
+ for(let i=0;i<entry.sections.length;i++){const s=entry.sections[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ const m=e("Mimetismo Animal");
+ const expected=[["Garras da Fera (Adaptação)",1],["Couro Reforçado (Adaptação)",1],["Força do Urso (Adaptação)",1],["Agilidade Felina (Adaptação)",1],["Asas da Águia (Adaptação)",2],["Sentidos de Predador (Adaptação)",2],["Forma Aquática (Adaptação)",3],["Forma de Enxame (Adaptação)",3],["Tamanho Colossal",4],["Biologia Alienígena",5]];
+ if(m.cost!==3||m.sections.length!==10||!m.reviewedActivation)ok=false;
+ for(const [i,[name,g]] of expected.entries()){const a=m.sections[i],v=m.builtInEffects[name];if(a?.name!==name||a.grade!==g||!a.optionList||!a.adaptation||a.resolve!==null||a.activation!==null||a.costLabel!=="1 Determinação por adaptação; duração: Cena"||!v?.text||!v.ranges?.length)ok=false;}
+ for(const [a,b] of [["Garras da Fera (Adaptação)","Couro Reforçado (Adaptação)"],["Força do Urso (Adaptação)","Agilidade Felina (Adaptação)"],["Forma Aquática (Adaptação)","Forma de Enxame (Adaptação)"]])if(m.builtInEffects[a].text.includes(b)||m.builtInEffects[b].page!==143||m.builtInEffects[b].end!==143)ok=false;
+ if(!s("Pirocinese","Esquentar as Coisas")?.costLabel.includes("Marcar 1 Condição")||!s("Teletransporte","Teletransporte de Resgate")?.costLabel.includes("Condição")||count!==50||!source.includes("Adaptação selecionável (não é bônus permanente)")||!source.includes("O texto não especifica duração"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 140–147");else pass("JLU: 6 Superpoderes, 50 habilidades, 10 adaptações, 3 entradas recuperadas e custos especiais");
+}
+checkJluSuperpowersNine();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
