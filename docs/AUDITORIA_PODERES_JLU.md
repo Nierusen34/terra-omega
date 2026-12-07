@@ -98,3 +98,18 @@ Livro básico local pp. 119–127 (texto extraído diretamente) e Ficha Rápida 
 | Manipulação Cronal | 12 | 12 | Percepção Acelerada +Grau Iniciativa e Defesa; inclusão na iniciativa de referência e importação de novos participantes, Defesa manual. Salto no Fluxo custa 4 DET e Condição ao retornar. Restauração G3 6 DET e Zona de Dilatação G4 4 DET. |
 
 Sem alteração automática de fichas, participantes existentes, custos de PAX ou imunidades. Ambiente, transformação, manutenção, condições e poderes concedidos permanecem sob controle do Editor. Testes sintéticos cobrem metadados e Iniciativa Cronal G1–G5 com duplicidade de entrada, O Gênio e velocidade, sem duplicar bônus. 42/94 entradas, 334 habilidades de Superpoderes e 50 técnicas marciais nos lotes de revisão. Próxima Metamorfose Corporal p. 127. Não certifica todas as interações.
+
+## Lote 8 — Superpoderes pp. 127–134
+Livro básico local pp. 127–134 e Ficha Rápida pp. 2–3 extraídos e conferidos diretamente. Sete Poderes, 55 habilidades.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Metamorfose Corporal | 4 | 9 | Enrijecimento Celular RD física Grau+1; Expansão de Massa escolha Gigante/Minúscula G1; Dispersão Gasosa 6 DET + 1/Rodada; efeitos condicionais. |
+| Superforça | 3 | 7 | Força Bruta +2 Potência/Grau confirmado; Empurrão Poderoso G3 2 DET; Super-Soco +2×Grau Ataque/Dano e ignora RD só ao ativar. |
+| Resistência Aprimorada | 3 | 6 | Corpo Robusto +Grau Defesa/RD explícito. Texto p. 129: +2 Resistência e +1 Defesa/RD por Grau; escopo de “por Grau” é ambíguo. Mantido +2/Grau existente provisoriamente com aviso e confirmação da automação; decisão editorial pendente. Titã Indomável sem custo. |
+| Precognição | 5 | 7 | G2 dois usos, G3 três Dados do Destino; não presumir dados extras no G2; Futuro Possível custa 8 DET + Condição e depende de restauração manual. |
+| Velocidade Sobre-Humana | 3 | 9 | +5 Iniciativa fixo, incompatibilidade Força de Aceleração, escalonamento G1–5 no Modo Mesa; Disparada passiva. |
+| Voo | 4 | 10 | Evasão Aérea G2 1 DET, Aceleração a Jato G4 4 DET; Pouso de Super-Herói +Grau Iniciativa apenas ao entrar aterrissando, com recuperação de DET de aliados que veem. |
+| Portais | 5 | 7 | Chegar com Estilo +Grau Iniciativa para equipe 1/Edição ao chegar por portais, sem soma permanente; Caminhos Estelares 3 Ações + 1 Rodada e 6 DET. |
+
+Metadados especiais, avisos e notas de movimento/iniciativa situacional de novos participantes corrigidos, sem modificar totais de fichas, participantes existentes ou automatizar efeitos circunstanciais. Testes sintéticos G1–5 comprovam que Voo/Portais não alteram Iniciativa base e velocidade não duplica. Próximo Supersalto (p. 134). 49/94 entradas, 389 habilidades de Superpoderes e 50 técnicas marciais submetidas aos lotes. Não certifica todas as interações. Pendência interpretativa Corpo Robusto e revisão de Precognição G2 mantidas.

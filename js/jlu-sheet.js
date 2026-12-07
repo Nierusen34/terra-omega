@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers6";
+var VERSION="20261207-sheet-native-v5rc22-superpowers7";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -155,7 +155,7 @@ function permanentBonuses(fields){
  }
  const a=grades.superforca||0,b=grades["resistencia aprimorada"]||0,c=grades["velocidade sobre humana"]||0;
  if(a){r.power=2*a;r.notes.push("Superforça G"+a+": Potência +"+2*a+" (p. 128)");}
- if(b){r.resistance=2*b;r.defense=b;r.rd=b;r.notes.push("Resistência Aprimorada G"+b+": Resistência +"+2*b+", Defesa e RD +"+b+" (p. 129)");}
+ if(b){r.resistance=2*b;r.defense=b;r.rd=b;r.notes.push("Resistência Aprimorada G"+b+": Resistência +"+2*b+" (interpretação atual em revisão), Defesa e RD +"+b+" (p. 129)");}
  const speed=grades["forca de aceleracao"]||0;
  const cronal=grades["manipulacao cronal"]||0;
  if(cronal){r.cronalInitiative=cronal;r.notes.push("Percepção Acelerada G"+cronal+": Iniciativa +"+cronal+" e Defesa +"+cronal+" (p. 126); confira Defesa manual.");}
@@ -457,6 +457,42 @@ function validateSheet(f,tier,spent){
     if(auditedPowerGrades.has("Manipulação Cronal")){
       const g=auditedPowerGrades.get("Manipulação Cronal");
       warnings.push("Percepção Acelerada: +"+g+" Iniciativa e Defesa (p. 126). Iniciativa de referência inclui o bônus; Defesa permanece manual para evitar duplicidade.");
+    }
+    if(auditedPowerGrades.has("Metamorfose Corporal")){
+      const g=auditedPowerGrades.get("Metamorfose Corporal");
+      warnings.push("Enrijecimento Celular: RD "+(g+1)+" exclusivamente contra Dano Físico (p. 127); não some como RD universal.");
+      if(g>=3)warnings.push("Expansão de Massa: escolha benefícios de Forma Gigante G1 OU Forma Minúscula G1 até o fim da Cena; não são compras de PAX (p. 127).");
+      if(g>=4)warnings.push("Dispersão Gasosa: 6 DET, manutenção 1 DET por Rodada; Voo G1, imunidade física, Vantagem para ataques elementais contra o Herói e restrição de ataques enquanto transformado (p. 128).");
+    }
+    if(auditedPowerGrades.has("Superforça")){
+      const g=auditedPowerGrades.get("Superforça");
+      if(g>=3)warnings.push("Arremesso Poderoso: +"+g+" no Ataque e um Dado de Dano adicional; Empurrão Poderoso G3 custa 2 DET (p. 128–129).");
+      if(g>=5)warnings.push("Super-Soco: +"+(2*g)+" Ataque e Dano, ignora RD, apenas ao ativar por 8 DET (p. 129).");
+    }
+    if(auditedPowerGrades.has("Resistência Aprimorada")){
+      const g=auditedPowerGrades.get("Resistência Aprimorada");
+      if(g>=2)warnings.push("Corpo Robusto (p. 129): redação ambígua sobre +2 fixo ou +2 por Grau em Resistência; Defesa e RD +Grau são explícitos. A automação existente mantém provisoriamente +2 por Grau; confira com o Editor e use modificadores manuais se necessário.");
+      if(g>=4)warnings.push("Ignorar a Dor remove penalidades da Condição Ferido nas rolagens de d20, não a Condição (p. 130).");
+      if(g>=5)warnings.push("Titã Indomável: Reação sem custo, uma vez por Edição; turno adicional e 1 DET, depois marque K.O. (p. 130).");
+    }
+    if(auditedPowerGrades.has("Precognição")){
+      const g=auditedPowerGrades.get("Precognição");
+      warnings.push("Precognição: Dado do Destino é rolado no início da Edição; usos/resultados são consumidos. G2 menciona dois usos; G3 três Dados. Não presumir rolagens adicionais no G2 (p. 130).");
+      if(g>=5)warnings.push("Futuro Possível: 8 DET e uma Condição, uma vez por Edição; restauração do estado do início da Rodada depende do Editor (p. 130).");
+    }
+    if(auditedPowerGrades.has("Velocidade Sobre-Humana")){
+      const g=auditedPowerGrades.get("Velocidade Sobre-Humana");
+      const movement={1:"Disparada: Ação de Movimento como Reação (Passiva)",2:"1 movimento gratuito por Turno antes/depois da Ação de Ataque",3:"2 Zonas por Ação de Movimento; elevação com superfície",4:"3 Zonas por Ação de Movimento; movimento gratuito antes/depois de cada Ação de Ataque",5:"ignora Zonas"};
+      warnings.push("Velocidade Sobre-Humana G"+g+": "+movement[g]+" (pp. 130–131). Reflexos Aprimorados: +5 Iniciativa, não +5 por Grau.");
+    }
+    if(auditedPowerGrades.has("Voo")){
+      const g=auditedPowerGrades.get("Voo");
+      warnings.push("Pouso de Super-Herói: +"+g+" Iniciativa somente ao entrar em combate aterrissando de um voo; aliados que virem recuperam "+g+" DET (p. 132). Não incluído na Iniciativa permanente.");
+    }
+    if(auditedPowerGrades.has("Portais")){
+      const g=auditedPowerGrades.get("Portais");
+      warnings.push("Chegar com Estilo: +"+g+" Iniciativa para o Herói e equipe, uma vez por Edição, ao chegar usando portais (p. 133). Ajuste situacional.");
+      if(g>=4)warnings.push("Caminhos Estelares exige 3 Ações + 1 Rodada e 6 DET; concentração mantém o portal (p. 134).");
     }
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
@@ -2023,11 +2059,11 @@ function reviewSheet(){
   const sheet=activeSheet(),f=sheet.fields,bonus=permanentBonuses(f),auto=sheet.permanentAuto===true;
  h.append(refElement("h3","Memória de cálculo"),refElement("p","Base + modificador manual + bônus automático (quando ativado)."));
  const toggle=refElement("button",auto?"Desativar bônus automáticos":"Ativar bônus automáticos confirmados");toggle.type="button";
- toggle.onclick=()=>{if(!auto&&!confirm("Ativar Superforça e Resistência Aprimorada? Retire dos modificadores manuais apenas os bônus desses poderes que já tiver lançado, para evitar duplicidade. A RD e a iniciativa são demonstradas separadamente."))return;sheet.permanentAuto=!auto;recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);d.close();reviewSheet();};h.append(toggle);
+ toggle.onclick=()=>{if(!auto&&!confirm("Ativar Superforça e Resistência Aprimorada? A interpretação atual de Corpo Robusto (+2 Resistência por Grau) está em revisão por ambiguidade da p. 129; confira com o Editor. Retire dos modificadores manuais apenas os bônus já lançados, para evitar duplicidade. A RD e a iniciativa são demonstradas separadamente."))return;sheet.permanentAuto=!auto;recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);d.close();reviewSheet();};h.append(toggle);
  for(let i=1;i<=6;i++){const add=auto?(i===1?bonus.power:i===4?bonus.resistance:0):0;h.append(refElement("p",ATTR_LABELS[i-1]+": "+get("Attribute Base "+i)+" + ("+get("Attribute Modifier "+i)+") + "+add+" = "+get("Attribute Total "+i)));}
  for(const [label,keys,total,add] of [["Determinação",["Resolve Base","Resolve Spirit","Resolve Mod"],"Resolve Total",0],["Ataque",["Attack Base","Accuracy Mod","Attack Mod"],"Attack Total",0],["Defesa",["Defense Base","Defense Mod"],"Defense Total",auto?bonus.defense:0],["Bloqueio",["Block Base","Resistance Mod","Block Mod"],"Block Total",0],["Esquiva",["Dodge Base","Agility Mod","Dodge Mod"],"Dodge Total",0]])h.append(refElement("p",label+": "+keys.map(k=>"("+get(k)+")").join(" + ")+(add?" + "+add:"")+" = "+get(total)));
  const genius=refNorm(f.Archetype)==="o genio"||refNorm(f.Archetype)==="genio",mindPenalty=genius?num(f["Attribute Total 5"]):0,initiativeBonus=(bonus.speedConflict?0:bonus.initiative)+bonus.cronalInitiative;
- h.append(refElement("p","Dano: "+get("Damage Total")),refElement("p","Iniciativa de referência: 10 + Agilidade "+get("Attribute Total 3")+" + "+initiativeBonus+(genius?" - Mente "+mindPenalty:"")+" = "+(10+num(get("Attribute Total 3"))+initiativeBonus-mindPenalty)+" (sem outros ajustes; Voo Tático é situacional)."),refElement("p","RD registrada: "+get("Damage Reduction")+" · contribuição de Resistência Aprimorada: "+bonus.rd+" (confira se já incluída; não somada automaticamente)."));
+ h.append(refElement("p","Dano: "+get("Damage Total")),refElement("p","Iniciativa de referência: 10 + Agilidade "+get("Attribute Total 3")+" + "+initiativeBonus+(genius?" - Mente "+mindPenalty:"")+" = "+(10+num(get("Attribute Total 3"))+initiativeBonus-mindPenalty)+" (sem outros ajustes; Pouso de Super-Herói e Chegar com Estilo são situacionais)."),refElement("p","RD registrada: "+get("Damage Reduction")+" · contribuição de Resistência Aprimorada: "+bonus.rd+" (confira se já incluída; não somada automaticamente)."));
  for(const note of bonus.notes)h.append(refElement("p",note));
  const missing=[["HERO NAME","Nome do herói"],["Origin","Origem"],["Archetype","Arquétipo"]].filter(x=>!trim(get(x[0]))).map(x=>x[1]+" não informado.");
   const warnings=[...missing,...(activeSheet()._validation||[])];

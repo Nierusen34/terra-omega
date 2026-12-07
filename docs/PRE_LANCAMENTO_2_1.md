@@ -54,3 +54,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 7
 - 4fb8360 READY, quality aprovado; confirmar pipeline/auditoria. 4424ebc auditoria aprovada. Seis Poderes/55 habilidades pp. 119–127; 42/94 acumuladas. Avisos, metadados e Iniciativa Cronal de referência/importação. Novo pacote sujeito a validação. Próxima Metamorfose Corporal; efeitos circunstanciais e Defesa manual, bloqueadores 2.1 mantidos.
+
+## Poderes — lote 8
+- 2c947cf publicado, quality e deploy aprovados; auditoria ampla a confirmar. Lote 7 anterior a este; 4fb8360 auditado. Sete Poderes/55 habilidades pp. 127–134, 49/94 acumuladas. Novo pacote aguarda validação. Corpo Robusto: interpretação +2 Resistência por Grau pendente de decisão do Editor, comportamento atual mantido explicitamente como provisório. Próximo Supersalto. Efeitos temporários manuais e bloqueadores de release mantidos.

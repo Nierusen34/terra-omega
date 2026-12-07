@@ -1900,6 +1900,37 @@ function checkJluSuperpowersSix(){
  if(!ok)fail("JLU: Superpoderes pp. 119–127");else pass("JLU: 6 Superpoderes, 55 habilidades, benefícios condicionais e Iniciativa Cronal nos 5 Graus");
 }
 checkJluSuperpowersSix();
+function checkJluSuperpowersSeven(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const specs=[
+ ["Metamorfose Corporal",4,["Passiva|null","1 Ação|1","Livre|2","1 Ação|2","1 Ação|4","Reação|4","Reação|6","3 Ações|6","2 Ações|8"]],
+ ["Superforça",3,["Passiva|null","1 Ação|1","1 Ação|2","1 Ação|4","1 Ação|2","1 Ação|6","1 Ação|8"]],
+ ["Resistência Aprimorada",3,["Passiva|null","2 Ações|1","Passiva|null","Reação|4","Passiva|null","Reação|0"]],
+ ["Precognição",5,["Passiva|null","Passiva|null","Livre|2","Passiva|null","Reação|4","Reação|6","Reação|8"]],
+ ["Velocidade Sobre-Humana",3,["Passiva|null","Passiva|null","Reação|2","1 Ação|2","Passiva|null","1 Ação|4","2 Ações|6","Reação|6","3 Ações|8"]],
+ ["Voo",4,["1 Ação|1","Passiva|null","Passiva|null","Reação|1","2 Ações|4","2 Ações|6","1 Ação|4","3 Ações|6","2 Ações|8","Passiva|null"]],
+ ["Portais",5,["1 Ação|1","Passiva|null","1 Ação|2","1 Ação|4","2 Ações|4","3 Ações + 1 Rodada|6","3 Ações|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ const actual=entry.sections.filter(s=>!/^GRAU\s+\d+$/i.test(s.name));if(actual.length!==meta.length)ok=false;
+ for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ if(s("Metamorfose Corporal","Dispersão Gasosa")?.costLabel!=="6 Determinação; manutenção 1 por Rodada"||s("Resistência Aprimorada","Titã Indomável")?.resolve!==0||!s("Precognição","Futuro Possível")?.costLabel?.includes("Condição"))ok=false;
+ const i=table.indexOf("function sheetInitiative("),j=table.indexOf("function sheetParticipant(",i);
+ const init=new Function("whole",table.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
+ for(let g=1;g<=5;g++){
+ const f={"Powers Line 1":"Velocidade Sobre-Humana Grau "+g,"Powers Line 2":"Voo Grau "+g,"Powers Line 3.0":"Portais Grau "+g,"Attribute Total 3":"6"};
+ const a=init(f);
+ if(a.value!==21||!a.notes.includes("Velocidade Sobre-Humana G"+g)||!a.notes.includes("Pouso de Super-Herói +"+g)||!a.notes.includes("Chegar com Estilo +"+g))ok=false;
+ if(init({...f,"Powers Line 1":""}).value!==16)ok=false;
+ if(init({...f,"Powers Line 3.1":"Força de Aceleração Grau 1"}).value!==16)ok=false;
+ }
+ if(count!==55||!source.includes("redação ambígua sobre +2 fixo ou +2 por Grau")||!source.includes("interpretação atual em revisão"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 127–134");else pass("JLU: 7 Superpoderes, 55 habilidades, custos especiais, movimento e iniciativa situacional");
+}
+checkJluSuperpowersSeven();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
