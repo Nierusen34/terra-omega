@@ -570,7 +570,7 @@ function validateSheet(f,tier,spent){
     if(auditedPowerGrades.has("Pacto Das Trevas"))warnings.push("Pacto das Trevas: Exigência do Patrono a cada Edição; descumprimento suspende habilidades durante a próxima Edição. Proteção Infernal é circunstancial (pp. 162–164).");
     if(auditedPowerGrades.has("Tridente De Poseidon"))warnings.push("Tridente de Poseidon: concede Aquamancia, Armas Brancas e Empatia Animal no Grau do Artefato enquanto empunhado; Explosão das Águas custa 2 DET após acerto corpo a corpo (pp. 180–181).");
     if(auditedPowerGrades.has("Orbe De Rá"))warnings.push("Orbe de Rá: concede Metamorfose Corporal, Toxinas e Regeneração no Grau do Artefato. Escudo Metamórfico: Reação/2 DET, uma vez por Cena, RD fixa 10 somente contra o ataque físico ou energético (p. 181).");
-    if(auditedPowerGrades.has("Pedra Filosofal"))warnings.push("Pedra Filosofal: custo PAX não especificado na p. 181; requer decisão do Editor. Transmutação Irrestrita: 2 Ações/4 DET; Catalisador Alquímico: dobro da DET normal de efeito G1 de Feitiçaria ou Artes Ocultas.");
+    if(auditedPowerGrades.has("Pedra Filosofal"))warnings.push("Pedra Filosofal: 15 PAX/Grau conforme confirmação do responsável do projeto. Transmutação Irrestrita: 2 Ações/4 DET; Catalisador Alquímico: dobro da DET normal de efeito G1 de Feitiçaria ou Artes Ocultas.");
     if(auditedPowerGrades.has("Totem Tantu"))warnings.push("Totem Tantu: concede Empatia Animal, Mimetismo Animal, Resistência Aprimorada e Sentidos Aprimorados no Grau do Artefato; não presumir compras independentes (pp. 181–182).");
     if(auditedPowerGrades.has("O Escaravelho")){
       const g=auditedPowerGrades.get("O Escaravelho");
