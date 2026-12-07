@@ -77,6 +77,12 @@ async function apiSmoke(){
   if(!shared.ok||!Array.isArray((await shared.json()).items))throw new Error("Biblioteca JLU compartilhada indisponível");
   const denied=await fetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
   if(denied.status!==401)throw new Error("Publicação anônima JLU não retornou 401");
+  const portrait=root+"api/media?path="+encodeURIComponent("images/characters/riot.jpg")+"&v="+Date.now();
+  const [full,thumb]=await Promise.all([fetch(portrait),fetch(portrait+"&thumb=1")]);
+  if(!full.ok||!thumb.ok||!String(thumb.headers.get("content-type")||"").startsWith("image/"))throw new Error("Retrato ou miniatura indisponível");
+  const fullBytes=(await full.arrayBuffer()).byteLength,thumbBytes=(await thumb.arrayBuffer()).byteLength;
+  if(!thumbBytes||thumbBytes>fullBytes)throw new Error("Miniatura inválida ou maior que o original");
+  console.log("✓ Retrato Riot: original "+fullBytes+" bytes, navegação "+thumbBytes+" bytes"+(thumbBytes===fullBytes?" (fallback)":""));
   return body;
 }
 

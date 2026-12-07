@@ -3,6 +3,10 @@ name: Terra Omega comprehensive site audit
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ["Vercel production checkpoint"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       route:
@@ -16,7 +20,7 @@ permissions:
 
 jobs:
   public-production:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[site-audit]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[site-audit]') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container:
@@ -27,6 +31,8 @@ jobs:
         device: [desktop, mobile]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - run: npm install --no-save --ignore-scripts @playwright/test@1.55.0
       - name: Inspect every primary public route
         env:
@@ -41,7 +47,7 @@ jobs:
           retention-days: 7
 
   isolated-functional:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[site-audit]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[site-audit]') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
@@ -52,6 +58,8 @@ jobs:
         project: [desktop-chromium, mobile-chromium]
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - run: npm install --no-save --ignore-scripts @playwright/test@1.55.0
       - name: Start isolated test site
         run: |

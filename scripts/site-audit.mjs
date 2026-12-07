@@ -42,7 +42,10 @@ try{
    await page.screenshot({path:out+"/"+slug+".jpg",type:"jpeg",quality:72,animations:"disabled",timeout:15000});
    if(targets.includes(r.route)){
     // Public screenshot, encoded in short lines so it can be inspected via workflow logs.
+    const focus=r.route==="/capa/ficha"?"#jluSheetPageHost":r.route==="/universo/relacoes"?"#graphSvg":null;
+    if(focus){const target=page.locator(focus).first();if(await target.count()){await target.scrollIntoViewIfNeeded({timeout:8000});await page.waitForTimeout(500);}}
     const preview=await page.screenshot({type:"jpeg",quality:38,animations:"disabled"});
+    if(focus)await page.evaluate(()=>window.scrollTo(0,0));
     const encoded=preview.toString("base64");
     for(let i=0;i<encoded.length;i+=2400)console.log("AUDIT_IMAGE_PART "+slug+" "+String(i/2400).padStart(4,"0")+" "+encoded.slice(i,i+2400));
     console.log("AUDIT_IMAGE_END "+slug+" "+encoded.length);
