@@ -1189,7 +1189,7 @@ window.TerraOmegaData.characterMedia = {
     "credit": ""
   },
   "Misha Balik": {
-    "src": "",
+    "src": "images/characters/misha-balik.jpg",
     "alt": "Misha Balik",
     "source": "local",
     "credit": ""
