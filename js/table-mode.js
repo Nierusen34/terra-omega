@@ -409,9 +409,19 @@ function sheetInitiative(f){
  const situationalNote=(vg?"; Pouso de Super-Herói +"+vg+" somente ao entrar aterrissando (p. 132)":"")+(pg?"; Chegar com Estilo +"+pg+" para Herói e equipe, 1/Edição ao chegar por portais (p. 133)":"");
  return {value:10+n("Attribute Total 3")+bonus+cronal-penalty,notes:"Iniciativa: 10 + Agilidade"+(bonus?" + 5 (Velocidade Sobre-Humana, p. 130)":"")+cronalNote+(genius?" - Mente (O Gênio, p. 65)":"")+(speed&&force?"; poderes incompatíveis, revise antes de combater (p. 130)":"")+forceNote+movementNote+situationalNote+"; ajuste os efeitos situacionais manualmente."};
 }
+// Livro p. 149: recuperação por Rodada, não por Turno. Não alterar recursos automaticamente.
+function regenerationNote(f){
+ const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const matches=Object.entries(f).filter(([k,v])=>/^Powers Line (?:1|2|3\.\d+)$/.test(k)&&/^regeneracao(?: |$)/.test(norm(v)));
+ if(!matches.length)return "";
+ if(matches.length!==1)return "Regeneração: linhas duplicadas; confira Grau e recuperação antes de aplicar (p. 149).";
+ const m=norm(matches[0][1]).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/),g=m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):0;
+ if(!g)return "Regeneração: confirme Grau para calcular recuperação no início da Rodada (p. 149).";
+ return "Regeneração G"+g+": recupere "+(g+1)+" DET no início de cada Rodada, até o máximo (p. 149); aplique manualmente."+(g>=4?" Status negativos terminam ao fim do próximo Turno.":"");
+}
 function sheetParticipant(sheet){
  const f=sheet.fields||{},n=k=>whole(f[k],-999,99999),initiative=sheetInitiative(f);
- return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:initiative.notes};
+ return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:[initiative.notes,regenerationNote(f)].filter(Boolean).join(" ")};
 }
 
 const THREAT_TIERS={E:[5,12,0,"1d6"],D:[12,15,1,"1d6"],C:[15,18,2,"1d6"],B:[20,21,3,"1d8"],A:[30,25,4,"1d8"],S:[50,30,5,"1d12"]};

@@ -63,3 +63,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 10
 - 02dc73d publicado e quality/deploy aprovados; auditoria ampla a confirmar. Seis Poderes pp. 140–147, 50 habilidades e 10 adaptações, três entradas recuperadas, 60/94 acumuladas. Novo pacote aguarda validação. Próxima Projeção Espiritual. Efeitos circunstanciais manuais, pendências editoriais documentadas, bloqueadores de lançamento preservados.
+
+## Poderes — lote 11
+- 8969b94 sem execução de pipeline localizada; 02dc73d era o último deploy confirmado. Novo pacote cumulativo: seis entradas/40 habilidades, 66/94 acumuladas; encerrada revisão de metadados dos Superpoderes. Quality Gate/deploy/auditoria ainda precisam confirmação. Regeneração por Rodada permanece manual com nota na importação. Próxima Magia, bloqueadores e decisões editoriais preservados.

@@ -140,3 +140,17 @@ PDF local pp. 140–147 e Ficha Rápida pp. 2–3 reabertos via pdftotext; posi�
 | Radiocinese | 5 | 11 | Vanguarda Atômica 3 DET e +Grau+1 Bloqueio; Propulsão Ionizante Voo G2 passivo; duração de Absorção Radioativa não indicada. |
 
 Catálogo integrado corrigido; índice geométrico legado não alterado. Intervalos de texto recortados em p. 143. Nenhuma ficha real alterada, nenhum custo de PAX ou efeito temporário automatizado neste lote. Testes sintéticos conferem 50 ativações e 10 adaptações, incluindo três entradas recuperadas. 60/94 entradas submetidas à revisão; 470 habilidades de Superpoderes, 10 adaptações, 50 técnicas marciais e 12 modalidades sensoriais. Próxima Projeção Espiritual p. 147. Não certifica todas as interações.
+
+## Lote 11 — Superpoderes pp. 147–153
+PDF local pp. 147–154 e Ficha Rápida pp. 2–3 reabertos diretamente via pdftotext. Seis Poderes, 40 habilidades; fim da categoria na p. 153, antes de Magia.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Projeção Espiritual | 5 | 10 | Requisitos de Elo/Usurpar ativos, Memória Muscular condicional, Domínio Absoluto falha marca Condição, Espírito Errante Ação Livre sem custo adicional. |
+| Regeneração | 6 | 5 | Recuperação Grau+1 DET no começo de cada Rodada; aviso na ficha e nota na importação de novos participantes; não aumentar máximo nem alterar DET automaticamente. Reconstrução Anatômica 3 DET, 1/Cena; Resiliência Absoluta e Quase Imortal condicionais. |
+| Restauração | 5 | 5 | Estabilizar Dado de Dano + Espírito ou Mente; Recuperação Completa remove até dois Status e recupera metade da DET máxima; Milagre 1/Edição. |
+| Hiperosmia | 3 | 9 | Faro para Problema G2 custa 3 DET; Visão Olfativa restrita aos efeitos descritos; Antecipação Olfativa +Grau Defesa contra um ataque, 4 DET. |
+| Supersopro | 4 | 5 | Vento de Furacão uso normal 1 Ação/2 DET e alternativa de Reação para salvar alvo em queda; Inalação Poderosa G4 4 DET; escolhas de Sopro Cataclísmico sob controle do Editor. |
+| Toxinas | 4 | 6 | Retaliação Venenosa 2 Dano Elemental ao ser acertado corpo a corpo, não bônus de Dano global; Desastre Químico termina p. 153. |
+
+66/94 entradas acumuladas, 510 habilidades de Superpoderes com Grau, 10 adaptações, 12 modalidades sensoriais e 50 técnicas marciais. Todos os 62 Poderes classificados como Superpoderes (pp. 80–152, início) foram submetidos aos lotes de revisão de metadados; quatro entradas de Treinamento Marcial. Isso não certifica todas as interações de combate. Nota de Regeneração só reconhece uma linha explícita; benefício concedido por outro Poder e duplicidade exigem revisão. Nenhuma ficha ou participante existente modificado. Próxima Magia pp. 153–165: Feitiçaria, Artes Ocultas, Pacto das Trevas, Preço da Magia. Pendências editoriais anteriores preservadas.

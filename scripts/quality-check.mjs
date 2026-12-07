@@ -1992,6 +1992,35 @@ function checkJluSuperpowersNine(){
  if(!ok)fail("JLU: Superpoderes pp. 140–147");else pass("JLU: 6 Superpoderes, 50 habilidades, 10 adaptações, 3 entradas recuperadas e custos especiais");
 }
 checkJluSuperpowersNine();
+function checkJluSuperpowersTen(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const specs=[
+ ["Projeção Espiritual",5,["Passiva|null","1 Ação|1","1 Ação|2","Passiva|null","2 Ações|4","Passiva (enquanto Usurpar estiver ativo)|null","2 Ações|6","1 Ação|6","3 Ações|8","Ação Livre|0"]],
+ ["Regeneração",6,["Passiva|null","Passiva|null","1 Ação|3","Passiva|null","Passiva|null"]],
+ ["Restauração",5,["1 Ação|1","1 Ação|2","2 Ações|4","2 Ações|6","3 Ações|8"]],
+ ["Hiperosmia",3,["Passiva|null","1 Ação|1","Passiva|null","1 Ação|2","2 Ações|3","Reação|4","Passiva|null","1 Ação|6","3 Ações|8"]],
+ ["Supersopro",4,["1 Ação|1","1 Ação; Reação para salvar alvo em queda|2","1 Ação|4","1 Ação|4","3 Ações|8"]],
+ ["Toxinas",4,["1 Ação|1","Passiva|null","2 Ações|2","1 Ação|4","1 Ação|6","3 Ações|8"]]
+ ];
+ let count=0,ok=true;const e=n=>cat.entries.find(x=>x.name===n&&x.kind==="Poder"),s=(n,k)=>e(n).sections.find(x=>x.name===k);
+ for(const [name,price,meta] of specs){
+ const entry=e(name);if(!entry||entry.cost!==price||!entry.reviewedActivation){ok=false;continue;}
+ if(entry.sections.length!==meta.length)ok=false;
+ for(let i=0;i<entry.sections.length;i++){const s=entry.sections[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ }
+ const i=table.indexOf("function regenerationNote("),j=table.indexOf("function sheetParticipant(",i);
+ const note=new Function(table.slice(i,j)+";return regenerationNote;")();
+ for(let g=1;g<=5;g++){
+ const f={"Powers Line 1":"Regeneração Grau "+g,"Resolve Total":"20"};
+ const v=note(f);
+ if(!v.includes("recupere "+(g+1)+" DET no início de cada Rodada")||!v.includes("aplique manualmente")||(g>=4)!==v.includes("Status negativos"))ok=false;
+ }
+ if(note({"Powers Line 1":"Regeneração Grau III"}).includes("recupere 4 DET")===false||note({"Powers Line 1":"Regeneração"}).includes("confirme Grau")===false||note({"Powers Line 1":"Regeneração Grau 2","Powers Line 2":"Regeneração Grau 2"}).includes("duplicadas")===false||note({"Powers Line 1":"O Verde Grau 4"})!=="")ok=false;
+ const proj=e("Projeção Espiritual");
+ if(s(proj.name,"Espírito Errante")?.resolve!==0||!s(proj.name,"Domínio Absoluto")?.costLabel?.includes("em caso de falha")||!s(proj.name,"Usurpar")?.costLabel?.includes("Elo Espiritual ativo")||e("Toxinas").end!==153||count!==40||!source.includes("não a cada Turno")||!table.includes("[initiative.notes,regenerationNote(f)]"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 147–153");else pass("JLU: 6 Superpoderes, 40 habilidades, requisitos de possessão e recuperação por Rodada nos 5 Graus");
+}
+checkJluSuperpowersTen();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

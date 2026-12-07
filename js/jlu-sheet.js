@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers9";
+var VERSION="20261207-sheet-native-v5rc22-superpowers10";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -542,6 +542,29 @@ function validateSheet(f,tier,spent){
       if(g>=3)warnings.push("Propulsão Ionizante concede Voo G2 passivamente (p. 146); não presumir compra adicional.");
       if(g>=4)warnings.push("Absorção Radioativa: +"+(g+1)+" em Potência, Agilidade OU Resistência perto de fonte radioativa. O texto não especifica duração (p. 146); confira com o Editor.");
     }
+    if(auditedPowerGrades.has("Projeção Espiritual")){
+      const g=auditedPowerGrades.get("Projeção Espiritual");
+      warnings.push("Projeção Espiritual: Espírito é o Atributo principal. Elo Espiritual ativo impõe Desvantagem nos próprios Testes; não concede controle do hospedeiro (p. 147).");
+      if(g>=3)warnings.push("Usurpar exige Elo Espiritual ativo; Memória Muscular só funciona durante esse controle. Não transferir atributos, memórias ou PAX permanentemente (p. 148).");
+      if(g>=4)warnings.push("No Banco do Motorista exige controle de Usurpar ativo; o Herói usa sua própria Determinação e também sofre Dano, Condição ou Status do hospedeiro enquanto o possui totalmente (p. 148).");
+      if(g>=5)warnings.push("Domínio Absoluto dispensa Elo/Usurpar, 1/Edição, falha marca uma Condição; Espírito Errante permite novo Elo sem custo adicional ao sair voluntariamente (p. 149).");
+    }
+    if(auditedPowerGrades.has("Regeneração")){
+      const g=auditedPowerGrades.get("Regeneração");
+      warnings.push("Regeneração Básica: recupera "+(g+1)+" DET no começo de cada Rodada, respeitando o máximo (p. 149); não a cada Turno. Não aumenta a DET máxima.");
+      if(g>=3)warnings.push("Reconstrução Anatômica: 1 Ação/3 DET, 1/Cena, remove uma Condição até Ferido (p. 149).");
+      if(g>=4)warnings.push("Resiliência Absoluta: Status negativos duram apenas até o fim do próximo Turno (p. 149).");
+      if(g>=5)warnings.push("Quase Imortal: 1/Edição, no início do próximo Turno após gatilho de K.O., remove Condições até Ferido e restaura DET para metade do máximo; não funciona se corpo completamente desintegrado (p. 149).");
+    }
+    if(auditedPowerGrades.has("Restauração")){
+      const g=auditedPowerGrades.get("Restauração");
+      warnings.push("Estabilizar recupera DET do aliado Adjacente igual ao Dado de Dano do Herói + Espírito ou Mente (p. 149); não altera DET máxima.");
+      if(g>=4)warnings.push("Recuperação Completa: 1/Cena, até dois Status negativos removidos e recuperação de metade da DET máxima do aliado (p. 150).");
+    }
+    if((auditedPowerGrades.get("Hiperosmia")||0)>=2)warnings.push("Visão Olfativa: imunidade aos efeitos de Cego e sem Desvantagem ao atacar/defender contra Invisíveis, encobertos ou fortemente camuflados (p. 150), não imunidade geral a Status.");
+    if((auditedPowerGrades.get("Hiperosmia")||0)>=3)warnings.push("Antecipação Olfativa: +"+auditedPowerGrades.get("Hiperosmia")+" Defesa contra o ataque que dispara a Reação, 4 DET; se errar, Vantagem no próximo ataque contra o mesmo alvo (p. 151).");
+    if((auditedPowerGrades.get("Supersopro")||0)>=2)warnings.push("Vento de Furacão: uso normal 1 Ação/2 DET; também admite Reação para salvar aliado/civil em queda (p. 151).");
+    if(auditedPowerGrades.has("Toxinas"))warnings.push("Retaliação Venenosa: 2 pontos de Dano Elemental a quem acerta o Herói em Ataque Corpo a Corpo (p. 152), não bônus de Dano global.");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
