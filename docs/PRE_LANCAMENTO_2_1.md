@@ -91,3 +91,7 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 - 1e6baba: Quality Gate 47909633465 (87 aprovações, 3 avisos, 0 falhas), Vercel 47909633600, Pages 47909631551, Smoke 47909803533 e auditoria 47909937477 aprovados. Auditoria: 22 rotas por dispositivo, 27 testes por ambiente desktop/mobile, 1720+1124 controles inventariados, zero falhas de rota, erros de página e overflow. Não equivale a testes de cada controle ou aparelhos físicos.
 - Decisão do responsável: revisão e melhorias de segurança suspensas até nova solicitação. Firewall padrão confirmado após reconexão; nenhuma regra personalizada ativada. Não contratar recursos pagos ou sujeitos a cobrança por excedente. Pendências de segurança ficam adiadas, não certificadas nem resolvidas por essa decisão.
 - Próxima fase: beta funcional fechado, teste em aparelhos reais, fluxo de ficha e Modo Mesa, PWA e recuperação não destrutiva conforme escopo autorizado. Não lançar 2.1 sem aceite. Nenhuma ficha canônica alterada.
+
+
+## Aceite de publicação — 07/12/2026
+Responsável autorizou publicar 2.1 sem beta fechado, com revisão adicional de segurança adiada e sem serviços pagos. Testes físicos, sessão real e restauração independente não executados. Checkpoint funcional anterior 1e6baba; documentação cf8f7be. Publicação condicionada ao pipeline existente de testes e deploy; verificar SHA em produção antes de declarar concluída.

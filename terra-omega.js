@@ -268,7 +268,7 @@ document.addEventListener('keydown', function(e){
 
 /* ===== BOOTSTRAP ===== */
 document.addEventListener('DOMContentLoaded', function(){
-  showToast('Universo Oblívio · Terra Omega · v2.0', 'info', 3500);
+  showToast('Universo Oblívio · Terra Omega · v2.1', 'info', 3500);
 });
 
 })();
