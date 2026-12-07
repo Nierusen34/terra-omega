@@ -564,6 +564,15 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Hiperosmia")||0)>=2)warnings.push("Visão Olfativa: imunidade aos efeitos de Cego e sem Desvantagem ao atacar/defender contra Invisíveis, encobertos ou fortemente camuflados (p. 150), não imunidade geral a Status.");
     if((auditedPowerGrades.get("Hiperosmia")||0)>=3)warnings.push("Antecipação Olfativa: +"+auditedPowerGrades.get("Hiperosmia")+" Defesa contra o ataque que dispara a Reação, 4 DET; se errar, Vantagem no próximo ataque contra o mesmo alvo (p. 151).");
     if((auditedPowerGrades.get("Supersopro")||0)>=2)warnings.push("Vento de Furacão: uso normal 1 Ação/2 DET; também admite Reação para salvar aliado/civil em queda (p. 151).");
+    if(auditedPowerGrades.has("Anel Da Lanterna Violeta"))warnings.push("Anel da Lanterna Violeta: Características Únicas exigem Psicologia ou Estratégia conforme a escolha; confira Bateria e Volatilidade Emocional (pp. 174–176).");
+    if(auditedPowerGrades.has("Armadura Égide")){
+      const g=auditedPowerGrades.get("Armadura Égide");
+      warnings.push("Armadura Égide: enquanto vestida, concede Resistência Aprimorada, Campo de Força e Invulnerabilidade G"+g+" e RD adicional "+g+". Confira efeitos e modificadores já registrados; Âncora Cinética custa 2 DET como Reação durante Bloqueio (p. 176).");
+    }
+    if(auditedPowerGrades.has("Braceletes Da Submissão"))warnings.push("Braceletes da Submissão: requisito Amazona; Defletir exige Velocidade Sobre-Humana e Onda de Choque exige Superforça. Defletir é Reação de 2 DET, uma vez por Rodada, contra um Ataque à Distância (pp. 176–177).");
+    if(auditedPowerGrades.has("Cajado Cósmico"))warnings.push("Cajado Cósmico concede Campo de Força, Disparo Energético, Manipulação de Gravidade, Resistência Aprimorada e Voo no Grau do Artefato; não presumir compras independentes (p. 177).");
+    if(auditedPowerGrades.has("Espada Ceifadora De Almas"))warnings.push("Espada Ceifadora de Almas: enquanto desembainhada, concede Armas Brancas e Projeção Espiritual no Grau do Artefato e +2 Iniciativa e Defesa. Colheita Neural depende de K.O. causado pela espada e dura até o fim da Edição (p. 177).");
+    if(auditedPowerGrades.has("Elmo Do Destino"))warnings.push("Elmo do Destino: concede Ocultismo, Magia e Voo; confira tradição escolhida, exceção para usuário de Magia e Perda de Controle por Corte Editorial. Não automatizar possessão nem escolher tradição pelo jogador (pp. 177–178).");
     if(auditedPowerGrades.has("Aliado Robótico"))warnings.push("Aliado Robótico: escolha duas Melhorias no G1 e mais uma por Grau; Defesa 12, RD 1 e uma Caixa de Condição próprias. Comandar em combate exige uma Ação (p. 166).");
     if(auditedPowerGrades.has("Arma De Energia"))warnings.push("Arma de Energia concede Disparo Energético no mesmo Grau; não exige aquisição independente (p. 166).");
     if(auditedPowerGrades.has("Exoesqueleto"))warnings.push("Exoesqueleto: escolha duas Melhorias no G1 e mais uma por Grau; Blindagem Composta somente se escolhida. Todas as Melhorias são desativadas a zero DET (pp. 166–167).");
