@@ -43,3 +43,8 @@ Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualiz
 - RC22 1e3eac7 confirmada na Vercel (47871914249); auditoria 47872321094: quatro jobs aprovados. Plano atualizado em docs/PRE_LANCAMENTO_2_1.md.
 - Primeiro pacote de segurança do ciclo: validação estrita de tokens, falha fechada se chave ausente, no-store centralizado, teste isolado de assinatura/expiração/formato/cache e 10 sondagens anônimas de leitura no smoke. Conferir resultados do novo commit e da produção; não afirmar aprovação antes dos logs.
 - Não abrir conversa automaticamente: usuário deve criar novo chat JLU e indicar os dois documentos. Autorização para continuar etapas técnicas já dada; congelar funcionalidades e não lançar 2.1 antes da validação final.
+
+## Pré-lançamento — retomada 07/12/2026
+- 5266594: Quality Gate 47873123246 aprovado, testes de token confirmados nos logs; deploy 47873123330 aprovado, SHA esperado ativo e 10 sondagens anônimas aprovadas. Browser gate 12/12. Auditoria anterior 47872321094: 22 rotas por resolução, 27+27 testes isolados, zero erros JS/overflow; inventário 1720/1124 controles, não equivale a cobertura de cada controle.
+- Firewall Vercel consultado novamente: 404 de permissão, reautenticação necessária. Não alterar chaves nem migrar os seis spoilers sem decisão específica.
+- Novo pacote: PWA exclui respostas Cache-Control private/no-store inclusive na tradução, reconhece caminhos privados percent-encoded; cache versionado. Testes isolados de política e login (limitação local, reset, CORS), sem dados reais. Conferir Quality Gate, browser gate, SHA de produção e auditoria antes de marcar aprovado. Limite de login ainda NÃO distribuído. Versão permanece 2.0.

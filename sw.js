@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.0.0-20261207-validation-v5rc22";
+const VERSION="terra-omega-pwa-v2.0.0-20261207-validation-v5rc22-cache1";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -75,17 +75,18 @@ function scoped(path){
 function privateRequest(request,url){
   if(request.method!=="GET") return true;
   if(request.headers.has("authorization")) return true;
-  const path=url.pathname.toLowerCase();
+  let path=url.pathname.toLowerCase();
+  try{path=decodeURIComponent(path);}catch{return true;}
   if(path.includes("/api/")) return true;
   if(path.includes("/data/private-")) return true;
   if(path.endsWith(".enc.json")) return true;
   return false;
 }
 
-function cacheable(response){
-  if(!response || !response.ok) return false;
+function cacheable(response,allowOpaque=false){
+  if(!response || (!response.ok && !(allowOpaque && response.type==="opaque"))) return false;
   const control=String(response.headers.get("cache-control")||"").toLowerCase();
-  return !control.includes("no-store");
+  return !/(?:^|,)\s*(?:private|no-store)\s*(?:=|,|$)/.test(control);
 }
 
 async function putSafe(cache,request,response){
@@ -150,7 +151,7 @@ async function translationCacheFirst(request){
   if(hit) return hit;
 
   const response=await fetch(request);
-  if(response && (response.ok || response.type==="opaque")){
+  if(cacheable(response,true)){
     try{await cache.put(request,response.clone());}catch(error){}
   }
   return response;

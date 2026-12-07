@@ -1866,6 +1866,8 @@ function checkJluTensionAndRestrictions(){
 checkJluTensionAndRestrictions();
 const authTest=spawnSync(process.execPath,["scripts/test-editor-auth.mjs"],{encoding:"utf8"});
 if(authTest.status!==0)fail("Autenticação isolada: "+String(authTest.stderr||authTest.stdout).trim());else pass(authTest.stdout.trim());
+const privacyTest=spawnSync(process.execPath,["scripts/test-privacy-boundaries.mjs"],{encoding:"utf8"});
+if(privacyTest.status!==0)fail("Privacidade isolada: "+String(privacyTest.stderr||privacyTest.stdout).trim());else pass(privacyTest.stdout.trim());
 
 
 
