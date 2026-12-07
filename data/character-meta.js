@@ -36,14 +36,6 @@ window.TerraOmegaData.characterTaxonomy = {
     {
       "id": "gotham",
       "label": "Gotham / Bat Família"
-    },
-    {
-      "id": "new-titans",
-      "label": "Jovens Titãs"
-    },
-    {
-      "id": "novos-titas",
-      "label": "Novos Titãs"
     }
   ],
   "types": [
@@ -178,8 +170,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "M'gann M'orzz": {
       "featured": false,
       "nuclei": [
-        "martian",
-        "novos-titas"
+        "martian"
       ],
       "type": "hero",
       "status": "active",
@@ -229,8 +220,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Jason Todd": {
       "featured": false,
       "nuclei": [
-        "gotham",
-        "new-titans"
+        "gotham"
       ],
       "type": "antihero",
       "status": "active",
@@ -240,8 +230,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Conner Kent": {
       "featured": false,
       "nuclei": [
-        "martian",
-        "novos-titas"
+        "martian"
       ],
       "type": "hero",
       "status": "active",
@@ -261,8 +250,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Dick Grayson": {
       "featured": false,
       "nuclei": [
-        "gotham",
-        "novos-titas"
+        "gotham"
       ],
       "type": "hero",
       "status": "active",
@@ -312,8 +300,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Lian Harper": {
       "featured": false,
       "nuclei": [
-        "queen",
-        "new-titans"
+        "queen"
       ],
       "type": "hero",
       "status": "active",
