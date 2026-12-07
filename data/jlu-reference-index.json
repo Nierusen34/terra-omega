@@ -20484,49 +20484,57 @@
           "name": "Ataque com o Laço",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Ataque Corpo a Corpo; Teste Oposto de Agilidade contra Precisão após acerto"
         },
         {
           "name": "Compreensão da Alma",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Enquanto ambos tocam o Laço"
         },
         {
           "name": "Revelar a Verdade",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Número de perguntas igual ao Grau; alvo tocado pelo Laço"
         },
         {
           "name": "Ordem de Contenção",
           "grade": 2,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Alvo Imobilizado pelo Laço; ordem básica sem contrariar natureza ou causar autoflagelação"
         },
         {
           "name": "Liberte-se!",
           "grade": 3,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Teste de Ataque contra Defesa do alvo para remover Status"
         },
         {
           "name": "Laço Protetor",
           "grade": 3,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Bônus igual ao Grau ao realizar Bloqueio"
         },
         {
           "name": "Revelação da Verdade",
           "grade": 4,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Até o final da Cena; exige acerto com o Laço"
         },
         {
           "name": "Domínio da Alma",
           "grade": 5,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Uma vez por Saga; escolha um dos dois efeitos"
         }
       ],
       "summary": "Arma inquebrável que submete e constrange alvos à verdade; exige Origem Amazona.",
@@ -20669,7 +20677,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Garra De Hórus",
@@ -20682,25 +20691,29 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "O Peso do Mundo",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Invulnerabilidade, Magnetismo e Superforça no Grau do Artefato enquanto empunhada"
         },
         {
           "name": "Feita de Metal Enésimo",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Voo G1 ou +1 Grau de Voo existente enquanto equipada"
         },
         {
           "name": "Golpe do Núcleo",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Uma vez por Edição; marque uma Condição própria"
         }
       ],
       "summary": "Manopla de Metal Enésimo ligada à energia cinética e magnética da Terra.",
@@ -20775,7 +20788,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Lança Do Destino",
@@ -20788,25 +20802,30 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Lâmina Matadora de Deuses",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Feitiçaria e Armas Brancas no Grau do Artefato enquanto empunhada"
         },
         {
           "name": "Dominação Metahumana",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "2 Ações",
+          "resolve": 4,
+          "costLabel": "4 Determinação; controle por 1 Rodada após falha no Teste Oposto de Espírito"
         },
         {
           "name": "A Mácula da Loucura",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Teste de Mente, Tensão 20 + Grau; Perda de Controle até final da Cena em caso de falha"
         }
       ],
       "summary": "Relíquia mística com poderes de alteração da realidade e influência sobre metahumanos.",
@@ -20887,7 +20906,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Livro Do Destino",
@@ -20900,31 +20920,37 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Conhecer a Própria Morte",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Passiva",
+          "resolve": null,
+          "costLabel": "Imunidade a Assustado e Vantagem em Testes de Resistência para sobreviver a ataque que causaria K.O., até a morte prevista"
         },
         {
           "name": "Roteiro do Destino",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Precognição no Grau do Artefato; três habilidades de Manipulação Cronal conforme o Grau"
         },
         {
           "name": "Onisciência Crônica",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 3,
+          "costLabel": "3 Determinação; até três perguntas ao Editor na Cena"
         },
         {
           "name": "A Linha Acorrentada",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Desvantagem em Testes de Agilidade de furtividade ou acrobacias ativas; desarme apenas em K.O."
         }
       ],
       "summary": "Artefato que revela eventos e possibilidades da linha temporal.",
@@ -21019,7 +21045,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Anel Do Coração Estelar",
@@ -21037,20 +21064,22 @@
         {
           "name": "Imunidade a Metal (Passiva)",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Passiva",
+          "resolve": null,
+          "costLabel": "Imunidade restrita a Dano físico de balas padrão, estilhaços e lâminas de aço mundanas"
         },
         {
           "name": "Construções de Luz Sólida",
           "grade": 2,
           "activation": "1 Ação",
-          "resolve": null
+          "resolve": 2
         },
         {
           "name": "Escudo Supremo",
           "grade": 2,
           "activation": "Reação",
-          "resolve": 2
+          "resolve": 2,
+          "costLabel": "2 Determinação; modificador de Espírito à Defesa apenas contra o ataque"
         },
         {
           "name": "Faseamento",
@@ -21068,7 +21097,8 @@
           "name": "Portal da Realidade",
           "grade": 5,
           "activation": "3 Ações",
-          "resolve": 8
+          "resolve": 8,
+          "costLabel": "8 Determinação; uma vez por Edição; Ponto de Enredo usado imediatamente"
         }
       ],
       "summary": "Artefato de energia mística com disparos, imunidades, construtos e efeitos de faseamento e realidade.",
@@ -21191,7 +21221,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Tridente De Poseidon",
