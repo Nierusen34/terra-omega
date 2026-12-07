@@ -19,6 +19,7 @@ function clean(input){
  if(input.art){if(typeof input.art!=="string"||!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(input.art))problem(400,"Imagem inválida.");s.art=input.art;}
  for(const k of ["artPlacement","purchasedResolve","exoForce","evolution","kitCredit","originGrants","originGrantReview","autoCosts"]){if(Object.hasOwn(input,k))s[k]=input[k];}
  if(typeof input.permanentAuto==="boolean")s.permanentAuto=input.permanentAuto;
+ if(Array.isArray(input.tierSPreSteps)&&input.tierSPreSteps.length===6&&input.tierSPreSteps.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=6))s.tierSPreSteps=input.tierSPreSteps.slice();
  if(typeof input.publicDossier==="string")s.publicDossier=input.publicDossier.trim().slice(0,200);
  if(Buffer.byteLength(JSON.stringify(s),"utf8")>680000)problem(413,"Ficha muito grande para publicação. Reduza a imagem da capa e tente novamente; a ficha local foi preservada.");
  return s;
