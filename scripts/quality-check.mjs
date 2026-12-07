@@ -2060,7 +2060,7 @@ function checkJluFinalArtifacts(){
  const e=n=>entries.find(x=>x.name===n&&x.kind==="Poder");
  const sec=(n,k)=>e(n).sections.find(x=>x.name===k);
  let ok=true,count=0;
- for(const [n,c] of [["Tridente De Poseidon",10],["Orbe De Rá",12],["Pedra Filosofal",null],["Totem Tantu",12],["O Escaravelho",15],["Equipamento Único",null]]){
+ for(const [n,c] of [["Tridente De Poseidon",10],["Orbe De Rá",12],["Pedra Filosofal",15],["Totem Tantu",12],["O Escaravelho",15],["Equipamento Único",null]]){
   const v=e(n);if(!v||v.cost!==c||!v.reviewedActivation){ok=false;continue;}
   for(const s of v.sections){count++;if(!v.builtInEffects[s.name]?.text)ok=false;}
  }
