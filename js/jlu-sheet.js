@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc14-modifiers";
+var VERSION="20261207-sheet-native-v5rc15-live-totals";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -634,29 +634,61 @@ function nativeOption(name,w,widgets=[]){
   const fallback=fieldSpec(name)?.widgets?.[idx]?.option;
   return fallback??"Yes";
 }
+// PDF.js can paint readonly widgets into the canvas instead of rendering a form
+// control. Explicitly overlay the calculated value using the official widget rectangle.
+function syncCalculatedOverlay(name,w,value){
+ if(!CALCULATED.has(name)&&!fieldSpec(name)?.readonly)return;
+ const host=el("jluSheetPageHost");
+ if(!host||!w.id)return;
+ const sections=host.querySelectorAll('.annotationLayer section[data-annotation-id="'+CSS.escape(w.id)+'"]');
+ for(const section of sections){
+  let overlay=section.querySelector(".jlu-calculated-live");
+  if(!overlay){overlay=document.createElement("span");overlay.className="jlu-calculated-live";overlay.setAttribute("aria-label",name);section.appendChild(overlay);}
+  overlay.textContent=value;
+  section.classList.add("jlu-calculated-live-section");
+  const special=/^(Tactics|Inspire) (Field|Roll)/.test(name);
+  overlay.classList.toggle("jlu-calculated-tactics",special);
+  overlay.classList.toggle("jlu-calculated-roll",special&&name.endsWith("Roll"));
+ }
+ // If PDF.js does not create a section for a readonly field, use its rect.
+ const spec=fieldSpec(name),pageNo=spec?.page;
+ if(sections.length||!pageNo||!spec?.widgets?.length)return;
+ const page=host.querySelector('.page[data-page-number="'+pageNo+'"]');
+ if(!page)return;
+ const layer=page.querySelector(".annotationLayer");
+ if(!layer)return;
+ const widget=spec.widgets[0];
+ let overlay=layer.querySelector('[data-jlu-calculated-id="'+CSS.escape(w.id)+'"]');
+ if(!overlay){overlay=document.createElement("span");overlay.className="jlu-calculated-live jlu-calculated-fallback";overlay.dataset.jluCalculatedId=w.id;overlay.setAttribute("aria-label",name);layer.appendChild(overlay);}
+ Object.assign(overlay.style,{left:widget.left/schema.pageWidth*100+"%",top:widget.top/schema.pageHeight*100+"%",width:widget.width/schema.pageWidth*100+"%",height:widget.height/schema.pageHeight*100+"%"});
+ overlay.textContent=value;
+ const special=/^(Tactics|Inspire) (Field|Roll)/.test(name);
+ overlay.classList.toggle("jlu-calculated-tactics",special);
+ overlay.classList.toggle("jlu-calculated-roll",special&&name.endsWith("Roll"));
+}
 function syncNativeFields(){
-  if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
-  const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
-  for(const [name,widgets] of Object.entries(nativeFields)){
-    if(!Object.hasOwn(values,name))continue;
-    const value=String(values[name]??"");
-    for(const w of widgets){
-      if(!w.id||!["text","checkbox","radiobutton","combobox","listbox"].includes(w.type))continue;
-      const button=w.type==="checkbox"||w.type==="radiobutton";
-      const option=nativeOption(name,w,widgets);
-      const selected=value===String(option);
-      nativeDoc.annotationStorage.setValue(w.id,{value:button?selected:value});
-      const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
-      for(const node of nodes){
-        styleNativeWidget(node,name,w,option);
-        if(button&&node.matches("input")){node.dataset.jluOption=String(option);node.value=String(option);node.checked=selected;}
-        else if(document.activeElement===node&&!node.readOnly)continue;
-        else if(node.matches("input,textarea,select"))node.value=value;
-        else if(w.type==="text"&&node.matches("div,span"))node.textContent=value;
-        fitNativeText(node);
-      }
-    }
+ if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
+ const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
+ for(const [name,widgets] of Object.entries(nativeFields)){
+  if(!Object.hasOwn(values,name))continue;
+  const value=String(values[name]??"");
+  for(const w of widgets){
+   if(!w.id||!["text","checkbox","radiobutton","combobox","listbox"].includes(w.type))continue;
+   const button=w.type==="checkbox"||w.type==="radiobutton";
+   const option=nativeOption(name,w,widgets),selected=value===String(option);
+   nativeDoc.annotationStorage.setValue(w.id,{value:button?selected:value});
+   const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
+   for(const node of nodes){
+    styleNativeWidget(node,name,w,option);
+    if(button&&node.matches("input")){node.dataset.jluOption=String(option);node.value=String(option);node.checked=selected;}
+    else if(document.activeElement===node&&!node.readOnly&&!CALCULATED.has(name))continue;
+    else if(node.matches("input,textarea,select"))node.value=value;
+    else if(w.type==="text"&&node.matches("div,span"))node.textContent=value;
+    fitNativeText(node);
+   }
+   if(!button&&/^(Attribute Total [1-6]|Resolve Total|Attack Total|Defense Total|Block Total|Dodge Total|Damage Total)$/.test(name))syncCalculatedOverlay(name,w,value);
   }
+ }
 }
 function nativeChange(event){
   const node=event.target;
@@ -692,7 +724,7 @@ async function initNative(){
     nativeViewer=new view.PDFViewer({container,viewer,eventBus:nativeBus,linkService:links,annotationMode:lib.AnnotationMode.ENABLE_FORMS,textLayerMode:0,imageResourcesPath:PDFJS_BASE+"web/images/"});
     links.setViewer(nativeViewer);
     nativeBus.on("annotationlayerrendered",e=>{syncNativeFields();if(e.pageNumber===1)installCoverArtHotspot().catch(console.warn);});
-    nativeBus.on("pagerendered",e=>{if(e.pageNumber===1)installCoverArtHotspot().catch(console.warn);else if(e.pageNumber===2)discoverNativeFonts(2).catch(console.warn);});
+    nativeBus.on("pagerendered",e=>{syncNativeFields();if(e.pageNumber===1)installCoverArtHotspot().catch(console.warn);else if(e.pageNumber===2)discoverNativeFonts(2).catch(console.warn);});
     nativeBus.on("scalechanging",()=>requestAnimationFrame(()=>{document.querySelectorAll(".jlu-pdf-tactics,.jlu-pdf-line-entry,.jlu-pdf-cover-summary").forEach(fitNativeText);installCoverArtHotspot().catch(console.warn);}));
     nativeBus.on("pagechanging",e=>{currentPage=e.pageNumber;updatePageButtons();if(currentPage===1&&!nativeReload&&nativeDoc&&nativeArtValue!==artKey(activeSheet()))scheduleCoverRefresh();});
     nativeBus.on("pagesinit",()=>{applyZoom();nativeViewer.currentPageNumber=currentPage;});
