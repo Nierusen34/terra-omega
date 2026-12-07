@@ -783,7 +783,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Misty Kilgore": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "vanguard-bay"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [],
