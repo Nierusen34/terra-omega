@@ -564,6 +564,15 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Hiperosmia")||0)>=2)warnings.push("Visão Olfativa: imunidade aos efeitos de Cego e sem Desvantagem ao atacar/defender contra Invisíveis, encobertos ou fortemente camuflados (p. 150), não imunidade geral a Status.");
     if((auditedPowerGrades.get("Hiperosmia")||0)>=3)warnings.push("Antecipação Olfativa: +"+auditedPowerGrades.get("Hiperosmia")+" Defesa contra o ataque que dispara a Reação, 4 DET; se errar, Vantagem no próximo ataque contra o mesmo alvo (p. 151).");
     if((auditedPowerGrades.get("Supersopro")||0)>=2)warnings.push("Vento de Furacão: uso normal 1 Ação/2 DET; também admite Reação para salvar aliado/civil em queda (p. 151).");
+    if(auditedPowerGrades.has("Aliado Robótico"))warnings.push("Aliado Robótico: escolha duas Melhorias no G1 e mais uma por Grau; Defesa 12, RD 1 e uma Caixa de Condição próprias. Comandar em combate exige uma Ação (p. 166).");
+    if(auditedPowerGrades.has("Arma De Energia"))warnings.push("Arma de Energia concede Disparo Energético no mesmo Grau; não exige aquisição independente (p. 166).");
+    if(auditedPowerGrades.has("Exoesqueleto"))warnings.push("Exoesqueleto: escolha duas Melhorias no G1 e mais uma por Grau; Blindagem Composta somente se escolhida. Todas as Melhorias são desativadas a zero DET (pp. 166–167).");
+    if(auditedPowerGrades.has("Esferas Tecnológicas"))warnings.push("Esferas Tecnológicas: limite de funções ativas igual ao Grau, sem acumular funções iguais. Modo Propulsão concede Voo G1; Modo Defesa é temporário. Desativação a zero DET (pp. 167–168).");
+    if(auditedPowerGrades.has("Mochila A Jato"))warnings.push("Mochila a Jato: uma Ação para ativar; Voo no mesmo Grau enquanto ativa (p. 168).");
+    if(auditedPowerGrades.has("Mecha Gigante")){
+      const g=auditedPowerGrades.get("Mecha Gigante");
+      warnings.push("Mecha Gigante G"+g+": Defesa própria "+(14+2*g)+", Agilidade 6, Potência limitada a "+(3*g)+", Resistência 6 + metade da Mente do Herói, duas Caixas de Condição próprias e "+(g+1)+" Aprimoramentos selecionáveis. Não substituir atributos permanentes do Herói (pp. 168–170).");
+    }
     if(auditedPowerGrades.has("Toxinas"))warnings.push("Retaliação Venenosa: 2 pontos de Dano Elemental a quem acerta o Herói em Ataque Corpo a Corpo (p. 152), não bônus de Dano global.");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
@@ -1950,7 +1959,7 @@ function renderReferenceDetail(d,e){
       if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
       if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial||s.optionList?"eligible":"current"):"future";
-      const label=s.adaptation?"Grau "+s.grade+" · Adaptação selecionável (não é bônus permanente)":s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      const label=s.adaptation?"Grau "+s.grade+" · Adaptação selecionável (não é bônus permanente)":s.ruleNote?"Regra geral do Poder — não é habilidade independente":s.optionList?(s.grade?"Grau "+s.grade+" · ":"")+"Opção selecionável, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
       const technique=martial?martialTechniqueInfo(s):null;
