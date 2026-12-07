@@ -1235,7 +1235,7 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Hank Philbin": {
-    "src": "",
+    "src": "images/characters/hank-philbin.jpg",
     "alt": "Hank Philbin",
     "source": "local",
     "credit": ""
