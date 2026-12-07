@@ -419,9 +419,13 @@ function regenerationNote(f){
  if(!g)return "Regeneração: confirme Grau para calcular recuperação no início da Rodada (p. 149).";
  return "Regeneração G"+g+": recupere "+(g+1)+" DET no início de cada Rodada, até o máximo (p. 149); aplique manualmente."+(g>=4?" Status negativos terminam ao fim do próximo Turno.":"");
 }
-function sheetParticipant(sheet){
- const f=sheet.fields||{},n=k=>whole(f[k],-999,99999),initiative=sheetInitiative(f);
- return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:[initiative.notes,regenerationNote(f)].filter(Boolean).join(" ")};
+function sheetParticipant(sheet,continueSession=false){
+ const f=sheet.fields||{},n=k=>whole(f[k],-999,99999),initiative=sheetInitiative(f),max=Math.max(0,n("Resolve Total"));
+ const raw=String(f["Resolve Pool"]??"").trim(),validPool=/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw));
+ const resolve=continueSession&&validPool?whole(raw,0,max):max;
+ const condition=continueSession?[["Tired","Cansado"],["Wounded","Ferido"],["Defeated","Derrotado"]].filter(([k])=>f[k]==="Yes").map(([,label])=>label).join(", "):"";
+ const note=continueSession?(validPool?"Continuação: DET atual e condições da ficha pública importadas; alterações na mesa não sincronizam a ficha.":"Continuação: DET atual ausente ou inválida; usado o máximo. Confira com o jogador."):"Nova sessão: DET máxima e condições limpas apenas na cópia da mesa.";
+ return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve,max,defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition,notes:[initiative.notes,regenerationNote(f),note].filter(Boolean).join(" ")};
 }
 
 const THREAT_TIERS={E:[5,12,0,"1d6"],D:[12,15,1,"1d6"],C:[15,18,2,"1d6"],B:[20,21,3,"1d8"],A:[30,25,4,"1d8"],S:[50,30,5,"1d12"]};
@@ -489,9 +493,9 @@ function renderCombat(){
  manual.append(action("Adicionar participante",()=>{if(!name.value.trim())return;const max=whole(resolve.value,0,99999);c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:kind.value,tier:tier.value,initiative:whole(init.value,-999,999),tie:0,resolve:max,max,defense:whole(defense.value,0,999),rd:whole(rd.value,0,999),attack:whole(attack.value,-999,999),damage:damage.value.slice(0,120),condition:"",notes:notes.value.slice(0,1000)});save();renderCombat();}));
  renderThreatBuilder(root,c);
  const shared=toolCard(root,"Importar ficha pública");
- const picker=select(shared,"Ficha compartilhada",[""]);const status=element("p","Carregue a lista quando estiver online.");shared.append(status);
+ const picker=select(shared,"Ficha compartilhada",[""]);const importMode=select(shared,"Modalidade de importação",["Nova sessão","Continuar sessão"]);const status=element("p","Carregue a lista quando estiver online. A importação cria uma cópia de combate; não altera a ficha publicada.");shared.append(status);
  shared.append(action("Carregar fichas",async()=>{try{const data=await backend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker))return;picker.replaceChildren(new Option("Escolha a ficha",""));for(const r of data.items||[])picker.add(new Option(r.hero||r.title,r.id));status.textContent=(data.items||[]).length+" ficha(s) disponível(is).";}catch(e){status.textContent="Não foi possível carregar a biblioteca."}}));
- shared.append(action("Adicionar à mesa",async()=>{if(!picker.value)return;try{const data=await backend().request("/api/jlu-sheets?id="+encodeURIComponent(picker.value),{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker)||!data.sheet?.fields)return;c.people.push(sheetParticipant(data.sheet));save();renderCombat();}catch(e){status.textContent="Não foi possível importar a ficha."}}));
+ shared.append(action("Adicionar à mesa",async()=>{if(!picker.value)return;const selectedId=picker.value,continuing=importMode.value==="Continuar sessão";try{const data=await backend().request("/api/jlu-sheets?id="+encodeURIComponent(selectedId),{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker)||!data.sheet?.fields)return;c.people.push(sheetParticipant(data.sheet,continuing));save();renderCombat();}catch(e){status.textContent="Não foi possível importar a ficha."}}));
  const list=toolCard(root,"Ordem de iniciativa");
  for(const p of orderedPeople(c)){
   const card=element("article");card.className="table-jlu-participant";card.dataset.combatId=p.id;
