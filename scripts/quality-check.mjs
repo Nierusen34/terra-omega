@@ -1788,7 +1788,7 @@ function checkJluSuperpowersTwo(){
  }
  const campo=cat.entries.find(x=>x.name==="Campo De Força");
  for(const n of ["Campo Supremo","Protetor da Cidade"])if(campo.sections.find(x=>x.name===n)?.costLabel!=="8 Determinação; manutenção: 8 por Rodada")ok=false;
- if(count!==60||options!==1||!source.includes("Opções de aprimoramento, não habilidade independente")||!source.includes("Campo Reforçado usa Espírito")||!source.includes("Deslizamento Magnético concede Voo G2"))ok=false;
+ if(count!==60||options!==1||!source.includes('s.optionList?(s.grade?"Grau "+s.grade+" · ":"")+"Opção selecionável, não habilidade independente"')||!source.includes("Campo Reforçado usa Espírito")||!source.includes("Deslizamento Magnético concede Voo G2"))ok=false;
  if(!ok)fail("JLU: Superpoderes pp. 86–95");else pass("JLU: 6 Superpoderes, 60 habilidades e 1 lista de opções; ativação, custos e manutenção (pp. 86–95)");
 }
 checkJluSuperpowersTwo();
