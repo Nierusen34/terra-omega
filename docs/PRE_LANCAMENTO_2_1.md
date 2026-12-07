@@ -66,3 +66,9 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 11
 - 8969b94 sem execução de pipeline localizada; 02dc73d era o último deploy confirmado. Novo pacote cumulativo: seis entradas/40 habilidades, 66/94 acumuladas; encerrada revisão de metadados dos Superpoderes. Quality Gate/deploy/auditoria ainda precisam confirmação. Regeneração por Rodada permanece manual com nota na importação. Próxima Magia, bloqueadores e decisões editoriais preservados.
+
+
+### Checkpoint — revisão transversal
+- Quality Gate de d7089d3 aprovado (47905545033); Smoke Test 47905583651 aprovado. Isso certifica aquele commit, não os posteriores.
+- Decisões do responsável: Pedra Filosofal 15 PAX/Grau; Tier S seguir texto do livro sem adaptação; Equipamento Único manual. Catálogo, aviso e teste atualizados.
+- Conhecimentos: PDF pp. 182–188 e Ficha Rápida pp. 2–3 consultados; 19 entradas, 57 habilidades e 4 PAX por Conhecimento, sem Graus. Teste permanente 9674769. Testes isolados: [{"pass":"JLU: 19 Conhecimentos, 57 habilidades, 4 PAX por Conhecimento e ausência de Graus (pp. 182–188)"},{"pass":"JLU: seis Artefatos finais, 18 registros, custos e exceções (pp. 180–182)"}]. Próximo: Traços e Limitações. Vercel atualizada e Quality Gate pós-alterações ainda não confirmados. Versão 2.0.
