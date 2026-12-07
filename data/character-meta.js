@@ -7,7 +7,7 @@ window.TerraOmegaData.characterTaxonomy = {
   "nuclei": [
     {
       "id": "queen",
-      "label": "Queen / Arqueiros"
+      "label": "Família Queen"
     },
     {
       "id": "lobo-cadmus",
