@@ -81,3 +81,5 @@ Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualiz
 
 ## Poderes — lote 3: Superpoderes pp. 86–95
 - 6b98dab READY; Quality Gate 47893810371 e deploy 47893810302 aprovados; auditoria 47894169746 em andamento na consulta inicial. Livro pp. 86–95 e Ficha Rápida pp. 2–3 reabertos. 6 Poderes, 60 habilidades e 1 lista de opções. Corrigidas ativações alternativas e manutenção de Campo de Força, lista de aprimoramentos de Criação Tecnológica, avisos por Grau para defesa, Voo e escolha de atributo. Testes de metadados com tarifas conferidas, não presumir efeitos temporários ou escolhas. Nenhuma ficha real editada. Confirmar quality, deploy e auditoria; próximo Disparo Energético.
+
+- 51b90ac: teste novo do lote 3 passou, mas Quality Gate 47894849280 falhou na asserção textual do lote Marcial: a condição agora inclui s.optionList. Corrigida asserção de regressão para exigir elegibilidade de técnica e lista de opções, além do rótulo marcial; sem desativar testes nem alterar mecânica. Auditoria anterior 47894169746 concluída com sucesso. Verificar novo quality/deploy/auditoria antes de considerar aprovado.

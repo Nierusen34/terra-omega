@@ -1740,7 +1740,7 @@ function checkJluMartialReview(){
  }
  for(let g=1;g<=5;g++)if(martialChoiceCount(g)!==g+1)ok=false;
  const extra=cat.find(e=>norm(e.name)==="treinamento adicional");
- if(extra?.fixedCost!==3||martialTraining(extra)||martialChoiceCount(0)!==null||count!==50||!source.includes('additional?null:schema.fields.find')||!source.includes('martial?"eligible":"current"'))ok=false;
+ if(extra?.fixedCost!==3||martialTraining(extra)||martialChoiceCount(0)!==null||count!==50||!source.includes('additional?null:schema.fields.find')||!source.includes('martial||s.optionList?"eligible":"current"')||!source.includes('martial?"Grau "+s.grade+" · Elegível para escolha"'))ok=false;
  if(!ok)fail("JLU: revisão de Treinamento Marcial ("+count+" técnicas)");else pass("JLU: 50 técnicas marciais, "+passives+" passivas, custos de ativação por Grau e compra repetível");
 }
 checkJluMartialReview();
