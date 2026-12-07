@@ -1183,7 +1183,7 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Malik Barqi": {
-    "src": "",
+    "src": "images/characters/malik-barqi.jpg",
     "alt": "Malik Barqi",
     "source": "local",
     "credit": ""
