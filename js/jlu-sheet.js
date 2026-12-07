@@ -248,8 +248,14 @@ function recalc(){
       var name=pair[0]+x;
       var nameAlt=(pair[0]==="TRAIT "&&x===9)?"Trait 9":((pair[0]==="KNOWLEDGE "&&x===9)?"Knowledge 9":name);
       var val=trim(f[nameAlt]),costName=pair[1]+x;
-      if(!val){f[costName]="";continue;}
-      var cost=trim(f[costName]);if(!cost){const entry=referenceData?refMatch(val,pair[0]==="TRAIT "?"Traço":"Conhecimento"):null;const standard=entry?.fixedCost??(pair[0]==="KNOWLEDGE "?4:null);if(standard!=null){cost=String(standard);f[costName]=cost;(s.autoCosts??={})[costName]=cost;}}
+      if(!val){f[costName]="";if(s.autoCosts)delete s.autoCosts[costName];continue;}
+      var cost=trim(f[costName]);
+      if(referenceData){
+        const entry=refMatch(val,pair[0]==="TRAIT "?"Traço":"Conhecimento");
+        const standard=nonPowerPurchaseCost(s,nameAlt,entry,refMatch(f.Origin,"Origem"));
+        const auto=Object.hasOwn(s.autoCosts||{},costName)&&String(s.autoCosts[costName])===cost;
+        if(standard!=null&&(!cost||auto)){cost=String(standard);f[costName]=cost;(s.autoCosts??={})[costName]=cost;}
+      }
       if(!/^(free|gratis|grátis)$/i.test(cost)){var cn=Number(cost);spent+=Number.isFinite(cn)?Math.max(0,cn):0;}
     }
   });
@@ -351,13 +357,12 @@ function validateSheet(f,tier,spent){
         if(!cost)warnings.push(entry.name+": custo ainda não informado.");
       }
       const credit=activeSheet().kitCredit;const free=(kind==="Poder"&&credit?.field===spec.name&&credit.origin===f.Origin&&credit.name===entry.name)?1:0;
-      const grantedNonPower=kind!=="Poder"&&origin&&(! (origin.name==="Construto")||originChoice(sheet,"Melhoria")==="computador embutido")&&(ORIGIN_GRANTS[origin.name]||[]).some(([k,...names])=>k===kind&&(names.includes(entry.name)||names.includes("*"))&&sheet.originGrants?.[origin.name+":"+k+":"+names.join("|")]===entry.name);
-      const expected=kind==="Poder"?powerStandardCost(activeSheet(),spec.name,entry,origin):grantedNonPower?0:entry.fixedCost;
+      const expected=kind==="Poder"?powerStandardCost(activeSheet(),spec.name,entry,origin):nonPowerPurchaseCost(sheet,spec.name,entry,origin);
       if(expected!=null&&cost&&!/^(free|gratis|grátis)$/i.test(cost)&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
     const traitNames=schema.fields.filter(s=>refKind(s.name)==="Traço").map(s=>refMatch(f[s.name],"Traço")?.name).filter(Boolean);
     if(traitNames.filter(n=>n==="Portador").length>1)warnings.push("Portador: só pode ser adquirido uma vez (p. 192).");
-    if(traitNames.includes("Bilionário"))warnings.push("Bilionário: concede Recursos Financeiros; desconto de 3 PAX por compra de Base de Operações, Fortaleza Oculta, Veículo Especial e Veículo Lendário (mínimo 1). Confira custos registrados (p. 194).");
+    if(traitNames.includes("Bilionário"))warnings.push("Bilionário: concede Recursos Financeiros; desconto de 3 PAX por compra de Base de Operações, Fortaleza Oculta, Veículo Especial, Veículo Lendário e Mordomo (mínimo 1). Mordomo é adaptação aprovada de Terra Ômega; demais benefícios: p. 194. Custos manuais preservados.");
     if(traitNames.includes("Intelecto Brilhante"))warnings.push("Intelecto Brilhante: +3 Mente e Conhecimentos pela metade do custo (mínimo 1). Confira modificadores e custos registrados, sem duplicar (p. 194).");
     if(traitNames.includes("Força Interior"))warnings.push("Força Interior: +2 Mente e Espírito; confira modificadores já registrados (p. 194).");
     if(traitNames.includes("Casca-Grossa"))warnings.push("Casca-Grossa: RD 2 e um Turno adicional ao marcar K.O.; confira RD registrada (p. 189).");
@@ -1605,6 +1610,21 @@ function originPowerGrant(sheet,field,entry,origin){
   const matches=Object.keys(sheet.fields).filter(k=>/^Powers Line (?:1|2|3\.\d+)$/.test(k)&&(refNorm(sheet.fields[k])===n||refNorm(sheet.fields[k]).startsWith(n+" ")));
   return matches.length===1&&matches[0]===field;
 }
+function nonPowerPurchaseCost(sheet,field,entry,origin){
+  if(!entry||!["Traço","Conhecimento"].includes(entry.kind)||entry.fixedCost==null)return null;
+  const f=sheet.fields||{},n=refNorm(entry.name),kind=entry.kind;
+  const matches=Object.entries(f).filter(([k,v])=> (kind==="Traço"?/^TRAIT \d+$/i:/^KNOWLEDGE \d+$/i).test(k)&&refNorm(v)===n);
+  const granted=origin&& (origin.name!=="Construto"||originChoice(sheet,"Melhoria")==="computador embutido")&&(ORIGIN_GRANTS[origin.name]||[]).some(([k,...names])=>k===kind&&(names.includes(entry.name)||names.includes("*"))&&sheet.originGrants?.[origin.name+":"+k+":"+names.join("|")]===entry.name);
+  if(granted&&matches.length===1&&matches[0][0]===field)return 0;
+  if(granted)return null; // Benefício duplicado: não presumir qual linha é gratuita.
+  const hasTrait=name=>Object.entries(f).some(([k,v])=>/^TRAIT \d+$/i.test(k)&&refNorm(v)===name);
+  if(kind==="Conhecimento"&&hasTrait("intelecto brilhante"))return Math.max(1,Math.ceil(entry.fixedCost/2));
+  if(kind==="Traço"&&hasTrait("bilionario")){
+    if(n==="recursos financeiros")return matches.length===1?0:null;
+    if(["base de operacoes","fortaleza oculta","veiculo especial","veiculo lendario","mordomo"].includes(n))return Math.max(1,entry.fixedCost-3);
+  }
+  return entry.fixedCost;
+}
 function traitPurchaseReview(sheet,entry,origin){
   const f=sheet.fields||{},n=refNorm(entry?.name),o=refNorm(origin?.name);
   const has=(pattern,names)=>Object.entries(f).some(([k,v])=>pattern.test(k)&&names.some(name=>refNorm(v)===name||refNorm(v).startsWith(name+" grau ")));
@@ -2128,8 +2148,8 @@ function renderReferenceDetail(d,e){
           if(mode==="free"){sheet.kitCredit={field,origin,name:e.name};}
           else if(sheet.kitCredit?.field===field)delete sheet.kitCredit;
           const choice=originCostChoice(sheet,e,refMatch(origin,"Origem"));
-          const base=e.fixedCost??(price-(choice?.discount||0))*(mode==="free"?Math.max(0,degree-1):degree)*(mode==="outside"?2:1);
-          set(costField,String(base),{immediate:true});
+          const base=(e.kind==="Poder"?e.fixedCost:nonPowerPurchaseCost(sheet,field,e,refMatch(origin,"Origem")))??(price-(choice?.discount||0))*(mode==="free"?Math.max(0,degree-1):degree)*(mode==="outside"?2:1);
+          if(Number.isFinite(base)){set(costField,String(base),{immediate:true});if(e.kind!=="Poder"){(sheet.autoCosts??={})[costField]=String(base);persist(true);}}
         }
       }
       updateReferenceHint();d.close();
