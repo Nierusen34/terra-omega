@@ -252,3 +252,9 @@ body.jlu-sheet-panel-open{overflow:hidden}
 #jluSheetPageHost .annotationLayer .jlu-calculated-fallback{inset:auto}
 #jluSheetPageHost .annotationLayer .jlu-calculated-tactics{font-size:calc(7px * var(--total-scale-factor,var(--scale-factor,1)));justify-content:flex-end}
 #jluSheetPageHost .annotationLayer .jlu-calculated-roll{background:#222!important;color:#fff!important;justify-content:center}
+
+/* Cover live values: only the existing official field rectangles are covered. */
+#jluSheetPageHost .jlu-cover-live-layer{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+#jluSheetPageHost .jlu-cover-live{position:absolute;display:flex;align-items:center;justify-content:center;box-sizing:border-box;color:white;background:#2783b0;font-family:Exo,Arial,sans-serif;font-weight:800;line-height:1;overflow:hidden;white-space:nowrap;text-align:center}
+#jluSheetPageHost .jlu-cover-live-summary{background:transparent;display:block;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600;line-height:1.12;padding:1px 3px;text-shadow:0 1px 2px #174a69}
+#jluSheetPageHost .jlu-cover-live[data-cover-field="Resolve Cover"],#jluSheetPageHost .jlu-cover-live[data-cover-field="Defense Cover"],#jluSheetPageHost .jlu-cover-live[data-cover-field="DMG Reduction Cover"]{background:#245d98}

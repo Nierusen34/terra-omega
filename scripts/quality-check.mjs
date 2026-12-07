@@ -1709,6 +1709,18 @@ function checkJluLiveTotals(){
 }
 checkJluLiveTotals();
 
+function checkJluCoverValues(){
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function nativeCoverValues()"),end=source.indexOf("function styleNativeWidget(",start);
+ const f={"Attribute Total 1":"4","Attribute Total 2":"3","Attribute Total 4":"5","Attribute Total 6":"3","Attack Total":"4","Resolve Total":"20","Defense Total":"15","Damage Reduction":"1",Origin:"Metahumano",Archetype:"O Novato","PAX TOTAL":"40"};
+ const calc=new Function("activeSheet","signed","collectLines","collectPowers",source.slice(start,end)+";return nativeCoverValues();");
+ const r=calc(()=>({fields:f}),v=>Number(v||0)>0?"+"+v:String(v||0),x=>x==="TRAIT"?"Perene":"Teste",()=>"Superforça G2");
+ const expected={"Potency Cover":"+4","Accuracy Cover":"+3","Resistance Cover":"+5","Spirit Cover":"+3","Attack Cover":"+4","Resolve Cover":"20","Defense Cover":"15","DMG Reduction Cover":"1","Origin Cover":"Metahumano","Archetype Cover":"O Novato","Powers Cover":"Superforça G2","Traits Cover":"Perene"};
+ for(const [k,v] of Object.entries(expected))if(r[k]!==v)fail("JLU capa: "+k);
+ if(!source.includes("syncLiveCover(values);")||!read("css/jlu-sheet.css").includes(".jlu-cover-live-layer"))fail("JLU: atualização visual da capa ausente");else pass("JLU: valores calculados e resumos sincronizados na capa");
+}
+checkJluCoverValues();
+
+
 
 
 checkCanonicalRendererResilience();

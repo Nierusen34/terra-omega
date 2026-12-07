@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc15-live-totals";
+var VERSION="20261207-sheet-native-v5rc16-live-cover";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -666,9 +666,31 @@ function syncCalculatedOverlay(name,w,value){
  overlay.classList.toggle("jlu-calculated-tactics",special);
  overlay.classList.toggle("jlu-calculated-roll",special&&name.endsWith("Roll"));
 }
+// Cover coordinates are percentages of the original PDF page, not points.
+// Render the live summary independently of readonly AcroForm appearances.
+function syncLiveCover(values){
+ const page=el("jluSheetPageHost")?.querySelector('.page[data-page-number="1"]');
+ if(!page||!schema?.cover)return;
+ let layer=page.querySelector(".jlu-cover-live-layer");
+ if(!layer){layer=document.createElement("div");layer.className="jlu-cover-live-layer";page.appendChild(layer);}
+ for(const [name,rect] of Object.entries(schema.cover)){
+  if(!name.endsWith(" Cover")&&name!=="PAX Cover Total")continue;
+  if(!Object.hasOwn(values,name))continue;
+  let node=layer.querySelector('[data-cover-field="'+CSS.escape(name)+'"]');
+  if(!node){node=document.createElement("span");node.dataset.coverField=name;node.className="jlu-cover-live";node.setAttribute("aria-label",name);layer.appendChild(node);}
+  const summary=/^(Origin|Archetype|Knowledge|Traits|Powers|Limitations) Cover$/.test(name);
+  node.classList.toggle("jlu-cover-live-summary",summary);
+  Object.assign(node.style,{left:rect.left+"%",top:rect.top+"%",width:rect.width+"%",height:rect.height+"%"});
+  node.textContent=String(values[name]??"");
+  const scale=page.clientWidth/schema.pageWidth;
+  if(summary){let size=10*scale;node.style.fontSize=size+"px";while(size>4*scale&&node.scrollHeight>node.clientHeight+1){size-=.5*scale;node.style.fontSize=size+"px";}}
+  else node.style.fontSize=12*scale+"px";
+ }
+}
 function syncNativeFields(){
  if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
  const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
+ syncLiveCover(values);
  for(const [name,widgets] of Object.entries(nativeFields)){
   if(!Object.hasOwn(values,name))continue;
   const value=String(values[name]??"");
