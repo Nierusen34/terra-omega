@@ -2123,6 +2123,18 @@ function checkJluTraitLimitationReview(){
 }
 checkJluTraitLimitationReview();
 
+function checkJluEquipmentReview(){
+ const entries=JSON.parse(read("data/jlu-reference-index.json")).entries.filter(e=>e.kind==="Equipamento");
+ const expected={"Armas Marciais":1,"Armas à Distância":1,"Ampliação de alcance":5,"Kryptonita":10,"Metal Enésimo":5,"Promécio":7,"Armadura Amazona":4,"Armadura de Batalha de Apokolips":5,"Traje Reforçado com Kevlar":2,"Armadura de Promécio":4,"Armadura de Metal Enésimo":6,"Arpéu":1,"Bomba Adesiva":1,"Bombas de Fumaça":1,"Gás do Sono":1,"Holograma Pessoal":1,"Kit Médico":1,"Máscara Alteradora":1,"P.E.M. (Pulso Eletromagnético)":1,"Rastreador":1,"Respirador":1,"Sequenciador Criptográfico":1};
+ let ok=entries.length===22&&entries.filter(e=>e.category==="Apetrecho").length===11&&entries.filter(e=>e.category==="Armadura").length===5;
+ for(const [n,c] of Object.entries(expected)){const e=entries.find(e=>e.name===n);if(!e||e.fixedCost!==c||e.cost!=null||e.page<69||e.end>71||!e.summary||e.sections.length!==0)ok=false;}
+ const source=read("js/jlu-sheet.js");
+ if(!source.includes("<option>Equipamento</option>")||!source.includes("Uma armadura por vez; incompatível com Exoesqueleto")||!source.includes("3 usos, recarregados no começo de cada Edição")||!source.includes("resultado 1 esgota a munição"))ok=false;
+ if(ok)pass("JLU: 22 Equipamentos, custos, categorias e restrições consultivas (pp. 69–71)");else fail("JLU: catálogo de Equipamentos pp. 69–71");
+}
+checkJluEquipmentReview();
+
+
 
 
 
