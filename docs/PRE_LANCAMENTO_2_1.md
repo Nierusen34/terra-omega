@@ -28,3 +28,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Benefícios de Origem
 - be3b452: Quality Gate e deploy aprovados, SHA READY. Novo pacote valida evolução de benefícios gratuitos, requisitos gerais de Artefatos e escolhas de Arquétipo; mantém exceções manuais. Quality/deploy/auditoria do pacote novo pendentes. Não modificar fichas canônicas. Continuam pendentes validação de Homo Magi, Construto, Clone, Ascensão Divina e efeitos específicos, segurança distribuída, testes reais e beta.
+
+## Revisão das 15 Origens
+- fa27869 publicado e auditado (47886474422, 47886474536, 47886893702). Matriz de auditoria em docs/AUDITORIA_ORIGENS_JLU.md. Novo pacote de escolhas explícitas e avisos, testes de regressão. Aguardar quality/deploy/auditoria. Próximo: efeitos individuais dos Poderes e integração Modo Mesa; segurança distribuída, testes autenticados reais, restauração, beta continuam bloqueadores.

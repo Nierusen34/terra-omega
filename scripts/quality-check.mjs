@@ -1703,6 +1703,25 @@ function checkJluOriginGrantCosts(){
  if(!ok)fail("JLU: benefícios gratuitos de Origem e evolução");else pass("JLU: 6 benefícios de Origem, evolução, duplicidade, crédito separado e Braceletes");
 }
 checkJluOriginGrantCosts();
+function checkJluOriginChoices(){
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const {powerStandardCost,sheetPowerKit,originChoice}=new Function("refNorm",source.slice(start,end)+";return {powerStandardCost,sheetPowerKit,originChoice};")(norm);
+ const cat=JSON.parse(read("data/jlu-reference-index.json")).entries,e=n=>cat.find(x=>norm(x.name)===norm(n)),field="Powers Line 1";
+ const s={fields:{Origin:"Homo Magi",Tier:"B",[field]:"Feitiçaria Grau 3","Origin Line 1":"Tradição Mágica: Feitiçaria"}};
+ let ok=powerStandardCost(s,field,e("Feitiçaria"),e("Homo Magi"))===15;
+ s.fields[field]="Artes Ocultas Grau 3";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===18;
+ s.fields["Origin Line 2"]="Tradição Mágica: Artes Ocultas";ok=ok&&powerStandardCost(s,field,e("Artes Ocultas"),e("Homo Magi"))===null;
+ const c={fields:{Origin:"Construto",Tier:"B",[field]:"Hidrocinese Grau 2","Origin Line 1":"Manipulação Elemental: Hidrocinese"}};
+ ok=ok&&sheetPowerKit(c,e("Construto"),e("Hidrocinese"))===true&&sheetPowerKit(c,e("Construto"),e("Pirocinese"))===false&&powerStandardCost(c,field,e("Hidrocinese"),e("Construto"))===10;
+ delete c.fields["Origin Line 1"];ok=ok&&powerStandardCost(c,field,e("Hidrocinese"),e("Construto"))===null;
+ const d={fields:{Origin:"Novo Deus",Tier:"A",[field]:"Pirocinese Grau 2","Origin Line 1":"Ascensão Divina: Pirocinese"}};
+ ok=ok&&powerStandardCost(d,field,e("Pirocinese"),e("Novo Deus"))===10;
+ d.fields.Tier="B";ok=ok&&powerStandardCost(d,field,e("Pirocinese"),e("Novo Deus"))===20;
+ d.fields.Tier="A";d.fields["Powers Line 2"]="Pirocinese Grau 1";ok=ok&&powerStandardCost(d,field,e("Pirocinese"),e("Novo Deus"))===null;
+ if(!ok)fail("JLU: escolhas explícitas de Origem");else pass("JLU: tradição mágica, elemento de Construto e Ascensão Divina; ausência e duplicidade");
+}
+checkJluOriginChoices();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
