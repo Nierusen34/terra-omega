@@ -564,6 +564,10 @@ function validateSheet(f,tier,spent){
     if((auditedPowerGrades.get("Hiperosmia")||0)>=2)warnings.push("Visão Olfativa: imunidade aos efeitos de Cego e sem Desvantagem ao atacar/defender contra Invisíveis, encobertos ou fortemente camuflados (p. 150), não imunidade geral a Status.");
     if((auditedPowerGrades.get("Hiperosmia")||0)>=3)warnings.push("Antecipação Olfativa: +"+auditedPowerGrades.get("Hiperosmia")+" Defesa contra o ataque que dispara a Reação, 4 DET; se errar, Vantagem no próximo ataque contra o mesmo alvo (p. 151).");
     if((auditedPowerGrades.get("Supersopro")||0)>=2)warnings.push("Vento de Furacão: uso normal 1 Ação/2 DET; também admite Reação para salvar aliado/civil em queda (p. 151).");
+    if(["Feitiçaria","Artes Ocultas","Pacto Das Trevas"].some(n=>auditedPowerGrades.has(n)))warnings.push("Preço da Magia: 1 Ponto de Edição adicional por personagem com ao menos uma tradição, respeitando o limite normal (p. 154). Controle pelo Editor.");
+    if(auditedPowerGrades.has("Feitiçaria"))warnings.push("Feitiçaria: Espírito; acesso aos efeitos do Grau adquirido e inferiores. Barreira Mística concede Defesa e RD temporárias, não permanentes (pp. 154–157).");
+    if(auditedPowerGrades.has("Artes Ocultas"))warnings.push("Artes Ocultas: exige Ocultismo; dois Rituais escolhidos por Grau, além dos Efeitos Instantâneos. Confira escolhas, componentes e preparação (pp. 158–162).");
+    if(auditedPowerGrades.has("Pacto Das Trevas"))warnings.push("Pacto das Trevas: Exigência do Patrono a cada Edição; descumprimento suspende habilidades durante a próxima Edição. Proteção Infernal é circunstancial (pp. 162–164).");
     if(auditedPowerGrades.has("Laço Da Verdade")){
       const g=auditedPowerGrades.get("Laço Da Verdade");
       warnings.push("Laço da Verdade: requer Amazona; arma branca de alcance Próximo, inquebrável. Revelar a Verdade permite "+g+" perguntas a um alvo tocado pelo Laço (pp. 178–179).");
