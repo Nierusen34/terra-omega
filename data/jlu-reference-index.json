@@ -21458,7 +21458,7 @@
       "kind": "Poder",
       "page": 181,
       "end": 181,
-      "cost": null,
+      "cost": 15,
       "sections": [
         {
           "name": "GRAU 1",
@@ -21496,7 +21496,7 @@
           "costLabel": "Editor recebe 2 Pontos de Edição em vez de 1 quando Ponto de Roteiro potencializa ação com a Pedra"
         }
       ],
-      "summary": "Relíquia de criação e transmutação de matéria, com acesso a efeitos mágicos e consequências próprias.",
+      "summary": "Relíquia de criação e transmutação de matéria, com acesso a efeitos mágicos e consequências próprias. Custo de 15 PAX/Grau confirmado pelo responsável do projeto; omitido na edição local do livro.",
       "builtInEffects": {
         "GRAU 1": {
           "text": "Ao empunhar a pedra, o portador recebe os seguintes benefícios:",
