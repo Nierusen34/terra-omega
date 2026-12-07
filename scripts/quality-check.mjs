@@ -2101,6 +2101,29 @@ function checkJluKnowledgeReview(){
 }
 checkJluKnowledgeReview();
 
+function checkJluTraitLimitationReview(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const traits=cat.filter(e=>e.kind==="Traço"),limits=cat.filter(e=>e.kind==="Limitação");
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function traitPurchaseReview("),end=source.indexOf("function powerPurchaseReview(",start);
+ const review=new Function("refNorm",source.slice(start,end)+";return traitPurchaseReview;")(norm);
+ let ok=traits.length===36&&limits.length===26&&traits.filter(e=>e.fixedCost===4).length===13&&traits.filter(e=>e.fixedCost===6).length===14&&traits.filter(e=>e.fixedCost===12).length===9;
+ for(const e of [...traits,...limits])if(!e.summary||e.page<189||e.page>197)ok=false;
+ if(limits.some(e=>e.fixedCost!=null||e.cost!=null))ok=false;
+ for(const [name,fields,origin,allowed] of [
+ ["Atirador Nato",{},null,false],["Atirador Nato",{"Powers Line 1":"Atirador Grau 1"},null,true],
+ ["Magia Falada",{},null,false],["Magia Falada",{"Powers Line 1":"Feitiçaria Grau 1"},null,true],
+ ["Motorista Fantástico",{},null,false],["Motorista Fantástico",{"Knowledge 9":"Pilotagem"},null,true],
+ ["Fama",{Tier:"D"},null,false],["Fama",{Tier:"C"},null,true],
+ ["Metalutador",{},"Humano",false],["Metalutador",{},"Metahumano",true],
+ ["Força Interior",{},"Metahumano",false],["Força Interior",{},"Humano",true],
+ ["Intelecto Brilhante",{"Attribute Base 5":"6"},null,false],["Intelecto Brilhante",{"Attribute Base 5":"9"},null,true]
+ ])if(!review({fields},{name},origin?{name:origin}:null)!==allowed)ok=false;
+ if(ok)pass("JLU: 36 Traços, 26 entradas de Limitação e 14 cenários de pré-requisitos");else fail("JLU: Traços e Limitações pp. 188–197");
+}
+checkJluTraitLimitationReview();
+
+
 
 
 
