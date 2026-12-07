@@ -22894,6 +22894,226 @@
       "summary": "Com aprovação do Editor, limitação significativa em um Poder reduz em 1 o custo de PAX para evoluí-lo, mínimo 2; não se aplica a Artefatos.",
       "sections": [],
       "keywords": "limitações fraquezas"
+    },
+    {
+      "name": "Armas Marciais",
+      "kind": "Equipamento",
+      "page": 69,
+      "end": 69,
+      "fixedCost": 1,
+      "category": "Arma",
+      "summary": "Nome e tipo à escolha: cortante, contundente ou perfurante. +1 Dano enquanto usada, não cumulativo com outras armas.",
+      "sections": []
+    },
+    {
+      "name": "Armas à Distância",
+      "kind": "Equipamento",
+      "page": 69,
+      "end": 70,
+      "fixedCost": 1,
+      "category": "Arma",
+      "summary": "+1 Ataque enquanto usada, não cumulativo. Alcance efetivo Próximo; fora dele, Desvantagem.",
+      "sections": []
+    },
+    {
+      "name": "Ampliação de alcance",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 5,
+      "category": "Melhoria de arma",
+      "summary": "Amplia alcance efetivo de uma arma à distância para Afastado. Custo adicional.",
+      "sections": []
+    },
+    {
+      "name": "Kryptonita",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 10,
+      "category": "Material Especial",
+      "summary": "Material ou munição que explora a fraqueza dos Kryptonianos.",
+      "sections": []
+    },
+    {
+      "name": "Metal Enésimo",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 5,
+      "category": "Material Especial",
+      "summary": "Apenas Armas Marciais; concede Voo G1 ao portador.",
+      "sections": []
+    },
+    {
+      "name": "Promécio",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 7,
+      "category": "Material Especial",
+      "summary": "Ignora RD do alvo igual ao Tier do portador.",
+      "sections": []
+    },
+    {
+      "name": "Armadura Amazona",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 4,
+      "category": "Armadura",
+      "summary": "+1 Defesa, +1 Agilidade e +1 RD.",
+      "sections": []
+    },
+    {
+      "name": "Armadura de Batalha de Apokolips",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 5,
+      "category": "Armadura",
+      "summary": "+3 Defesa e +3 RD; −3 em todos os Testes de Agilidade.",
+      "sections": []
+    },
+    {
+      "name": "Traje Reforçado com Kevlar",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 2,
+      "category": "Armadura",
+      "summary": "+1 Defesa e +1 RD; +2 RD adicional contra Dano físico de projéteis.",
+      "sections": []
+    },
+    {
+      "name": "Armadura de Promécio",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 4,
+      "category": "Armadura",
+      "summary": "+2 Defesa e +2 RD.",
+      "sections": []
+    },
+    {
+      "name": "Armadura de Metal Enésimo",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 6,
+      "category": "Armadura",
+      "summary": "+1 Defesa e +1 RD; concede Voo e Regeneração G1.",
+      "sections": []
+    },
+    {
+      "name": "Arpéu",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: mova-se uma categoria de Alcance; Puxa e Bate: ataque à distância contra alvo Próximo ou Afastado e, se acertar, mova-o uma categoria em sua direção.",
+      "sections": []
+    },
+    {
+      "name": "Bomba Adesiva",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 70,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: alvo até alcance Próximo testa Agilidade contra Tensão Desafiadora ou fica Imobilizado até o fim do próximo Turno dele.",
+      "sections": []
+    },
+    {
+      "name": "Bombas de Fumaça",
+      "kind": "Equipamento",
+      "page": 70,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: por uma Rodada, alvos Próximos do ponto escolhido sofrem Desvantagem em jogadas que exijam visão.",
+      "sections": []
+    },
+    {
+      "name": "Gás do Sono",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: alvo Próximo, exceto o usuário, testa Resistência contra Tensão Desafiadora ou fica Adormecido até o fim do próximo Turno dele.",
+      "sections": []
+    },
+    {
+      "name": "Holograma Pessoal",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: holograma Próximo; até o início do próximo Turno do usuário, inimigos que tentem atacá-lo fazem Teste Desafiador de Mente ou atacam o holograma e perdem a Ação.",
+      "sections": []
+    },
+    {
+      "name": "Kit Médico",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: remove uma Condição de alvo Adjacente.",
+      "sections": []
+    },
+    {
+      "name": "Máscara Alteradora",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: altera aparência e feições até o fim da Cena.",
+      "sections": []
+    },
+    {
+      "name": "P.E.M. (Pulso Eletromagnético)",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: desativa eletrônicos não militares próximos por uma Cena; inimigos robóticos ou com armadura tecnológica testam Resistência contra Tensão Desafiadora ou perdem habilidades tecnológicas por uma Rodada.",
+      "sections": []
+    },
+    {
+      "name": "Rastreador",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: coloca rastreador em pessoa ou objeto, indicando localização por GPS.",
+      "sections": []
+    },
+    {
+      "name": "Respirador",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso: permite respirar em ambiente aquático até o fim da Cena.",
+      "sections": []
+    },
+    {
+      "name": "Sequenciador Criptográfico",
+      "kind": "Equipamento",
+      "page": 71,
+      "end": 71,
+      "fixedCost": 1,
+      "category": "Apetrecho",
+      "summary": "1 Uso antes de Teste para hackear sistema, desativar trava eletrônica ou decifrar mensagem: concede Vantagem.",
+      "sections": []
     }
   ],
   "powerEffectSource": {
