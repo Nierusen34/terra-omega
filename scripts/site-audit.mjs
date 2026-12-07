@@ -1,0 +1,66 @@
+import { chromium } from "@playwright/test";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
+
+const base="https://terra-omega-rpg.vercel.app/";
+const target=process.env.AUDIT_ROUTE||"/capa";
+const mobile=process.env.AUDIT_DEVICE==="mobile";
+const out="test-results/site-audit";
+await mkdir(out,{recursive:true});
+const router=await readFile("js/router.js","utf8");
+const routes=[...router.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)].map(m=>({route:m[1],tab:m[2],sub:m[3],title:m[4]}));
+if(routes.length<22)throw Error("Inventário de rotas incompleto");
+if(!routes.some(r=>r.route===target))throw Error("Rota de captura não pertence ao inventário");
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile,reducedMotion:"reduce"});
+// Fresh anonymous context; never allow POST, DELETE, or other writes in production.
+await context.route("**/*",r=>["GET","HEAD","OPTIONS"].includes(r.request().method())?r.continue():r.abort("blockedbyclient"));
+const page=await context.newPage();
+const reports=[];
+let errors=[],failed=[];
+page.on("pageerror",e=>errors.push(String(e.message)));
+page.on("response",r=>{if(r.status()>=400&&r.url().startsWith(base))failed.push({url:r.url().split("?")[0],status:r.status()});});
+page.on("requestfailed",r=>{if(r.url().startsWith(base)&&r.failure()?.errorText!=="net::ERR_ABORTED")failed.push({url:r.url().split("?")[0],error:r.failure()?.errorText});});
+try{
+ for(const r of routes){
+  errors=[];failed=[];
+  const start=Date.now(),slug=r.route.slice(1).replaceAll("/","-")||"home";
+  const report={...r,device:mobile?"mobile":"desktop"};
+  try{
+   await page.goto(base+"#"+r.route,{waitUntil:"domcontentloaded",timeout:30000});
+   await page.locator("#"+r.sub+".active").waitFor({state:"visible",timeout:20000});
+   if(r.route==="/capa/ficha")await page.locator("#jluSheetPageHost .pdfViewer .page").first().waitFor({state:"visible",timeout:60000});
+   await page.evaluate(()=>document.fonts.ready);
+   await page.waitForTimeout(600);
+   report.metrics=await page.evaluate(sub=>{
+    const root=document.getElementById(sub);
+    const visible=n=>!!(n.getClientRects().length&&getComputedStyle(n).visibility!=="hidden"&&getComputedStyle(n).display!=="none");
+    const controls=[...document.querySelectorAll("button,a[href],input,select,textarea,[role=button]")].filter(visible).map(n=>({id:n.id||null,tag:n.tagName,label:(n.getAttribute("aria-label")||n.title||n.textContent||n.placeholder||"").trim().slice(0,100),disabled:!!n.disabled,section:root.contains(n)?"page":"navigation"}));
+    const broken=[...root.querySelectorAll("img")].filter(n=>visible(n)&&n.complete&&n.naturalWidth===0&&n.getAttribute("src")).map(n=>(n.getAttribute("src")||"").slice(0,180));
+    return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),controls,brokenImages:broken,resources:performance.getEntriesByType("resource").length};
+   },r.sub);
+   // Safe interactions use explicitly known navigation controls, not arbitrary buttons.
+   report.safeChecks=[];
+   for(const selector of ['.tab-btn.active','.sidebar-item.active']){
+    const node=page.locator(selector).filter({visible:true}).first();
+    if(await node.count()){await node.click({trial:true,timeout:3000});report.safeChecks.push(selector+" actionable");}
+   }
+   const shot=await page.screenshot({path:out+"/"+slug+".jpg",type:"jpeg",quality:72,animations:"disabled",timeout:15000});
+   if(r.route===target){
+    // Public screenshot, encoded in short lines so it can be inspected via workflow logs.
+    const preview=await page.screenshot({type:"jpeg",quality:38,animations:"disabled"});
+    const encoded=preview.toString("base64");
+    for(let i=0;i<encoded.length;i+=2400)console.log("AUDIT_IMAGE_PART "+String(i/2400).padStart(4,"0")+" "+encoded.slice(i,i+2400));
+    console.log("AUDIT_IMAGE_END "+encoded.length);
+   }
+   report.ok=true;
+  }catch(e){report.ok=false;report.error=String(e.message).slice(0,1200);try{await page.screenshot({path:out+"/"+slug+"-failure.jpg",type:"jpeg",quality:65,timeout:5000});}catch{}}
+  report.elapsedMs=Date.now()-start;report.pageErrors=[...new Set(errors)];report.failedRequests=failed;
+  reports.push(report);
+  console.log("AUDIT_ROUTE "+JSON.stringify({route:r.route,ok:report.ok,ms:report.elapsedMs,controls:report.metrics?.controls.length,overflow:report.metrics?.overflow,broken:report.metrics?.brokenImages.length,errors:report.pageErrors,failed:report.failedRequests,error:report.error}));
+ }
+}finally{
+ await writeFile(out+"/report.json",JSON.stringify({base,device:mobile?"mobile":"desktop",reports},null,2));
+ await browser.close();
+}
+console.log("AUDIT_SUMMARY "+JSON.stringify({routes:reports.length,failed:reports.filter(x=>!x.ok).length,withPageErrors:reports.filter(x=>x.pageErrors.length).length,withOverflow:reports.filter(x=>x.metrics?.overflow>4).length,controls:reports.reduce((sum,x)=>sum+(x.metrics?.controls.length||0),0)}));
+if(reports.some(x=>!x.ok||x.pageErrors.length))process.exitCode=1;

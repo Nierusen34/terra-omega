@@ -1,0 +1,70 @@
+name: Terra Omega comprehensive site audit
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      route:
+        description: "Public route to include as a visual preview in logs"
+        default: "/capa"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  public-production:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[site-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm install --no-save --ignore-scripts @playwright/test@1.55.0
+      - name: Inspect every primary public route
+        env:
+          AUDIT_DEVICE: ${{ matrix.device }}
+          AUDIT_ROUTE: ${{ inputs.route || '/capa' }}
+        run: node scripts/site-audit.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-audit-${{ matrix.device }}
+          path: test-results/site-audit/
+          retention-days: 7
+
+  isolated-functional:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[site-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.55.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chromium, mobile-chromium]
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm install --no-save --ignore-scripts @playwright/test@1.55.0
+      - name: Start isolated test site
+        run: |
+          python3 -m http.server 4173 --bind 0.0.0.0 >/tmp/terra-omega-audit.log 2>&1 &
+          sleep 1
+      - name: Run full browser suite with evidence
+        env:
+          TERRA_Z_E2E_URL: http://127.0.0.1:4173/
+        run: npx playwright test --config=playwright.config.mjs --project=${{ matrix.project }} --trace=retain-on-failure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-audit-${{ matrix.project }}
+          path: test-results/browser/
+          if-no-files-found: ignore
+          retention-days: 7

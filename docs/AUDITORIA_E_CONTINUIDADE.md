@@ -1,0 +1,17 @@
+# Terra Omega — protocolo de auditoria e continuidade
+
+## Acesso
+- Produção: https://terra-omega-rpg.vercel.app/
+- Repositório: Nierusen34/terra-omega, main.
+- Em chat, usar GitHub para ler e modificar código e verificar resultados. Para inspeção gráfica, consultar o workflow Terra Omega comprehensive site audit: capturas JPEG e inventário de controles por rota/dispositivo; o log contém AUDIT_ROUTE, AUDIT_SUMMARY e AUDIT_IMAGE_PART para a rota selecionada. Para inspeção manual interativa, usar Work/Computer Use se disponível.
+- Acionar workflow manualmente pelo GitHub Actions ou por commit de auditoria com [site-audit], sem [vercel-hook] quando não se deseja publicar. A auditoria pública bloqueia requisições que escrevem dados. Testes administrativos devem usar dados fictícios isolados. Não clicar indiscriminadamente em controles destrutivos em produção.
+- Inventário não é teste de comportamento de todos os botões: criar casos explícitos com resultado esperado para cada fluxo novo, incluindo estados de erro, mobile, teclado, offline e permissões.
+
+## Checkpoint
+- Versão oficial 2.0; ficha V5 RC19. Última produção confirmada antes desta auditoria: 4556cc0 (criador de ameaças e cofre da mesa). Conferir SHA de produção e Actions em cada retomada.
+- Implementados: persistência JLU, totais e capa PDF, galeria e vínculos explícitos, combate, cenas, ameaças, cofre privado manual, expiração de autenticação, biblioteca e PWA sob demanda.
+- Pendentes: central da campanha, imagens e grafo, limitação distribuída de login, auditoria integral das regras e automatizações, validação autenticada real em dispositivos distintos, versão 2.1.
+- Respeitar o cânone Terra Ômega, livro básico JLU, ficha rápida, privacidade do Mestre e identidade VANGUARD HEROIC 01. Não alterar fichas reais durante testes.
+
+## Continuidade entre conversas
+Quando o contexto ficar longo ou houver sinais de perda de continuidade, atualizar este checkpoint com SHAs, estado dos testes, decisões, bugs e próxima ação. O usuário precisa abrir a nova conversa no projeto JLU; não há ação disponível para criar chats automaticamente. Mensagem sugerida: "Retome o Terra Omega a partir de docs/AUDITORIA_E_CONTINUIDADE.md no GitHub. Confira o HEAD, a versão de produção e os últimos testes antes de continuar. Preserve cânone, arte e dados."
