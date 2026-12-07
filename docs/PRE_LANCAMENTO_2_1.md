@@ -37,3 +37,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Poderes — lote 2
 - 786415d publicado e auditado (47891475646, 47891475433, 47891885562). Lote 2: seis Superpoderes, 49 habilidades, correções de metadados e avisos. 10/94 entradas nos lotes, não certificação integral. Novo pacote aguarda quality/deploy/auditoria. Modo Mesa continua manual quanto a Carga, efeitos temporários e manutenção; próximo Campo de Força. Mantidos bloqueadores da versão 2.1.
+
+## Poderes — lote 3
+- 6b98dab publicado e Quality Gate aprovado; auditoria pós-deploy a confirmar. Lote 3: seis entradas, 60 habilidades e uma lista de opções (pp. 86–95), 16/94 acumuladas. Novo pacote aguarda validação; efeitos de defesa temporários e controle de DET manual no Modo Mesa. Próximo Disparo Energético. Versão oficial 2.0.

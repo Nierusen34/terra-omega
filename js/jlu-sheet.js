@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers1";
+var VERSION="20261207-sheet-native-v5rc22-superpowers2";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -341,6 +341,22 @@ function validateSheet(f,tier,spent){
     if(aero.some(g=>g>=3))warnings.push("Aerocinese G3+: Correntes Ascendentes concede Voo G2 (p. 82). Confira a ficha e a eventual compra independente de Voo; nenhum custo ou Grau adicional foi presumido.");
     if(martialEntries.some(e=>["Aerocinese","Ataque Supersônico"].includes(e.name)))warnings.push("Aerocinese / Ataque Supersônico: confirme a escolha de Potência ou Espírito para Dano na aquisição (pp. 82–83). Não alteramos o atributo de Dano global.");
     if(martialEntries.some(e=>refNorm(e.name)==="absorcao de energia"))warnings.push("Absorção de Energia: Carga máxima = 5 × Grau; dissipa ao fim da Cena (p. 80). Carga não é PAX nem Determinação.");
+    const auditedPowerGrades=new Map();
+    for(const spec of schema.fields){
+      if(refKind(spec.name)!=="Poder")continue;
+      const entry=refMatch(f[spec.name],"Poder"),g=refGrade(f[spec.name]);
+      if(entry&&g)auditedPowerGrades.set(entry.name,Math.max(auditedPowerGrades.get(entry.name)||0,g));
+    }
+    if(auditedPowerGrades.has("Campo De Força")){
+      const g=auditedPowerGrades.get("Campo De Força");
+      warnings.push("Campo de Força: Geração de Campo concede +"+g+" Defesa e RD por 1 Rodada após ativação (p. 86); não some permanentemente.");
+      if(g>=3)warnings.push("Campo Reforçado usa Espírito no lugar de Resistência ao bloquear (p. 87).");
+      if(g>=4)warnings.push("Campo Potente: +6 Defesa e RD 5 até o fim da Cena ou receber Dano; Plataformas Móveis concede Voo G1 até o fim da Cena (p. 87).");
+      if(g>=5)warnings.push("Campo Supremo e Protetor da Cidade: manutenção de 8 Determinação por Rodada (pp. 87–88).");
+    }
+    if((auditedPowerGrades.get("Controle Do Equilíbrio")||0)>=3)warnings.push("Controle do Equilíbrio G3+: Deslizamento Magnético concede Voo G2 (p. 90). Confira o benefício sem presumir compra de Voo.");
+    if(auditedPowerGrades.has("Criocinese"))warnings.push("Criocinese: confira Potência ou Espírito nos Testes de Ataque conforme escolha de aquisição; Armadura Glacial concede +2 Defesa e RD 3 até o início do próximo Turno, não permanentemente (p. 94).");
+    if((auditedPowerGrades.get("Criação Tecnológica")||0)>=3)warnings.push("Criação Tecnológica G3+: aprimoramentos do Androide de Combate pertencem ao androide, não ao Herói; confira escolhas e duração (pp. 92–93).");
     if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(origin?.name==="Kryptoniano"){
       const b={D:1,C:2,B:3,A:4,S:5}[tier];
@@ -1707,8 +1723,8 @@ function renderReferenceDetail(d,e){
       if(e.kind==="Poder"&&s.grade&&s.grade!==lastDisplayedGrade&&!isGrade){const heading=refElement("h3","Grau "+s.grade,"jlu-ref-grade-heading");list.append(heading);}
       if(s.grade)lastDisplayedGrade=s.grade;
       const card=refElement("section",undefined,isGrade?"jlu-ref-ability jlu-ref-grade-heading":"jlu-ref-ability");
-      if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial?"eligible":"current"):"future";
-      const label=s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
+      if(s.grade&&grade!=null)card.dataset.availability=s.grade<=grade?(martial||s.optionList?"eligible":"current"):"future";
+      const label=s.optionList?"Grau "+s.grade+" · Opções de aprimoramento, não habilidade independente":s.grade?(grade==null?"Grau "+s.grade:s.grade<=grade?(martial?"Grau "+s.grade+" · Elegível para escolha":"Grau "+s.grade+" · Disponível pelo Grau"):"Grau "+s.grade+" · Evolução futura"):"Regra / opção";
       card.append(refElement("small",label),refElement("strong",s.name));
       const effect=effects?.get(s.name);
       const technique=martial?martialTechniqueInfo(s):null;

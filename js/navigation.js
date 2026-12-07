@@ -240,7 +240,7 @@ function ensureComicReader(){
   return comicReaderPromise;
 }
 
-var JLU_SHEET_VERSION="20261207-sheet-native-v5rc22-superpowers1";
+var JLU_SHEET_VERSION="20261207-sheet-native-v5rc22-superpowers2";
 var jluSheetStylesPromise=null;
 var jluSheetPromise=null;
 

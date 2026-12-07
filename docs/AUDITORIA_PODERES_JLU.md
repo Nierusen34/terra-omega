@@ -26,3 +26,17 @@ Fonte reaberta: livro básico pp. 80–86 e Ficha Rápida pp. 2–3. Comparaçã
 | Aquamancia | 4 | 10 | Dano mágico, Respiração por alvo, manutenção de funções, duração variável de Prisão Aquática. |
 
 O catálogo mantém texto e intervalos de página originais. Metadados corrigidos não transformam custo variável em número fixo, nem subtraem Carga da Determinação. Avisos sobre Voo G2 e atributo de Dano não alteram fichas. Modo Mesa ainda requer acompanhamento manual de Carga, estados, cópias, manutenção e efeitos situacionais. Total acumulado: 10/94 entradas em lotes de revisão; não equivale à auditoria integral de todos os efeitos. Próximo: Campo de Força em diante.
+
+## Lote 3 — Superpoderes pp. 86–95
+Livro básico pp. 86–95 reaberto e confrontado com o catálogo; Ficha Rápida pp. 2–3 consultada. 60 habilidades e uma lista de opções.
+
+| Poder | PAX/Grau | Habilidades | Tratamento |
+|---|---:|---:|---|
+| Campo de Força | 3 | 11 | Geração e Campo Potente admitem ação ou reação; Geração +Grau Defesa/RD por uma Rodada, Campo Reforçado substitui Resistência por Espírito no Bloqueio; Campo Potente +6 Defesa/RD 5 até Cena ou Dano; Campo Supremo/Protetor manutenção 8 DET/Rodada; Voo G1 temporário. |
+| Consciência Cósmica | 5 | 8 | Realinhamento Celestial +Grau+1 Defesa contra um ataque; Fraqueza das Estrelas ignora RD igual Tier+3 em ataque específico; efeitos e frequência situacionais. |
+| Controle do Equilíbrio | 4 | 9 | Deslizamento Magnético G3 concede Voo G2; Deflexão Vertiginosa vale contra um ataque, não bônus global. |
+| Controle de Feromônios | 4 | 10 | Feromônios Calmantes G1 custa 2 DET; Aura de Vigor RD 5 apenas física para aliados Próximos por 3 Rodadas, 1/Cena; controle e recuperação dependem da escolha. |
+| Criação Tecnológica | 5 | 11 | Apetrecho Instantâneo G1 custa 2 DET; lista de aprimoramentos é opção do androide, não habilidade independente nem benefício do Herói. |
+| Criocinese | 5 | 11 | Escolha de Atributo de Ataque na aquisição, Armadura Glacial +2 Defesa/RD 3 até próximo Turno, Drenagem Sub-Zero RD 5 na próxima Rodada após efeito; estase e imunidades condicionais. |
+
+Correções de metadados Campo de Força, classificação da lista de aprimoramentos e avisos por Grau. Demais ativações/custos foram conferidos sem alteração. O Modo Mesa continua com acompanhamento manual de duração, manutenção e efeitos dependentes do alvo. Nenhuma alteração automática de RD, Defesa, Bloqueio ou PAX em fichas reais. Total acumulado 16/94 entradas; próxima Disparo Energético. Não representa certificação integral de todas as interações.

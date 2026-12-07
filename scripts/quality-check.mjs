@@ -1767,6 +1767,31 @@ function checkJluSuperpowersOne(){
  if(!ok)fail("JLU: Superpoderes pp. 80–86");else pass("JLU: 6 Superpoderes, 49 habilidades, ativação e custos específicos (pp. 80–86)");
 }
 checkJluSuperpowersOne();
+function checkJluSuperpowersTwo(){
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
+ const specs=[
+ ["Campo De Força",3,["1 Ação ou Reação|1","Reação|1","1 Ação|1","1 Ação|2","1 Ação|2","Reação|2","1 Ação|4","1 Ação ou Reação|6","1 Ação|6","2 Ações|8","3 Ações|8"]],
+ ["Consciência Cósmica",5,["Passiva|null","1 Ação|1","1 Ação|2","Reação|2","1 Ação|4","Passiva|null","Reação|6","3 Ações|8"]],
+ ["Controle Do Equilíbrio",4,["1 Ação|1","Reação|1","1 Ação|2","1 Ação|2","Passiva|null","2 Ações|4","1 Ação|6","2 Ações|6","3 Ações|8"]],
+ ["Controle De Feromônios",4,["Passiva|null","2 Ações|1","1 Ação|2","2 Ações|2","2 Ações|2","2 Ações|4","2 Ações|4","2 Ações|6","2 Ações|6","3 Ações|8"]],
+ ["Criação Tecnológica",5,["1 Ação|1","1 Ação|1","2 Ações|2","2 Ações|2","2 Ações|2","2 Ações|4","1 Ação|4","2 Ações|6","2 Ações|6","3 Ações|8","3 Ações|8"]],
+ ["Criocinese",5,["1 Ação|1","1 Ação|1","Passiva|null","1 Ação|2","1 Ação|2","1 Ação|4","2 Ações|4","2 Ações|6","2 Ações|6","3 Ações|8","2 Ações|8"]]
+ ];
+ let count=0,options=0,ok=true;
+ for(const [name,price,meta] of specs){
+ const e=cat.entries.find(x=>x.name===name&&x.kind==="Poder");
+ if(!e||e.cost!==price||!e.reviewedActivation){ok=false;continue;}
+ const actual=e.sections.filter(s=>!s.optionList);
+ if(actual.length!==meta.length)ok=false;
+ for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!e.builtInEffects[s.name]?.text||!e.builtInEffects[s.name]?.ranges?.length)ok=false;}
+ for(const s of e.sections.filter(s=>s.optionList)){options++;if(name!=="Criação Tecnológica"||s.name!=="Lista de Aprimoramentos"||s.activation!==null||s.resolve!==null||!e.builtInEffects[s.name]?.text)ok=false;}
+ }
+ const campo=cat.entries.find(x=>x.name==="Campo De Força");
+ for(const n of ["Campo Supremo","Protetor da Cidade"])if(campo.sections.find(x=>x.name===n)?.costLabel!=="8 Determinação; manutenção: 8 por Rodada")ok=false;
+ if(count!==60||options!==1||!source.includes("Opções de aprimoramento, não habilidade independente")||!source.includes("Campo Reforçado usa Espírito")||!source.includes("Deslizamento Magnético concede Voo G2"))ok=false;
+ if(!ok)fail("JLU: Superpoderes pp. 86–95");else pass("JLU: 6 Superpoderes, 60 habilidades e 1 lista de opções; ativação, custos e manutenção (pp. 86–95)");
+}
+checkJluSuperpowersTwo();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");
