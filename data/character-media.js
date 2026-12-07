@@ -1186,7 +1186,27 @@ window.TerraOmegaData.characterMedia = {
     "src": "images/characters/malik-barqi.jpg",
     "alt": "Malik Barqi",
     "source": "local",
-    "credit": ""
+    "credit": "",
+    "framing": {
+      "card": {
+        "fit": "cover",
+        "x": 67,
+        "y": 0,
+        "zoom": 2.5
+      },
+      "sheet": {
+        "fit": "cover",
+        "x": 50,
+        "y": 50,
+        "zoom": 1
+      },
+      "graph": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      }
+    }
   },
   "Misha Balik": {
     "src": "images/characters/misha-balik.jpg",
