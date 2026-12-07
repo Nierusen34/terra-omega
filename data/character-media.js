@@ -1233,6 +1233,12 @@ window.TerraOmegaData.characterMedia = {
         "zoom": 2.5
       }
     }
+  },
+  "Hank Philbin": {
+    "src": "",
+    "alt": "Hank Philbin",
+    "source": "local",
+    "credit": ""
   }
 };
 

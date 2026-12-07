@@ -914,6 +914,18 @@ window.TerraOmegaData.characterTaxonomy = {
       "status": "active",
       "tags": [],
       "visibility": "public"
+    },
+    "Hank Philbin": {
+      "featured": false,
+      "nuclei": [
+        "downtown"
+      ],
+      "type": "npc",
+      "status": "active",
+      "tags": [
+        "downtown"
+      ],
+      "visibility": "public"
     }
   }
 };
