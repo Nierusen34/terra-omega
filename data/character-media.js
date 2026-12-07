@@ -1181,6 +1181,12 @@ window.TerraOmegaData.characterMedia = {
         "zoom": 2.1
       }
     }
+  },
+  "Malik Barqi": {
+    "src": "",
+    "alt": "Malik Barqi",
+    "source": "local",
+    "credit": ""
   }
 };
 

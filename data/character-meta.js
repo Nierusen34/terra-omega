@@ -894,6 +894,16 @@ window.TerraOmegaData.characterTaxonomy = {
         "coral-gate"
       ],
       "visibility": "public"
+    },
+    "Malik Barqi": {
+      "featured": false,
+      "nuclei": [
+        "vanguard-bay"
+      ],
+      "type": "npc",
+      "status": "active",
+      "tags": [],
+      "visibility": "public"
     }
   }
 };
