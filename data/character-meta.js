@@ -339,7 +339,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "George Gandenzio Toombs": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "downtown"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -371,7 +373,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Leland Shaw": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -381,7 +385,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Alden Mitchell": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "hero",
       "status": "retired",
       "tags": [
@@ -391,7 +397,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Geneviève Lachance": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -401,7 +409,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Marcos Jimenez": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -411,7 +421,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dr. Kenji Tanaka": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -421,7 +433,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dr. Ahron Nax": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -431,7 +445,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Silas": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -441,7 +457,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Lila Marlowe": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "ilha-solara"
+      ],
       "type": "npc",
       "status": "dead",
       "tags": [
@@ -451,7 +469,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Camila Vargas": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -461,7 +481,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Alia Hazari": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -471,7 +493,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Donovan Mason": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -481,7 +505,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dra. Zara Kovač": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -491,7 +517,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dra. Anya Petrova": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -501,7 +529,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Roxana \"Roxy\" Sharpe": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -511,7 +541,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Antoine Devereaux": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "a-muralha"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -521,7 +553,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Matheus Silva": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -531,7 +565,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Oficial Leo Martinez": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -541,7 +577,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Mama Montoya": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -551,7 +589,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Hector Ramos": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -561,7 +601,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Lina Ramos": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -571,7 +613,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dra. Ana Cruz": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -581,7 +625,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Pops Carter": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -591,7 +637,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Lucia Ortega": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -601,7 +649,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dante Rodrigues": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "coral-gate"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -611,7 +661,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "General Markov": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "downtown"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -621,7 +673,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Flinch Archer": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "downtown"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -631,7 +685,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Juíza Mariana Sandoval": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "downtown"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -641,7 +697,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Julia Reyes": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "downtown"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -652,7 +710,8 @@ window.TerraOmegaData.characterTaxonomy = {
     "Sofia Navarro": {
       "featured": false,
       "nuclei": [
-        "bloody-mary"
+        "bloody-mary",
+        "downtown"
       ],
       "type": "civilian",
       "status": "active",
@@ -663,7 +722,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Boris Borkov": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "o-dique"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -673,7 +734,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Osias \"Osi\" Rivers": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "o-dique"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -683,7 +746,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Dra. Helen Finch": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "o-dique"
+      ],
       "type": "npc",
       "status": "active",
       "tags": [
@@ -693,7 +758,9 @@ window.TerraOmegaData.characterTaxonomy = {
     },
     "Brigitte Oliveira": {
       "featured": false,
-      "nuclei": [],
+      "nuclei": [
+        "o-dique"
+      ],
       "type": "civilian",
       "status": "active",
       "tags": [
@@ -704,7 +771,8 @@ window.TerraOmegaData.characterTaxonomy = {
     "Roselie Sterling": {
       "featured": false,
       "nuclei": [
-        "queen"
+        "queen",
+        "downtown"
       ],
       "type": "civilian",
       "status": "active",
