@@ -113,7 +113,7 @@ function setTab(tab){
     view.classList.toggle("active",view.getAttribute("data-table-view")===activeTab);
   });
   save();
-  if(activeTab==="session")renderSession();
+  if(activeTab==="session"){renderSession();const host=el("tableModeSessionView");if(host&&authenticated())renderDraftVault(host);}
   if(activeTab==="npcs")renderNpcs();
   if(activeTab==="clues")renderClues();
   if(activeTab==="goals")renderGoals();
@@ -392,6 +392,59 @@ function sheetParticipant(sheet){
  const f=sheet.fields||{},n=k=>whole(f[k],-999,99999);
  return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:10+n("Attribute Total 3"),tie:0,resolve:Math.max(0,n("Resolve Total")),max:Math.max(0,n("Resolve Total")),defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition:"",notes:"Iniciativa base: confira bônus específicos de poderes e arquétipo."};
 }
+
+const THREAT_TIERS={E:[5,12,0,"1d6"],D:[12,15,1,"1d6"],C:[15,18,2,"1d6"],B:[20,21,3,"1d8"],A:[30,25,4,"1d8"],S:[50,30,5,"1d12"]};
+const GROUP_MULTIPLIER={"Próxima":3,"Afastada":4,"Distante":5,"Zona inteira":10};
+function threatBaseline(tier,archetypes,heroes,area){
+ const row=THREAT_TIERS[tier];if(!row)return null;
+ const group=archetypes.includes("Grupo"),minion=archetypes.includes("Capanga"),villain=archetypes.includes("Vilão");
+ return {resolve:row[0]*(group?(GROUP_MULTIPLIER[area]||3):1),defense:row[1],attack:row[2],die:row[3],conditions:minion?0:villain?Math.min(10,2+whole(heroes,0,100)):3};
+}
+
+function renderDraftVault(host){
+ const box=toolCard(host,"Cofre de rascunho do Mestre");
+ box.append(element("p","Cópia criptografada no servidor, acessível somente ao Editor autenticado. Salvar e recuperar são ações explícitas. O rascunho não é publicado no Diário."));
+ let latest=null,checked=false,busy=false;
+ const status=element("p","Consulte a cópia remota antes de salvar ou restaurar.");
+ const restore=action("Restaurar cópia protegida",()=>{if(!latest||busy||!authenticated()||!confirm("Substituir o rascunho desta aba pela cópia protegida?"))return;state=ensure(JSON.parse(JSON.stringify(latest.draft)));activeTab=state.table.tab||"session";mapKey=state.table.map||"city";save();render();});restore.disabled=true;
+ const store=action("Salvar cópia protegida",async()=>{if(!checked||busy||!authenticated())return;if(!confirm("Salvar o estado atual da mesa no cofre privado, substituindo a versão consultada?"))return;busy=true;store.disabled=true;try{
+  const result=await backend().request("/api/master?action=table-draft",{method:"POST",body:{draft:state,expectedRevision:latest?.revision||null}});
+  if(!authenticated()||!box.isConnected)return;latest={revision:result.revision,savedAt:result.savedAt,draft:JSON.parse(JSON.stringify(state))};restore.disabled=false;status.textContent="Cópia protegida salva: "+new Date(result.savedAt).toLocaleString("pt-BR");
+ }catch(e){checked=false;restore.disabled=true;status.textContent="Falha ao salvar. Consulte novamente: "+e.message;}finally{busy=false;store.disabled=!checked;}});store.disabled=true;
+ const query=action("Consultar cópia protegida",async()=>{if(busy||!authenticated())return;busy=true;checked=false;store.disabled=true;restore.disabled=true;try{
+  const data=await backend().request("/api/master?action=table-draft",{method:"GET",cache:"no-store"});
+  if(!authenticated()||!box.isConnected)return;latest=data.record||null;checked=true;restore.disabled=!latest;status.textContent=latest?"Cópia remota: "+new Date(latest.savedAt).toLocaleString("pt-BR")+" · "+String(latest.draft.title||"Mesa sem título"):"Ainda não existe cópia protegida.";
+ }catch(e){status.textContent="Não foi possível consultar o cofre: "+e.message;}finally{busy=false;store.disabled=!checked;}});
+ box.append(query,store,restore,status);
+}
+
+function renderThreatBuilder(root,c){
+ const box=toolCard(root,"Criador de ameaças · p. 299–304");
+ box.append(element("p","Modelo oficial de ameaça, não uma ficha de herói: escolha conceito, Tier, atributos, valores de combate, 2–4 poderes sugeridos e arquétipos. Todos os valores finais são revisáveis pelo Editor."));
+ const g=element("div");g.className="table-jlu-grid";box.append(g);
+ const name=input(g,"Nome da ameaça"),tier=select(g,"Tier da ameaça",Object.keys(THREAT_TIERS));tier.value="D";
+ const heroCount=input(g,"Heróis enfrentados","number",String(c.people.filter(p=>p.kind==="Herói").length||1));
+ const area=select(g,"Área do Grupo",Object.keys(GROUP_MULTIPLIER));
+ const arch=element("div");arch.className="table-jlu-grid";box.append(element("h4","Arquétipos de ameaça"),arch);
+ const choices=["Brutamonte","Capanga","Chefão","Furtivo","General","Gênio","Gigante","Grupo","Monstro Imortal","Predador","Vilão"].map(n=>{const e=element("input");e.type="checkbox";e.setAttribute("aria-label",n);const l=element("label");l.append(e,element("span",n));arch.append(l);return [n,e];});
+ const chosen=()=>choices.filter(x=>x[1].checked).map(x=>x[0]);
+ const stats=element("div");stats.className="table-jlu-grid";box.append(stats);
+ const attrs=Object.fromEntries(["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"].map(n=>[n,input(stats,n+" da ameaça","number","0")]));
+ const det=input(stats,"Determinação final da ameaça","number"),def=input(stats,"Defesa final da ameaça","number"),atk=input(stats,"Ataque final da ameaça","number"),ini=input(stats,"Iniciativa da ameaça","number","10"),rd=input(stats,"RD da ameaça","number","0"),dmg=input(stats,"Dano final da ameaça");
+ const condition=input(stats,"Caixas de condição","number"),power=input(stats,"Poderes e Graus"),protocol=input(stats,"Protocolo"),contingency=input(stats,"Plano de contingência"),abilities=input(stats,"Habilidades especiais e táticas");
+ const hint=element("p");box.append(hint);
+ function apply(){const a=chosen(),b=threatBaseline(tier.value,a,heroCount.value,area.value);det.value=b.resolve;def.value=b.defense;atk.value=b.attack;dmg.value=b.die;condition.value=b.conditions;ini.value=10+whole(attrs.Agilidade.value,-999,999);hint.textContent="Bônus de ataque e dado são valores-base da tabela, ajuste para cada ataque. "+(a.includes("Capanga")?"Capanga: uma ação por turno; nocaute ao sofrer dano, sem condições. ":"")+(a.includes("Vilão")?"Vilão: ação extra no fim do turno de cada herói; Duro na Queda. ":"")+(a.includes("Chefão")?"Chefão: ação no fim do turno de cada herói. ":"")+(a.includes("Grupo")?"Grupo: determinação compartilhada; ajuste dano, área e baixas durante a cena. ":"");}
+ box.append(action("Aplicar valores oficiais do Tier",apply));apply();
+ box.append(action("Adicionar ameaça à mesa",()=>{
+  if(!name.value.trim())return;
+  const a=chosen(),max=whole(det.value,0,99999);
+  if(a.includes("Capanga")&&a.includes("Vilão")){hint.textContent="Capanga e Vilão têm regras incompatíveis de condições. Revise os arquétipos.";return;}
+  const attributes=Object.fromEntries(Object.entries(attrs).map(([k,v])=>[k,whole(v.value,-999,999)]));
+  const details={archetypes:a,attributes,conditions:whole(condition.value,0,10),area:a.includes("Grupo")?area.value:"",powers:power.value.slice(0,2000),protocol:protocol.value.slice(0,2000),contingency:contingency.value.slice(0,2000),abilities:abilities.value.slice(0,2000)};
+  c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:"Ameaça",tier:tier.value,initiative:whole(ini.value,-999,999),tie:0,resolve:max,max,defense:whole(def.value,0,999),rd:whole(rd.value,0,999),attack:whole(atk.value,-999,999),damage:dmg.value.slice(0,120),condition:"",notes:[a.join(", "), "Caixas de condição: "+details.conditions, "Poderes: "+details.powers, "Protocolo: "+details.protocol,"Contingência: "+details.contingency,"Habilidades: "+details.abilities].join(" · "),threat:details});save();renderCombat();
+ }));
+}
+
 function renderCombat(){
  const root=el("tableModeCombatView");if(!root||!authenticated())return;
  root.replaceChildren();const c=combatState(state);
@@ -403,6 +456,7 @@ function renderCombat(){
  const name=input(grid,"Nome"),kind=select(grid,"Tipo",["Herói","Ameaça","Capanga","Vilão","Chefão","Grupo","NPC"]),tier=select(grid,"Tier",["E","D","C","B","A","S","S+","Especial"]),init=input(grid,"Iniciativa final","number","10"),resolve=input(grid,"Determinação máxima","number","0"),defense=input(grid,"Defesa","number","0"),rd=input(grid,"RD","number","0"),attack=input(grid,"Bônus de ataque","number","0"),damage=input(grid,"Dano"),notes=input(grid,"Protocolo / contingência / habilidades");
  manual.append(element("p","Ameaças: valores preenchidos pelo Editor conforme o capítulo 10. Capangas e Vilões têm regras especiais; nenhuma estatística de ameaça é inferida do Tier."));
  manual.append(action("Adicionar participante",()=>{if(!name.value.trim())return;const max=whole(resolve.value,0,99999);c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:kind.value,tier:tier.value,initiative:whole(init.value,-999,999),tie:0,resolve:max,max,defense:whole(defense.value,0,999),rd:whole(rd.value,0,999),attack:whole(attack.value,-999,999),damage:damage.value.slice(0,120),condition:"",notes:notes.value.slice(0,1000)});save();renderCombat();}));
+ renderThreatBuilder(root,c);
  const shared=toolCard(root,"Importar ficha pública");
  const picker=select(shared,"Ficha compartilhada",[""]);const status=element("p","Carregue a lista quando estiver online.");shared.append(status);
  shared.append(action("Carregar fichas",async()=>{try{const data=await backend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker))return;picker.replaceChildren(new Option("Escolha a ficha",""));for(const r of data.items||[])picker.add(new Option(r.hero||r.title,r.id));status.textContent=(data.items||[]).length+" ficha(s) disponível(is).";}catch(e){status.textContent="Não foi possível carregar a biblioteca."}}));
@@ -416,6 +470,7 @@ function renderCombat(){
   const g=element("div");g.className="table-jlu-grid";card.append(g);
   const ini=input(g,"Iniciativa de "+p.name,"number",p.initiative),tie=input(g,"Desempate de "+p.name,"number",p.tie||0),current=input(g,"Determinação de "+p.name,"number",p.resolve),condition=input(g,"Condições / status de "+p.name,"text",p.condition||"");
   card.append(action("Atualizar",()=>{p.initiative=whole(ini.value,-999,999);p.tie=whole(tie.value,-999,999);p.resolve=whole(current.value,0,p.max);p.condition=condition.value.slice(0,250);save();renderCombat();}),action("Iniciar turno",()=>{c.active=p.id;save();renderCombat();}),action("Remover",()=>{if(!confirm("Remover "+p.name+" da mesa?"))return;c.people=c.people.filter(x=>x.id!==p.id);if(c.active===p.id)c.active="";save();renderCombat();}));
+  if(p.threat?.attributes)card.append(element("p",Object.entries(p.threat.attributes).map(([k,v])=>k+" "+v).join(" · ")));
   if(p.notes)card.append(element("p",p.notes));list.append(card);
  }
  if(!c.people.length)list.append(element("p","Nenhum participante."));

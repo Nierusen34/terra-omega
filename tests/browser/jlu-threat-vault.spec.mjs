@@ -1,0 +1,22 @@
+import {test,expect} from "@playwright/test";
+test("Ameaças JLU e cofre privado da mesa",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;await a.adminLoader.load();a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;a.backend.request=async(path,opts)=>String(path).includes("table-draft")?(opts.method==="POST"?{revision:"test",savedAt:new Date().toISOString()}:{record:null}):{content:{characters:{},master:{goals:[],clues:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]};await a.tableMode.open();});
+ const session=page.locator("#tableModeSessionView");
+ await session.getByRole("button",{name:"Consultar cópia protegida"}).click();
+ await expect(session.getByRole("button",{name:"Salvar cópia protegida"})).toBeEnabled();
+ page.on("dialog",d=>d.accept());
+ await session.getByRole("button",{name:"Salvar cópia protegida"}).click();
+ await expect(session).toContainText("Cópia protegida salva");
+ await page.locator('[data-table-tab="combat"]').click();
+ const root=page.locator("#tableModeCombatView");
+ await root.getByLabel("Nome da ameaça",{exact:true}).fill("Teste");
+ await root.getByLabel("Tier da ameaça",{exact:true}).selectOption("B");
+ await root.getByLabel("Grupo",{exact:true}).check();
+ await root.getByLabel("Área do Grupo").selectOption("Zona inteira");
+ await root.getByRole("button",{name:"Aplicar valores oficiais do Tier"}).click();
+ await expect(root.getByLabel("Determinação final da ameaça")).toHaveValue("200");
+ await root.getByRole("button",{name:"Adicionar ameaça à mesa"}).click();
+ await expect(root.locator(".table-jlu-participant")).toContainText("Determinação 200/200");
+});

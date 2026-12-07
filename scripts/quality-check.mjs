@@ -1778,6 +1778,19 @@ function checkJluPublicLibrary(){
 }
 checkJluPublicLibrary();
 
+function checkThreatAndDraftVault(){
+ const s=read("js/table-mode.js"),a=read("api/master.js"),v=read("api/_lib/table-draft.js");
+ const start=s.indexOf("const THREAT_TIERS="),end=s.indexOf("function renderDraftVault(",start);
+ const calc=new Function("whole",s.slice(start,end)+";return threatBaseline;")((n,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(n)))));
+ const baseline=calc("E",[],4,"Próxima"),group=calc("B",["Grupo","Vilão"],4,"Zona inteira"),minion=calc("D",["Capanga"],4,"Próxima");
+ if(baseline.resolve!==5||baseline.defense!==12||group.resolve!==200||group.conditions!==6||minion.conditions!==0||calc("S",[],1,"Próxima").die!=="1d12")fail("JLU: tabela oficial de ameaças");
+ else pass("JLU: tabela de ameaças p. 299 e arquétipos p. 302–304");
+ if(!a.includes('if(action==="table-draft")return await tableDraft(req,res);')||a.indexOf("if(!requireEditor(req,res))")>a.indexOf('if(action==="table-draft")')||!v.includes("aes-256-gcm")||!v.includes("expectedRevision")||!s.includes("function renderDraftVault("))fail("Cofre privado: proteção ou revisão ausente");
+ else pass("Cofre de rascunhos: autenticação, criptografia e controle de revisão");
+}
+checkThreatAndDraftVault();
+
+
 
 
 
