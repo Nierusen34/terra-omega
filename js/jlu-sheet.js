@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc13-cost-review";
+var VERSION="20261207-sheet-native-v5rc14-modifiers";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -141,6 +141,20 @@ function set(name,value,options){
   syncNativeFields();
   renderCover();renderBudget();renderMobileEditorValues();updateReferenceHint();persist(options&&options.immediate);
 }
+function permanentBonuses(fields){
+ const r={power:0,resistance:0,defense:0,rd:0,initiative:0,notes:[]},grades={};
+ for(const [key,value] of Object.entries(fields)){
+  if(!/^Powers Line (?:1|2|3\.\d+)$/.test(key))continue;
+  const name=refNorm(value),g=refGrade(value);
+  if(!g)continue;
+  for(const p of ["superforca","resistencia aprimorada","velocidade sobre humana"])if(name.startsWith(p+" "))grades[p]=Math.max(grades[p]||0,g);
+ }
+ const a=grades.superforca||0,b=grades["resistencia aprimorada"]||0,c=grades["velocidade sobre humana"]||0;
+ if(a){r.power=2*a;r.notes.push("Superforça G"+a+": Potência +"+2*a+" (p. 128)");}
+ if(b){r.resistance=2*b;r.defense=b;r.rd=b;r.notes.push("Resistência Aprimorada G"+b+": Resistência +"+2*b+", Defesa e RD +"+b+" (p. 129)");}
+ if(c){r.initiative=5;r.notes.push("Velocidade Sobre-Humana: Iniciativa +5 (p. 130)");}
+ return r;
+}
 function recalc(){
   var s=activeSheet();if(!s)return;
   var f=s.fields,tier=trim(f.Tier).toUpperCase();
@@ -149,14 +163,15 @@ function recalc(){
   var tierRule=TIER_RULES[tier]||TIER_RULES.D;
   var tierAtk={E:0,D:1,C:2,B:3,A:4,S:5},tierDef={E:12,D:15,C:18,B:21,A:25,S:30},archPick={E:0,D:2,C:2,B:3,A:3,S:4};
   var i;
-  for(i=1;i<=6;i++)f["Attribute Total "+i]=String(num(f["Attribute Base "+i])+num(f["Attribute Modifier "+i]));
+  const bonuses=permanentBonuses(f), auto=s.permanentAuto===true;
+ for(i=1;i<=6;i++)f["Attribute Total "+i]=String(num(f["Attribute Base "+i])+num(f["Attribute Modifier "+i])+(auto?(i===1?bonuses.power:i===4?bonuses.resistance:0):0));
   f["Resolve Spirit"]=String(num(f["Attribute Total 6"])+num(f["Attribute Total 4"]));
   f["Resolve Total"]=String(num(f["Resolve Base"])+num(f["Resolve Spirit"])+num(f["Resolve Mod"]));
   f["Attack Base"]=String(tierAtk[tier]??tierRule.attack);
   f["Accuracy Mod"]=String(num(f["Attribute Total 2"]));
   f["Attack Total"]=String(num(f["Attack Base"])+num(f["Accuracy Mod"])+num(f["Attack Mod"]));
   f["Defense Base"]=String(tierDef[tier]??tierRule.defense);
-  f["Defense Total"]=String(num(f["Defense Base"])+num(f["Defense Mod"]));
+  f["Defense Total"]=String(num(f["Defense Base"])+num(f["Defense Mod"])+(auto?bonuses.defense:0));
   f["Block Base"]=String(num(f["Defense Total"]));
   f["Resistance Mod"]=String(num(f["Attribute Total 4"]));
   f["Block Total"]=String(num(f["Block Base"])+num(f["Resistance Mod"])+num(f["Block Mod"]));
@@ -221,7 +236,15 @@ function recalc(){
 }
 function validateSheet(f,tier,spent){
   var warnings=[];
-  var rule=TIER_RULES[tier];
+ const sheet=activeSheet(),bonus=permanentBonuses(f);
+ for(const [k,v] of Object.entries(f)){
+  if(!/^(Attribute (Base|Modifier) \d|Resolve (Base|Mod|Pool)|Attack Mod|Defense Mod|Block Mod|Dodge Mod|Damage Mod|Damage Reduction|PAX TOTAL)$/.test(k))continue;
+  if(trim(v)&&!/^[-+]?\d+$/.test(trim(v)))warnings.push("Valor numérico inválido em "+labelFor(k)+": "+v+". Corrija; o total pode estar incorreto.");
+ }
+ if(bonus.notes.length&&!sheet.permanentAuto)warnings.push("Bônus passivos reconhecidos: "+bonus.notes.join("; ")+". Confira os modificadores manuais ou ative a automação na Revisão da ficha.");
+ if(sheet.permanentAuto&&((bonus.power&&num(f["Attribute Modifier 1"]))||(bonus.resistance&&num(f["Attribute Modifier 4"]))||(bonus.defense&&num(f["Defense Mod"]))))warnings.push("Automação passiva ativa: confira se os modificadores manuais não repetem os bônus de poderes.");
+ if(f["Damage Dice"]!==TIER_RULES[tier].die)warnings.push("Dado de dano diferente do padrão do Tier; confirme se há benefício ou ajuste intencional.");
+ var rule=TIER_RULES[tier];
   if(tier==="E"){warnings.push("Tier E: humano comum ou ameaça básica (p. 37). Os valores base vêm da Ficha Rápida; a criação padrão de Heróis começa no Tier D (p. 49–50).");if(num(f["PAX TOTAL"])===40&&num(f["Resolve Base"])===12+Math.max(0,Math.floor(num(activeSheet().purchasedResolve))))warnings.push("Possível configuração antiga de Tier E com valores de D. Use Restaurar bases do Tier se não forem ajustes intencionais.");}
   for(var i=1;i<=6;i++){
     var base=num(f["Attribute Base "+i]);
@@ -808,7 +831,7 @@ function renameSheet(){
   s.title=next;s.manualTitle=true;persist(true);renderSheetList();
 }
 function deleteSheet(){
-  if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";delete s.artPlacement;delete s.purchasedResolve;delete s.exoForce;delete s.evolution;delete s.kitCredit;delete s.originGrants;delete s.autoCosts;delete s.publicDossier;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();return;}
+  if(state.items.length<=1){if(!confirm("Limpar a ficha atual?"))return;var s=activeSheet();s.fields=defaults();s.art="";delete s.artPlacement;delete s.purchasedResolve;delete s.exoForce;delete s.evolution;delete s.kitCredit;delete s.originGrants;delete s.autoCosts;delete s.publicDossier;delete s.permanentAuto;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();return;}
   if(!confirm("Excluir esta ficha salva neste navegador?"))return;state.items=state.items.filter(function(x){return x.id!==activeId;});activeId=state.items[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
 }
 function exportSheet(){
@@ -1574,7 +1597,15 @@ function reportDialog(id,title){
 function reviewSheet(){
   recalc();const d=reportDialog("jluReviewDialog","Revisão da ficha"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();
   h.append(refElement("h2",get("HERO NAME")||"Nova ficha"),refElement("p","Tier "+get("Tier")+" · "+get("PAX AVAILABLE")+" PAX disponíveis"));
-  const missing=[["HERO NAME","Nome do herói"],["Origin","Origem"],["Archetype","Arquétipo"]].filter(x=>!trim(get(x[0]))).map(x=>x[1]+" não informado.");
+  const sheet=activeSheet(),f=sheet.fields,bonus=permanentBonuses(f),auto=sheet.permanentAuto===true;
+ h.append(refElement("h3","Memória de cálculo"),refElement("p","Base + modificador manual + bônus automático (quando ativado)."));
+ const toggle=refElement("button",auto?"Desativar bônus automáticos":"Ativar bônus automáticos confirmados");toggle.type="button";
+ toggle.onclick=()=>{if(!auto&&!confirm("Ativar Superforça e Resistência Aprimorada? Retire dos modificadores manuais apenas os bônus desses poderes que já tiver lançado, para evitar duplicidade. A RD e a iniciativa são demonstradas separadamente."))return;sheet.permanentAuto=!auto;recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);d.close();reviewSheet();};h.append(toggle);
+ for(let i=1;i<=6;i++){const add=auto?(i===1?bonus.power:i===4?bonus.resistance:0):0;h.append(refElement("p",ATTR_LABELS[i-1]+": "+get("Attribute Base "+i)+" + ("+get("Attribute Modifier "+i)+") + "+add+" = "+get("Attribute Total "+i)));}
+ for(const [label,keys,total,add] of [["Determinação",["Resolve Base","Resolve Spirit","Resolve Mod"],"Resolve Total",0],["Ataque",["Attack Base","Accuracy Mod","Attack Mod"],"Attack Total",0],["Defesa",["Defense Base","Defense Mod"],"Defense Total",auto?bonus.defense:0],["Bloqueio",["Block Base","Resistance Mod","Block Mod"],"Block Total",0],["Esquiva",["Dodge Base","Agility Mod","Dodge Mod"],"Dodge Total",0]])h.append(refElement("p",label+": "+keys.map(k=>"("+get(k)+")").join(" + ")+(add?" + "+add:"")+" = "+get(total)));
+ h.append(refElement("p","Dano: "+get("Damage Total")),refElement("p","Iniciativa de referência: 10 + Agilidade "+get("Attribute Total 3")+" + "+bonus.initiative+" = "+(10+num(get("Attribute Total 3"))+bonus.initiative)+" (sem outros ajustes)."),refElement("p","RD registrada: "+get("Damage Reduction")+" · contribuição de Resistência Aprimorada: "+bonus.rd+" (confira se já incluída; não somada automaticamente)."));
+ for(const note of bonus.notes)h.append(refElement("p",note));
+ const missing=[["HERO NAME","Nome do herói"],["Origin","Origem"],["Archetype","Arquétipo"]].filter(x=>!trim(get(x[0]))).map(x=>x[1]+" não informado.");
   const warnings=[...missing,...(activeSheet()._validation||[])];
   for(const msg of warnings)h.append(refElement("p","• "+msg));
   if(!warnings.length)h.append(refElement("p","Nenhum alerta nas verificações implementadas."));

@@ -1684,6 +1684,18 @@ function checkJluAutoCost(){
 }
 checkJluAutoCost();
 
+function checkJluModifiers(){
+ const source=read("js/jlu-sheet.js");
+ const start=source.indexOf("function permanentBonuses("),end=source.indexOf("function recalc(",start);
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const grade=x=>Number(norm(x).match(/\b(?:grau|g)\s*([1-5])\b/)?.[1])||null;
+ const calc=new Function("refNorm","refGrade",source.slice(start,end)+";return permanentBonuses;")(norm,grade);
+ const b=calc({"Powers Line 1":"Superforça Grau 2","Powers Line 2":"Resistência Aprimorada G3","Powers Line 3.0":"Velocidade Sobre-Humana G2","Powers Line 3.1":"Superforça G1"});
+ if(b.power!==4||b.resistance!==6||b.defense!==3||b.rd!==3||b.initiative!==5)fail("JLU: bônus passivos");else pass("JLU: bônus passivos sem duplicidade");
+}
+checkJluModifiers();
+
+
 checkCanonicalRendererResilience();
 const data=loadTerraData();
 checkCanonRegressionGuards();
