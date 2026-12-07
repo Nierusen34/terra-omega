@@ -19722,25 +19722,33 @@
           "name": "Aprisionamento Cristalino",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Requisito: Psicologia; custos gerais do Construto"
         },
         {
           "name": "Ligação do Coração",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Teste Oposto; Reação para proteger aliado",
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Requisito: Psicologia; metade do Dano interceptado na própria DET"
         },
         {
           "name": "Farol do Amor Verdadeiro",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": 4,
+          "optionList": true,
+          "costLabel": "4 Determinação; requisito: Estratégia"
         },
         {
           "name": "Preservação Harmônica",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "optionList": true,
+          "costLabel": "Requisito: Estratégia; em Cenas de Resgate"
         }
       ],
       "summary": "Anel que canaliza o Amor; exige capacidade de amar ou ligação profunda com outra pessoa.",
@@ -19979,25 +19987,29 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Impenetrável",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Poderes concedidos no Grau do Artefato; enquanto vestir"
         },
         {
           "name": "Ressonador Defletor",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Passiva",
+          "resolve": null,
+          "costLabel": "RD adicional igual ao Grau; enquanto vestir"
         },
         {
           "name": "Âncora Cinética",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Reação",
+          "resolve": 2,
+          "costLabel": "2 Determinação; durante Bloqueio"
         }
       ],
       "summary": "Armadura mística e cósmica de defesa, absorção de forças e proteção.",
@@ -20078,7 +20090,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Braceletes Da Submissão",
@@ -20090,14 +20103,16 @@
         {
           "name": "Defletir",
           "grade": null,
-          "activation": null,
-          "resolve": null
+          "activation": "Reação",
+          "resolve": 2,
+          "costLabel": "2 Determinação; uma vez por Rodada; requisito: Velocidade Sobre-Humana"
         },
         {
           "name": "Onda de Choque",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": 3,
+          "costLabel": "3 Determinação; requisito: Superforça"
         }
       ],
       "summary": "Artefato defensivo das Amazonas; possui requisito de Origem.",
@@ -20150,7 +20165,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Cajado Cósmico",
@@ -20163,7 +20179,9 @@
           "name": "Poderes do Cajado",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Cinco Poderes concedidos no Grau do Artefato"
         }
       ],
       "summary": "Dispositivo alimentado por energia estelar, capaz de manipular gravidade, disparar energia e voar.",
@@ -20196,7 +20214,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Espada Ceifadora De Almas",
@@ -20209,25 +20228,29 @@
           "name": "GRAU 1",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true
         },
         {
           "name": "Lâmina Ceifadora",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Armas Brancas e Projeção Espiritual no Grau do Artefato"
         },
         {
           "name": "Colheita Neural",
           "grade": 1,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Ao deixar Vilão ou Capanga inimigo em K.O. com a espada; até o final da Edição"
         },
         {
           "name": "Guarda Espectral",
           "grade": 1,
-          "activation": null,
-          "resolve": null
+          "activation": "Passiva",
+          "resolve": null,
+          "costLabel": "+2 Iniciativa e Defesa enquanto desembainhada"
         }
       ],
       "summary": "Katana amaldiçoada que destrói fisicamente seus alvos e aprisiona almas.",
@@ -20308,7 +20331,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Elmo Do Destino",
@@ -20321,31 +20345,37 @@
           "name": "Conhecimento Mágico",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Ocultismo concedido pelo Elmo"
         },
         {
           "name": "Magia do Destino",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Uma Tradição Mágica; 1 Grau por Grau do Elmo; exceção para usuário de Magia"
         },
         {
           "name": "Voo",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Voo no Grau do Artefato"
         },
         {
           "name": "Conselho de Nabu",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "costLabel": "Uma vez por Edição"
         },
         {
           "name": "Perda de Controle",
           "grade": null,
           "activation": null,
-          "resolve": null
+          "resolve": null,
+          "ruleNote": true,
+          "costLabel": "Corte Editorial; até Grau vezes por Edição; até final da Cena"
         }
       ],
       "summary": "Artefato que abriga Nabu e oferece poderes místicos, com risco de domínio pela entidade.",
@@ -20440,7 +20470,8 @@
           }
         ],
         "heading": false
-      }
+      },
+      "reviewedActivation": true
     },
     {
       "name": "Laço Da Verdade",
