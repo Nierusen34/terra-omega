@@ -309,7 +309,11 @@ function validateSheet(f,tier,spent){
       const kind=refKind(spec.name),value=trim(f[spec.name]);
       if(!kind||!value||!["Poder","Traço","Conhecimento"].includes(kind))continue;
       const entry=refMatch(value,kind),key=referenceCostField(spec.name),cost=trim(f[key]);
-      if(!entry){warnings.push("Entrada não reconhecida no catálogo: "+value+". Confira a regra e o custo com o Editor.");continue;}
+      if(!entry){
+        const equipment=kind==="Poder"?referenceData.entries.find(e=>e.kind==="Equipamento"&&refNorm(value)===refNorm(e.name)):null;
+        if(equipment){warnings.push(equipment.name+": Equipamento comum, custo básico "+equipment.fixedCost+" PAX; confira custo e modificadores registrados manualmente (pp. 69–71).");continue;}
+        warnings.push("Entrada não reconhecida no catálogo: "+value+". Confira a regra e o custo com o Editor.");continue;
+      }
       const grade=kind==="Poder"?refGrade(value):null;
       if(kind==="Poder"){
         const purchaseReview=powerPurchaseReview(activeSheet(),entry,origin);if(purchaseReview)warnings.push(purchaseReview);
@@ -1878,7 +1882,7 @@ async function unlinkBook(d){
 function refDialog(){
   let d=el("jluReferenceDialog");if(d)return d;
   d=document.createElement("dialog");d.id="jluReferenceDialog";d.className="jlu-reference-dialog";
-  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar regra, poder, traço ou conhecimento" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>PDF não vinculado. O arquivo permanece no seu dispositivo.</span><button type="button" data-ref-pack>Importar descrições dos poderes (.json)</button><button type="button" data-ref-pack-remove hidden>Remover descrições locais</button><input type="file" accept="application/json,.json" data-ref-pack-file hidden><span data-ref-pack-status>Catálogo leve não vinculado.</span></footer>';
+  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar regra, poder, traço ou conhecimento" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option><option>Equipamento</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>PDF não vinculado. O arquivo permanece no seu dispositivo.</span><button type="button" data-ref-pack>Importar descrições dos poderes (.json)</button><button type="button" data-ref-pack-remove hidden>Remover descrições locais</button><input type="file" accept="application/json,.json" data-ref-pack-file hidden><span data-ref-pack-status>Catálogo leve não vinculado.</span></footer>';
   document.body.appendChild(d);const q=s=>d.querySelector(s);
   q("[data-ref-close]").onclick=()=>d.close();
   q("[data-ref-query]").oninput=()=>renderReferenceList(d);
@@ -1956,6 +1960,13 @@ function renderReferenceDetail(d,e){
   h.append(refElement("h2",e.name),refElement("p",e.kind+" · Livro básico, p. "+e.page+(e.end!==e.page?"–"+e.end:"")+(e.cost!=null?" · "+e.cost+" PAX/Grau (custo indicado)":e.fixedCost!=null?" · "+e.fixedCost+" PAX por compra":"")));
   if(e.summary)h.append(refElement("p",e.summary));
   if(e.category)h.append(refElement("p","Categoria: "+e.category));
+  if(e.kind==="Equipamento"){
+    h.append(refElement("p","Equipamento comum: registre nome, custo e benefícios nos campos existentes conforme a ficha e o Editor. A biblioteca é consultiva; não aplica PAX, modificadores ou usos automaticamente.","jlu-ref-note"));
+    if(e.category==="Arma"||e.category==="Melhoria de arma")h.append(refElement("p","Bônus de armas não cumulativos. Nomeie a arma; armas à distância fora do alcance efetivo sofrem Desvantagem (pp. 69–70).","jlu-ref-note"));
+    if(e.category==="Material Especial")h.append(refElement("p","Em armas marciais, o material integra a arma; em armas à distância, é munição. Ao fim de uma Cena em que a munição especial foi utilizada, role o Dado de Dano do Tier: resultado 1 esgota a munição (p. 70).","jlu-ref-note"));
+    if(e.category==="Armadura")h.append(refElement("p","Bônus somente enquanto vestida. Uma armadura por vez; incompatível com Exoesqueleto (p. 70).","jlu-ref-note"));
+    if(e.category==="Apetrecho")h.append(refElement("p","3 usos, recarregados no começo de cada Edição; utilizar exige uma Ação (pp. 70–71). Controle os usos manualmente.","jlu-ref-note"));
+  }
   if(e.kind==="Conhecimento")h.append(refElement("p","Perícias na ficha correspondem aos Conhecimentos do livro. A compra concede todas as habilidades listadas; benefícios gratuitos e descontos podem alterar o custo base.","jlu-ref-note"));
   if(e.kind==="Limitação")h.append(refElement("p","Defina a fonte, a circunstância e a consequência com o Editor. Limitações personalizadas são permitidas. Nenhum efeito ou desconto é aplicado automaticamente.","jlu-ref-note"));
   if(e.kind==="Origem"){
