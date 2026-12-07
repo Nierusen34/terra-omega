@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-creation-review";
+var VERSION="20261207-sheet-native-v5rc22-grant-review";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -133,7 +133,11 @@ function set(name,value,options){
   if(changed&&costKey&&s.kitCredit?.field===name&&refMatch(next,"Poder")?.name!==s.kitCredit.name)delete s.kitCredit;
   if(changed&&name==="Origin"&&s.kitCredit){delete s.kitCredit;}
   if(changed&&name==="Origin"&&s.originGrants){s.originGrantReview=true;}
-  if(changed&&costKey&&Object.hasOwn(s.autoCosts||{},costKey)&&s.autoCosts[costKey]===s.fields[costKey]){s.fields[costKey]="";delete s.autoCosts[costKey];}
+  if(changed&&costKey&&Object.hasOwn(s.autoCosts||{},costKey)&&s.autoCosts[costKey]===s.fields[costKey]){
+    // Um Grau diferente do mesmo Poder deve recalcular sem perder a origem da automação.
+    const samePower=refKind(name)==="Poder"&&refMatch(s.fields[name],"Poder")&&refMatch(s.fields[name],"Poder")===refMatch(next,"Poder");
+    if(!samePower){s.fields[costKey]="";delete s.autoCosts[costKey];}
+  }
   if(changed&&/^(TRAIT COST |KNOWLEDGE COST |Powers PAX )/.test(name)&&s.autoCosts)delete s.autoCosts[name];
   s.fields[name]=next;
   if(name==="Tier"&&changed)applyTierDefaults(next);
@@ -287,6 +291,16 @@ function validateSheet(f,tier,spent){
   Object.keys(f).filter(k=>/^(Powers PAX |TRAIT COST |KNOWLEDGE COST )/.test(k)).forEach(k=>{const v=trim(f[k]);if(v&&!/^(free|gratis|grátis)$/i.test(v)&&(!Number.isSafeInteger(Number(v))||Number(v)<0))warnings.push("Custo inválido em "+labelFor(k)+": "+v+".");});
   if(referenceData){
     const origin=refMatch(f.Origin,"Origem"),limit={D:2,C:3,B:4,A:5}[tier];
+    const archetype=refMatch(f.Archetype,"Arquétipo");
+    if(archetype){
+      const abilities=new Set(archetype.sections.filter(x=>x.ability).map(x=>refNorm(x.name)));
+      if(abilities.size)for(const i of [2,3,4,5]){
+        const value=trim(f["Archetype Line "+i]);
+        if(value&&!abilities.has(refNorm(value)))warnings.push("Arquétipo: "+value+" não corresponde a uma habilidade catalogada de "+archetype.name+". Confira o nome ou a escolha com o Editor (p. 60).");
+      }
+    }
+    const hasPortador=Object.keys(f).some(k=>/^TRAIT \d+$/i.test(k)&&refMatch(f[k],"Traço")?.name==="Portador");
+    let artifacts=0;
     let atMax=0;
     
     for(const spec of schema.fields){
@@ -301,12 +315,20 @@ function validateSheet(f,tier,spent){
         if(grade&&limit&&grade>limit)warnings.push(entry.name+": Grau "+grade+" acima do limite de Tier "+tier+".");
         if(grade&&limit&&grade===limit){atMax++;if(origin?.name==="Metahumano"){if(atMax>1)warnings.push("Metahumano: apenas um Poder pode atingir o Grau máximo do Tier (p. 57).");}else if(powerKit(origin,entry)===false)warnings.push(entry.name+": confirme se pertence ao Kit de Origem para atingir o Grau máximo (p. 49).");}
         if(!cost)warnings.push(entry.name+": PAX não informado; confirme custo, escolha ou desconto. O orçamento pode estar incompleto.");
+        if(entry.page>=171&&entry.page<=182&&refNorm(entry.name)!=="equipamento unico"){
+          const amazonBracelet=origin?.name==="Amazona"&&refNorm(entry.name)==="braceletes da submissao";
+          if(!amazonBracelet){artifacts++;if(!hasPortador)warnings.push(entry.name+": confirme a concessão por Origem ou o Traço Portador (pp. 170, 192).");}
+        }
+        const grant=originPowerGrant(activeSheet(),spec.name,entry,origin);
+        if(grant&&grade>1&&activeSheet().kitCredit?.field===spec.name)warnings.push(entry.name+": benefício de Origem e Grau gratuito do Kit na mesma linha; confira a combinação manualmente (pp. 53–59).");
+        if(grant&&grade>1&&powerStandardCost(activeSheet(),spec.name,entry,origin)==null)warnings.push(entry.name+": evolução do benefício gratuito exige custo manual.");
         if(origin?.name==="Humano"&&powerKit(origin,entry)===false)warnings.push(entry.name+": Humano não pode comprar Poder fora do Kit. Confirme a categoria (p. 53).");
       }else if(!cost)warnings.push(entry.name+": custo ainda não informado.");
       const credit=activeSheet().kitCredit;const free=(kind==="Poder"&&credit?.field===spec.name&&credit.origin===f.Origin&&credit.name===entry.name)?1:0;
       const expected=kind==="Poder"?powerStandardCost(activeSheet(),spec.name,entry,origin):entry.fixedCost;
       if(expected!=null&&cost&&!/^(free|gratis|grátis)$/i.test(cost)&&Number(cost)!==expected)warnings.push(entry.name+": custo base "+expected+" PAX; valor registrado "+cost+". Confira benefícios, descontos ou compras anteriores.");
     }
+    if(artifacts>1)warnings.push("Mais de um Artefato sem a exceção Herança Amazona: Portador só concede acesso a um Artefato; confira outras concessões de Origem com o Editor (p. 192).");
     if(activeSheet().originGrantReview)warnings.push("A Origem foi alterada. Revise os benefícios gratuitos registrados anteriormente; nenhuma compra foi removida automaticamente.");
     // Limitação obrigatória de todo Herói é validada independentemente do catálogo.
   }
@@ -1205,9 +1227,30 @@ function powerKit(origin,entry){
   if(kit.some(k=>k.startsWith("manipulacao elemental"))&&["aerocinese","criocinese","eletrocinese","hidrocinese","pirocinese"].includes(n))return null;
   return false;
 }
+const ORIGIN_GRANTS={
+ "Amazona":[["Traço","Perene"],["Poder","Braceletes Da Submissão"],["Poder","Armas Brancas","Atirador"]],
+ "Homo Magi":[["Conhecimento","Ocultismo"]],
+ "Humano":[["Conhecimento","*"],["Traço","*"]],
+ "Meta-Animal":[["Poder","Presas/Garras","Sentidos Aprimorados"]],
+ "Mítico":[["Conhecimento","Ocultismo"]],
+ "Novo Deus":[["Traço","Perene"],["Poder","Autossustento"]],
+ "Velocista":[["Poder","Força De Aceleração"]],
+ "Thanagariano":[["Poder","Voo"],["Poder","Armas Brancas"]]
+};
+// Benefício explícito da Origem, distinto do Grau gratuito escolhido no Kit (pp. 53–59).
+function originPowerGrant(sheet,field,entry,origin){
+  if(!origin||!entry||!sheet.originGrants)return false;
+  const n=refNorm(entry.name),groups=ORIGIN_GRANTS[origin.name]||[];
+  const registered=groups.some(([kind,...names])=>kind==="Poder"&&names.includes(entry.name)&&sheet.originGrants[origin.name+":"+kind+":"+names.join("|")]===entry.name);
+  if(!registered)return false;
+  const matches=Object.keys(sheet.fields).filter(k=>/^Powers Line (?:1|2|3\.\d+)$/.test(k)&&(refNorm(sheet.fields[k])===n||refNorm(sheet.fields[k]).startsWith(n+" ")));
+  return matches.length===1&&matches[0]===field;
+}
 function powerPurchaseReview(sheet,entry,origin){
   if(!entry)return "";
   const n=refNorm(entry.name),o=refNorm(origin?.name),tier=String(sheet.fields.Tier||"").toUpperCase();
+  if(n==="braceletes da submissao"&&o!=="amazona")return "Braceletes da Submissão: requer Origem Amazona (p. 176). Custo manual para revisão.";
+  if(o==="humano"&&powerKit(origin,entry)===false)return entry.name+": Humanos não podem comprar Poderes fora do Kit (pp. 53, 55). Não há sugestão automática.";
   if(n==="forca de aceleracao"&&o!=="velocista")return "Força de Aceleração: somente Velocistas podem adquirir este Poder (p. 103). Revise a Origem; não há custo automático para esta combinação.";
   if(o==="velocista"&&entry.page>=80&&entry.page<=152&&powerKit(origin,entry)===false)return entry.name+": Velocistas não podem adquirir Superpoderes fora do Kit (pp. 58–59). Custo registrado preservado para revisão; não há sugestão automática.";
   if(o==="novo deus"&&["A","S"].includes(tier)&&powerKit(origin,entry)===false)return entry.name+": Ascensão Divina (p. 58): confira se é o único Poder fora do Kit escolhido pelo custo padrão; os demais seguem o custo dobrado. Informe o custo manualmente.";
@@ -1217,12 +1260,16 @@ function powerStandardCost(sheet,field,entry,origin){
   if(powerPurchaseReview(sheet,entry,origin))return null;
   if(entry.fixedCost!=null)return entry.fixedCost;
   const degree=refGrade(sheet.fields[field]),member=powerKit(origin,entry);
+  const grant=originPowerGrant(sheet,field,entry,origin);
+  if(grant&&degree===1)return 0;
   if(entry.cost==null||!degree||member==null||(!member&&origin?.name==="Humano"))return null;
   // Homo Magi possui desconto de magia e a escolha elemental de Construto exige revisão.
   if(origin?.name==="Homo Magi"&&entry.page>=154&&entry.page<=162)return null;
   const credit=sheet.kitCredit;
   const free=member&&credit?.field===field&&credit.origin===sheet.fields.Origin&&credit.name===entry.name?1:0;
-  return entry.cost*Math.max(0,degree-free)*(member?1:2);
+  // Não presumir acumulação de dois benefícios sobre a mesma compra nem evolução de artefato concedido fora do Kit.
+  if(grant&&(free||!member))return null;
+  return entry.cost*Math.max(0,degree-free-(grant?1:0))*(member?1:2);
 }
 function refGrade(text){const m=refNorm(text).match(/\b(?:grau|g)\s*([1-5]|iii|iv|ii|i|v)\b/);return m?({i:1,ii:2,iii:3,iv:4,v:5}[m[1]]||Number(m[1])):null;}
 function refMatch(text,kind){
@@ -1484,16 +1531,6 @@ function renderReferenceList(d,selected){
   for(const e of items){const b=refElement("button",e.name+" · p. "+e.page);b.type="button";b.classList.toggle("active",e===selected||e===d._entry);b.onclick=()=>{renderReferenceDetail(d,e);renderReferenceList(d,e);};host.append(b);}
   if(!items.length)host.append(refElement("p","Nenhuma entrada encontrada. Tente outro nome."));
 }
-const ORIGIN_GRANTS={
- "Amazona":[["Traço","Perene"],["Poder","Braceletes Da Submissão"],["Poder","Armas Brancas","Atirador"]],
- "Homo Magi":[["Conhecimento","Ocultismo"]],
- "Humano":[["Conhecimento","*"],["Traço","*"]],
- "Meta-Animal":[["Poder","Presas/Garras","Sentidos Aprimorados"]],
- "Mítico":[["Conhecimento","Ocultismo"]],
- "Novo Deus":[["Traço","Perene"],["Poder","Autossustento"]],
- "Velocista":[["Poder","Força De Aceleração"]],
- "Thanagariano":[["Poder","Voo"],["Poder","Armas Brancas"]]
-};
 function grantOriginEntry(entry){
   const sheet=activeSheet(),kind=entry.kind,existing=schema.fields.find(s=>refKind(s.name)===kind&&refMatch(get(s.name),kind)===entry);
   if(existing){return "Já registrado. Confira se o benefício gratuito ou a evolução foi contabilizado no custo existente.";}
@@ -1518,7 +1555,16 @@ function appendOriginGrants(host,d,entry){
       if(sheet.originGrants?.[key]){status.textContent="Este benefício já foi registrado. Revise a ficha antes de alterar escolhas.";return;}
       if(!confirm("Registrar "+selected.name+" como benefício gratuito de "+entry.name+"?"))return;
       const message=grantOriginEntry(selected);status.textContent=message;
-      if(message.startsWith("Benefício registrado")){(sheet.originGrants??={})[key]=selected.name;persist(true);b.disabled=true;}
+      if(message.startsWith("Benefício registrado")){
+        (sheet.originGrants??={})[key]=selected.name;
+        if(kind==="Poder"){
+          const slot=schema.fields.find(s=>refKind(s.name)==="Poder"&&refMatch(get(s.name),"Poder")===selected);
+          if(slot&&powerStandardCost(sheet,slot.name,selected,entry)===0){
+            const cost=referenceCostField(slot.name);(sheet.autoCosts??={})[cost]="0";
+          }
+        }
+        recalc();syncNativeFields();renderBudget();persist(true);b.disabled=true;
+      }
     };row.append(select,b);box.append(row);
   }
 }
@@ -1607,6 +1653,15 @@ function renderReferenceDetail(d,e){
       const current=trim(get(field));
       if(e.kind==="Limitação"&&matching&&current&&refNorm(current)!==refNorm(e.name)){if(!confirm("Substituir a descrição personalizada da Limitação pelo nome do catálogo?"))return;}
       const sheet=activeSheet(),mode=priceMode?.value||"base",origin=get("Origin"),oldCredit=sheet.kitCredit;
+      if(check?.checked&&e.kind==="Poder"){
+        const originEntry=refMatch(origin,"Origem"),review=powerPurchaseReview(sheet,e,originEntry),member=powerKit(originEntry,e);
+        if(review){flags.textContent=review+" Desmarque o preenchimento de custo para registrar uma entrada em revisão.";return;}
+        if(mode==="free"&&member===false){flags.textContent="O Grau gratuito só pode ser usado em Poder do Kit (p. 53).";return;}
+        if(mode==="outside"&&member===true){flags.textContent="Este Poder pertence ao Kit; não aplique custo dobrado.";return;}
+        if(mode==="base"&&member===false&&e.cost!=null){flags.textContent="Poder fora do Kit: use custo dobrado ou registre a exceção manualmente (p. 53).";return;}
+        if(originEntry?.name==="Homo Magi"&&e.page>=154&&e.page<=162){flags.textContent="Homo Magi: uma única tradição recebe desconto de 1 PAX/Grau (p. 154). Desmarque o custo e registre o valor manualmente.";return;}
+        if(originPowerGrant(sheet,field,e,originEntry)){flags.textContent="Benefício de Origem registrado. Desmarque o custo para preservar a automação existente ou revisar o custo manualmente.";return;}
+      }
       if(check?.checked&&mode==="free"){
         if(!trim(origin)||!degree){flags.textContent="Escolha a Origem e o Grau.";return;}
         if(oldCredit&&oldCredit.field!==field){flags.textContent="Já existe um Grau gratuito do Kit registrado em outra linha. Revise essa compra antes de mudar a escolha.";return;}

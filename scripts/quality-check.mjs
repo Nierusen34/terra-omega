@@ -1683,6 +1683,26 @@ function checkJluAutoCost(){
  if(powerStandardCost(sheet,field,e("Hidrocinese"),e("Metahumano"))!==5)fail("JLU: crédito gratuito");else pass("JLU: crédito gratuito");
 }
 checkJluAutoCost();
+function checkJluOriginGrantCosts(){
+ const source=read("js/jlu-sheet.js"),start=source.indexOf("function powerKit("),end=source.indexOf("function refMatch(",start);
+ const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const {powerStandardCost,originPowerGrant,powerPurchaseReview}=new Function("refNorm",source.slice(start,end)+";return {powerStandardCost,originPowerGrant,powerPurchaseReview};")(norm);
+ const cat=JSON.parse(read("data/jlu-reference-index.json")).entries,e=n=>cat.find(x=>norm(x.name)===norm(n)),field="Powers Line 1";
+ let ok=true;
+ for(const [o,n,key,price] of [["Thanagariano","Voo","Voo",4],["Thanagariano","Armas Brancas","Armas Brancas",6],["Velocista","Força de Aceleração","Força De Aceleração",12],["Novo Deus","Autossustento","Autossustento",2],["Meta-Animal","Presas/Garras","Presas/Garras|Sentidos Aprimorados",4],["Amazona","Armas Brancas","Armas Brancas|Atirador",6]]){
+  const origin=e(o),entry=e(n),s={fields:{Origin:o,Tier:"C",[field]:entry.name+" Grau 1"},originGrants:{[o+":Poder:"+key]:entry.name}};
+  if(!originPowerGrant(s,field,entry,origin)||powerStandardCost(s,field,entry,origin)!==0)ok=false;
+  s.fields[field]=entry.name+" Grau 3";if(powerStandardCost(s,field,entry,origin)!==2*price)ok=false;
+  s.fields["Powers Line 2"]=entry.name+" Grau 1";if(originPowerGrant(s,field,entry,origin))ok=false;
+  delete s.fields["Powers Line 2"];s.kitCredit={field,origin:o,name:entry.name};if(powerStandardCost(s,field,entry,origin)!==null)ok=false;
+  delete s.kitCredit;s.originGrants={};if(powerStandardCost(s,field,entry,origin)!==3*price)ok=false;
+ }
+ const brace=e("Braceletes da Submissão"),amazon=e("Amazona"),s={fields:{Origin:"Amazona",[field]:brace.name+" Grau 1"},originGrants:{"Amazona:Poder:Braceletes Da Submissão":brace.name}};
+ if(powerStandardCost(s,field,brace,amazon)!==0||!powerPurchaseReview(s,brace,e("Humano")))ok=false;
+ s.fields[field]=brace.name+" Grau 2";if(powerStandardCost(s,field,brace,amazon)!==null)ok=false;
+ if(!ok)fail("JLU: benefícios gratuitos de Origem e evolução");else pass("JLU: 6 benefícios de Origem, evolução, duplicidade, crédito separado e Braceletes");
+}
+checkJluOriginGrantCosts();
 
 function checkJluModifiers(){
  const source=read("js/jlu-sheet.js");

@@ -25,3 +25,6 @@ Verificar o commit de segurança pré-lançamento e sua publicação; obter logs
 
 ## Revisão da criação — 07/12/2026
 - 0fc2d17 publicado e auditado (47875640966, 47875640843, 47876068897). Novo pacote valida Sistemas de Força por Grau e confirmação, Limitação e quantidade de habilidades de Arquétipo. Testes de regressão sem fichas reais; aguardam execução. Revisão do Tier S, benefícios de Origem e efeitos individuais ainda aberta. Não lançar 2.1.
+
+## Benefícios de Origem
+- be3b452: Quality Gate e deploy aprovados, SHA READY. Novo pacote valida evolução de benefícios gratuitos, requisitos gerais de Artefatos e escolhas de Arquétipo; mantém exceções manuais. Quality/deploy/auditoria do pacote novo pendentes. Não modificar fichas canônicas. Continuam pendentes validação de Homo Magi, Construto, Clone, Ascensão Divina e efeitos específicos, segurança distribuída, testes reais e beta.
