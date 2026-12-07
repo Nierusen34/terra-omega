@@ -69,7 +69,7 @@ async function exportPublicJson(){
     var source=result.backup||{};
     var files={};
     Object.keys(source.files||{}).forEach(function(path){
-      if(path==="data/private-character-data.enc.json"||path==="data/private-sessions.enc.json")return;
+      if(path==="data/private-character-data.enc.json"||path==="data/private-sessions.enc.json"||path==="data/private-static-blocks.enc.json"||path==="data/private-table-draft.enc.json")return;
       files[path]=source.files[path];
     });
     var exported={

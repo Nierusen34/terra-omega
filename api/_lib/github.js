@@ -312,8 +312,8 @@ export async function workflowRunStatus(sha,workflowName){
   };
 }
 
-export async function readTextFile(path){
-  const data = await request("/repos/" + repo() + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch()));
+export async function readTextFile(path,ref=branch()){
+  const data = await request("/repos/" + repo() + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ref));
   if(!data || data.type !== "file") throw new Error("Arquivo não encontrado: " + path);
   return {
     sha:data.sha,

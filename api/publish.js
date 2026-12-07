@@ -1,3 +1,4 @@
+import {STATIC_IDS,STATIC_VAULT_PATH,readStaticVault} from "./_lib/static-vault.js";
 import { applyCors } from "./_lib/cors.js";
 import { requireEditor } from "./_lib/auth.js";
 import {
@@ -469,6 +470,7 @@ export default async function handler(req,res){
         return [path,file.content];
       }));
       const files=Object.fromEntries(rows);
+      for(const path of [STATIC_VAULT_PATH,"data/private-table-draft.enc.json"])try{files[path]=(await readTextFile(path)).content;}catch(e){if(e.status!==404)throw e;}
       const mediaPaths=new Set();
 
       for(const content of Object.values(files)){
@@ -684,6 +686,10 @@ export default async function handler(req,res){
         }
       }
 
+      if(await readStaticVault()){
+        const old=await readTextFile("data/content-overrides.js",targetSha);
+        if([...STATIC_IDS].some(id=>Object.hasOwn(parseDataAssignment(old.content,"contentOverrides"),id)))return res.status(409).json({error:"unsafe_snapshot",message:"Checkpoint contém alterações de blocos agora privados."});
+      }
       const restored=await restoreContentSnapshot(targetSha,expectedHead,{
         paths:RESTORABLE_CONTENT_PATHS,
         prefixes:RESTORABLE_CONTENT_PREFIXES,
@@ -736,6 +742,7 @@ export default async function handler(req,res){
     }
 
     const head = await getHead();
+    if(ids.some(id=>STATIC_IDS.has(id))&&await readStaticVault())return res.status(409).json({error:"private_static_field",message:"Campos migrados para o cofre privado não podem ser publicados pelo editor público."});
     const currentFile = await readTextFile("data/content-overrides.js");
     const current = parseDataAssignment(currentFile.content,"contentOverrides");
     const base = (body.base && typeof body.base === "object" && !Array.isArray(body.base)) ? body.base : {};

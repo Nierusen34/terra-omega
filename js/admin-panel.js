@@ -555,6 +555,15 @@ function handleAction(action){
     return;
   }
 
+  if(action === 'static-vault-migrate'){
+    requireEditorAction(function(){
+      showConfirm("Migrar seis blocos restritos","Os blocos deixam de ser spoilers acessíveis aos jogadores e passam a exigir login e visão completa do Mestre. Texto e alterações publicados serão preservados no cofre. O histórico público antigo do GitHub não é apagado. Depois da publicação, recarregue o site.",async function(){
+        try{const result=await backend().request("/api/master?action=migrate-static-blocks",{method:"POST",body:{confirm:true}});
+          showToast(result.count+" blocos migrados. Confira a publicação do commit "+String(result.sha).slice(0,7)+".","success",7000);
+        }catch(e){showToast(e.message||"Migração não realizada.","error",6500);}
+      },"Migrar e publicar");
+    });return;
+  }
   if(action === 'privacy-migrate'){
     requireEditorAction(async function(){
       var b = backend();

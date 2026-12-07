@@ -192,7 +192,7 @@ async function load(){
       var result=await b.request('/api/master',{method:'GET'});
       if(epoch!==loadEpoch||!b.isAuthenticated())return null;
       cache=result.content||{};
-      applyPrivateProfiles();
+      applyPrivateProfiles();renderStaticBlocks();
       document.dispatchEvent(new CustomEvent('terra-omega:private-content-loaded'));
       return cache;
     }catch(err){if(epoch===loadEpoch&&err.status!==503)console.error('Terra Omega private content:',err);return null;}
@@ -266,8 +266,25 @@ function setMasterState(master){
   document.dispatchEvent(new CustomEvent('terra-omega:private-content-loaded'));
 }
 
+function renderStaticBlocks(){
+  document.querySelectorAll("[data-private-rendered]").forEach(n=>n.remove());
+  if(!backend()?.isAuthenticated()||!window.TerraOmegaApp.visibility?.isLevelAllowed("master"))return;
+  for(const block of cache?.staticBlocks||[]){
+    if(!/^restricted-[1-6]$/.test(block.slot))continue;
+    const slot=document.querySelector('template[data-private-slot="'+block.slot+'"]');if(!slot)continue;
+    const t=document.createElement("template");t.innerHTML=String(block.html||"");
+    for(const e of t.content.querySelectorAll("[data-edit-id]")){
+      const id=e.getAttribute("data-edit-id");if(Object.hasOwn(block.overrides||{},id))e.innerHTML=block.overrides[id];
+      e.removeAttribute("data-edit-id");e.removeAttribute("data-legacy-edit-id");
+    }
+    for(const e of t.content.querySelectorAll("script,iframe,object,embed,link,style,form"))e.remove();
+    for(const e of t.content.querySelectorAll("*"))for(const a of [...e.attributes])if(/^on/i.test(a.name)||(/^(href|src)$/i.test(a.name)&&/^\s*javascript:/i.test(a.value)))e.removeAttribute(a.name);
+    for(const e of [...t.content.children]){e.setAttribute("data-visibility","master");e.setAttribute("data-private-rendered","1");slot.before(e);}
+  }
+}
 function clear(){
   loadEpoch++;privateLoad=null;cache=null;
+  document.querySelectorAll("[data-private-rendered]").forEach(n=>n.remove());
   restorePrivateProfiles(false);
   document.dispatchEvent(new CustomEvent('terra-omega:private-content-cleared'));
 }
@@ -298,6 +315,7 @@ document.addEventListener('terra-omega:auth-changed',function(){
   load();
 });
 
+document.addEventListener('terra-omega:visibility-changed',renderStaticBlocks);
 document.addEventListener('terra-omega:runtime-data-loaded',function(){
   if(cache) applyPrivateProfiles({freshBase:true});
 });

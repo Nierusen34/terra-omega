@@ -3421,9 +3421,16 @@ document.addEventListener("terra-omega:runtime-data-loaded",function(){
 document.addEventListener("terra-omega:private-content-loaded",refreshGraphFromSources);
 document.addEventListener("terra-omega:private-content-cleared",refreshGraphFromSources);
 document.addEventListener("terra-omega:visibility-changed",function(){ renderGraph();renderInspector(); });
+var portraitRenderFrame=0;
 document.addEventListener("terra-omega:auto-portrait-resolved",function(){
-  renderGraph();
-  if(selectedNodeId || selectedEdgeId) renderInspector();
+  if(portraitRenderFrame)return;
+  portraitRenderFrame=requestAnimationFrame(function(){
+    portraitRenderFrame=0;
+    var panel=document.getElementById("sub-tz-relacoes");
+    if(!panel?.classList.contains("active")&&!graphFullscreen)return;
+    renderGraph();
+    if(selectedNodeId || selectedEdgeId) renderInspector();
+  });
 });
 document.addEventListener("terra-omega:media-library-changed",function(){
   renderGraph();

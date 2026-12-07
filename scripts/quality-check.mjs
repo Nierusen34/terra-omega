@@ -1802,6 +1802,32 @@ function checkCampaignHub(){
 }
 checkCampaignHub();
 
+function checkStaticVaultAndLogin(){
+ const vault=read("api/_lib/static-vault.js"),master=read("api/master.js"),p=read("api/publish.js"),l=read("api/login.js");
+ const start=vault.indexOf("export const STATIC_IDS");
+ const ids=vault.slice(start,vault.indexOf("function key()",start)).replace("export const","const");
+ const extract=vault.slice(vault.indexOf("export function extractRestricted"),vault.indexOf("export async function migrateStaticBlocks")).replace("export function","function");
+ const fn=new Function(ids+extract+";return extractRestricted;")();
+ const html=read("index.html"),raw=read("data/content-overrides.js");
+ if(html.includes('data-visibility="restricted"')){
+  const w={};new Function("window",raw)(w);
+  const o=w.TerraOmegaData.contentOverrides;
+  const r=fn(html,o);
+  let reconstructed=r.html;for(const b of r.blocks)reconstructed=reconstructed.replace('<template data-private-slot="'+b.slot+'"></template>',()=>b.html);
+  const restored={...r.publicOverrides,...Object.assign({},...r.blocks.map(b=>b.overrides))};
+  if(r.blocks.length!==6||reconstructed!==html||Object.keys(o).some(k=>o[k]!==restored[k])||r.html.includes('data-visibility="restricted"'))fail("Migração de blocos: preservação/inventário");
+ }
+ if(master.indexOf('if(!requireEditor(req,res))')>master.indexOf('if(action==="migrate-static-blocks")')||!p.includes("private_static_field")||!vault.includes("aes-256-gcm"))fail("Cofre de blocos: autorização ou proteção");
+ else pass("Cofre de blocos: migração autenticada, preservação integral e proteção de overrides");
+ const a=l.indexOf("const WINDOW_MS="),b=l.indexOf("export default",a);
+ const t=new Function(l.slice(a,b)+";return {checkAttempt,failAttempt};")();
+ for(let i=0;i<5;i++)t.failAttempt("test",1000);
+ if(t.checkAttempt("test",1000)!==300||t.checkAttempt("test",301001)!==0||t.checkAttempt("other",1000)!==0)fail("Limite local de tentativas");
+ else pass("Login: limitação por instância e expiração");
+}
+checkStaticVaultAndLogin();
+
+
 
 
 
