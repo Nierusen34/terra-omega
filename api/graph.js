@@ -94,14 +94,19 @@ function validateGraphInput(input){
   };
   const nuclei=unique(input.nuclei,"núcleos",80),nodes=unique(input.nodes,"entidades",80);
   unique(input.edges,"relações",100);unique(input.quadrants,"quadrantes",80);
+  const checkText=(row,fields)=>{for(const [key,max] of Object.entries(fields))if(String(row?.[key]??"").length>max)graphError("graph_field_limit","Campo "+key+" excede o limite de "+max+" caracteres. Nenhuma alteração foi salva.",413);};
+  for(const n of input.nuclei)checkText(n,{label:120});
+  for(const q of input.quadrants)checkText(q,{title:120});
   const checkVisibility=value=>{if(value!=null&&!["public","spoiler","master","private","rumor","restricted"].includes(value))graphError("invalid_visibility","Nível de visibilidade inválido.");};
   for(const node of input.nodes){
     checkVisibility(node.visibility);
+    checkText(node,{label:100,subtitle:160,ref:180,route:260,icon:12,mediaId:100,mediaUrl:1600});
     if(!String(node.label||"").trim())graphError("invalid_graph_label","Entidade sem nome.");
     if(Array.isArray(node.nuclei)&&(node.nuclei.length>GRAPH_LIMITS.memberships||node.nuclei.some(id=>!nuclei.has(id))))graphError("invalid_graph_membership","A entidade possui núcleo inexistente ou excede o limite de núcleos.");
   }
   for(const edge of input.edges){
     checkVisibility(edge.visibility);
+    checkText(edge,{label:120,note:1200});
     if(!nodes.has(edge.from)||!nodes.has(edge.to)||edge.from===edge.to)graphError("invalid_graph_endpoint","Relação com origem ou destino inválido.");
   }
 }
@@ -243,28 +248,39 @@ export function normalizeGraph(input){
 function fingerprint(value){return createHash("sha256").update(JSON.stringify(value)).digest("hex");}
 async function readGraphState(){
   const head=await getHead();
-  const [publicFile,privateData,taxonomyFile]=await Promise.all([
+  const [publicFile,privateData,taxonomyFile,overridesFile]=await Promise.all([
     readTextFile("data/graph-overrides.js",head),
     readPrivateCharacterData(head),
-    readTextFile("data/character-meta.js",head)
+    readTextFile("data/character-meta.js",head),
+    readTextFile("data/character-overrides.js",head)
   ]);
   const publicGraph=parseDataAssignment(publicFile.content,"graphOverride");
   const privateGraph=privateData.graph||{nodes:[],edges:[]};
   const taxonomy=parseDataAssignment(taxonomyFile.content,"characterTaxonomy");
-  const revision=fingerprint([publicGraph,privateGraph,taxonomy]);
-  const nodes=[...(publicGraph.nodes||[]),...(privateGraph.nodes||[]).map(n=>({...n,visibility:"master"}))];
+  const overrides=parseDataAssignment(overridesFile.content,"characterOverrides");
+  const revision=fingerprint([publicGraph,privateData,taxonomy,overrides]);
+  const nodes=[...(publicGraph.nodes||[]),...(privateGraph.nodes||[]).map(n=>({...n,nuclei:Array.isArray(n.nuclei)?n.nuclei.slice():n.nuclei,visibility:"master"}))];
   const edges=[...(publicGraph.edges||[]),...(privateGraph.edges||[]).map(e=>({...e,visibility:"master"}))];
   const nuclei=[...(publicGraph.nuclei||[])];
-  for(const n of privateGraph.nuclei||[])if(!nuclei.some(p=>p.id===n.id))nuclei.push(n);
+  // Never copy a nucleus label from the encrypted vault into the public snapshot.
+  // Old private graph snapshots can contain superseded public nucleus IDs.
+  const alias={wayne:"gotham",marciano:"martian",lobo:"lobo-cadmus"};
+  const known=new Set(nuclei.map(n=>n.id));
+  for(const n of nodes.filter(n=>n.visibility==="master")){
+    if(Array.isArray(n.nuclei))n.nuclei=[...new Set(n.nuclei.map(id=>known.has(id)?id:(alias[id]||id)))];
+    if((n.nuclei||[]).some(id=>!known.has(id)))graphError("private_graph_nucleus_conflict","O grafo Mestre possui núcleo sem correspondência pública. Revisão administrativa necessária antes de editar.",409);
+  }
   const graph={version:3,nuclei,quadrants:publicGraph.quadrants||[],nodes,edges};
-  return {head,revision,graph,publicGraph,privateGraph,privateData,taxonomy};
+  return {head,revision,graph,publicGraph,privateGraph,privateData,taxonomy,overrides};
 }
 export function enforceGraphProtection(graph,state,removedIds=[]){
   const removals=new Set(Array.isArray(removedIds)?removedIds:[]);
   const profiles=state.privateData?.characters||{};
-  const privateNames=new Set(Object.entries(profiles).filter(([name,row])=>row?.profile&&!Object.hasOwn(state.taxonomy?.characters||{},name)).map(([name])=>name));
+  const privateNames=new Set(Object.entries(profiles).filter(([name,row])=>row?.profile&&!(Object.hasOwn(state.taxonomy?.characters||{},name)&&Object.hasOwn(state.overrides||{},name)&&!state.overrides[name]?.deleted)).map(([name])=>name));
   const rank={public:0,spoiler:1,master:2};
   const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  const privateOnlyNuclei=new Set((state.privateGraph.nuclei||[]).filter(n=>!(state.publicGraph?.nuclei||[]).some(p=>p.id===n.id)&&!["wayne","marciano","lobo"].includes(n.id)).map(n=>n.id));
+  if(graph.nuclei.some(n=>privateOnlyNuclei.has(n.id)))graphError("private_graph_nucleus_conflict","Núcleo exclusivo do cofre não pode ser publicado.",409);
   for(const node of graph.nodes){
     if(node.kind!=="character"||!node.ref)continue;
     const level=privateNames.has(node.ref)?"master":visibility(state.taxonomy?.characters?.[node.ref]?.visibility);
@@ -336,9 +352,11 @@ export default async function handler(req,res){
     privateData.graph=privateGraph;
 
     const head=state.head;
+    const publicContent=renderGraphOverride(publicGraph),privateContent=renderPrivateCharacterData(privateData);
+    if(Buffer.byteLength(publicContent)>950000||Buffer.byteLength(privateContent)>950000)graphError("graph_storage_limit","O arquivo atingiu o limite seguro de armazenamento. Nenhuma alteração foi salva.",413);
     const commit=await commitFiles([
-      {path:"data/graph-overrides.js",content:renderGraphOverride(publicGraph),encoding:"utf-8"},
-      {path:PRIVATE_CHARACTER_DATA_PATH,content:renderPrivateCharacterData(privateData),encoding:"utf-8"}
+      {path:"data/graph-overrides.js",content:publicContent,encoding:"utf-8"},
+      {path:PRIVATE_CHARACTER_DATA_PATH,content:privateContent,encoding:"utf-8"}
     ],"relations: atualizar Grafo 3.0",head);
 
     return res.status(200).json({
@@ -346,7 +364,7 @@ export default async function handler(req,res){
       sha:commit.sha,
       graph,
       publicGraph,
-      revision:fingerprint([publicGraph,privateGraph,state.taxonomy]),
+      revision:fingerprint([publicGraph,privateData,state.taxonomy,state.overrides]),
       status_url:statusUrl(req,commit.sha)
     });
   } catch(error){
