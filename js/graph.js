@@ -225,12 +225,130 @@ function graphNucleus(id,source){
     : null;
 }
 
+// Display-only layouts. Never use projected coordinates when saving the graph.
+function projectGraphLayout(graph,mode,rootId,activeNucleus){
+  if(mode==="published")return graph;
+  var nodes=graph.nodes||[],edges=graph.edges||[],byId=new Map(nodes.map(n=>[n.id,n]));
+  var zones=[],positions=new Map();
+  var cmp=(a,b)=>String(a.label).localeCompare(String(b.label),"pt-BR")||String(a.id).localeCompare(String(b.id));
+  var maxRadius=Math.max(38,...nodes.map(n=>Number(n.r)||38));
+  var stepX=Math.max(240,maxRadius*2+50),stepY=Math.max(154,maxRadius*2+60);
+  if(mode==="individual"){
+    var root=byId.get(rootId);
+    if(!root)return {...graph,nodes:[],edges:[],quadrants:[]};
+    var direct=edges.filter(e=>e.from===rootId||e.to===rootId);
+    var neighborIds=new Set(direct.map(e=>e.from===rootId?e.to:e.from));
+    var neighbors=nodes.filter(n=>neighborIds.has(n.id)).sort(cmp);
+    positions.set(rootId,{x:0,y:0});
+    var index=0,ring=1;
+    while(index<neighbors.length){
+      var count=Math.min(ring*7,neighbors.length-index),radius=Math.max(280,stepX*1.16)*ring;
+      for(var j=0;j<count;j++){
+        var angle=-Math.PI/2+2*Math.PI*j/count;
+        positions.set(neighbors[index++].id,{x:Math.round(radius*Math.cos(angle)),y:Math.round(radius*Math.sin(angle))});
+      }
+      ring++;
+    }
+    return {...graph,quadrants:[],nodes:[root,...neighbors].map(n=>({...n,...positions.get(n.id)})),edges:direct};
+  }
+  var groups=[];
+  if(mode==="nuclei"){
+    var defs=new Map((graph.nuclei||[]).map(n=>[n.id,n])),buckets=new Map();
+    nodes.forEach(n=>{
+      var memberships=n.nuclei||[];
+      var id=memberships.includes(activeNucleus)?activeNucleus:memberships.find(id=>defs.has(id))||"__ungrouped";
+      if(!buckets.has(id))buckets.set(id,[]);
+      buckets.get(id).push(n);
+    });
+    (graph.nuclei||[]).forEach(n=>{if(buckets.has(n.id))groups.push({id:n.id,title:n.label,color:n.color,nodes:buckets.get(n.id)});});
+    if(buckets.has("__ungrouped"))groups.push({id:"__ungrouped",title:"Sem núcleo cadastrado",color:"#6f6862",nodes:buckets.get("__ungrouped")});
+  }else{
+    var adjacent=new Map(nodes.map(n=>[n.id,[]]));
+    edges.forEach(e=>{if(adjacent.has(e.from)&&adjacent.has(e.to)){adjacent.get(e.from).push(e.to);adjacent.get(e.to).push(e.from);}});
+    var seen=new Set(),isolated=[],components=[];
+    nodes.slice().sort(cmp).forEach(n=>{
+      if(seen.has(n.id))return;
+      if(!adjacent.get(n.id).length){seen.add(n.id);isolated.push(n);return;}
+      var queue=[n.id],component=[];seen.add(n.id);
+      for(var i=0;i<queue.length;i++){
+        var id=queue[i];component.push(byId.get(id));
+        adjacent.get(id).forEach(other=>{if(!seen.has(other)){seen.add(other);queue.push(other);}});
+      }
+      components.push(component);
+    });
+    components.sort((a,b)=>b.length-a.length||cmp(a[0],b[0]));
+    components.forEach((members,i)=>groups.push({id:"component-"+i,title:"Rede conectada "+(i+1),color:"#77736e",nodes:members}));
+    if(isolated.length)groups.push({id:"isolated",title:"Entidades sem relações registradas",color:"#77736e",nodes:isolated});
+  }
+  var groupColumns=mode==="nuclei"?3:1,insideColumns=mode==="nuclei"?3:8;
+  var cellWidth=insideColumns*stepX+56,gap=34,y=30;
+  for(var start=0;start<groups.length;start+=groupColumns){
+    var batch=groups.slice(start,start+groupColumns),rowHeight=0;
+    batch.forEach((group,col)=>{
+      var members=mode==="nuclei"?group.nodes.slice().sort(cmp):group.nodes;
+      var rows=Math.ceil(members.length/insideColumns);
+      var h=88+rows*stepY, x=30+col*(cellWidth+gap);
+      zones.push({id:group.id,title:group.title,x:x,y:y,w:cellWidth,h:h,color:group.color||"#6f6862",bg:"rgba(100,100,100,.035)"});
+      members.forEach((n,i)=>positions.set(n.id,{x:x+28+stepX*(i%insideColumns+.5),y:y+78+stepY*(Math.floor(i/insideColumns)+.5)}));
+      rowHeight=Math.max(rowHeight,h);
+    });
+    y+=rowHeight+gap;
+  }
+  return {...graph,quadrants:zones,nodes:nodes.map(n=>({...n,...positions.get(n.id)}))};
+}
+
+var graphPerspective="published";
+var graphIndividualRoot="";
+var graphPerspectivePositions=new Map();
+var graphProjectionCache=null;
+function perspectiveKey(){return [graphPerspective,graphActiveNucleus,graphNucleusViewMode,graphPerspective==="individual"?graphIndividualRoot:""].join("|");}
+function projectedView(graph){
+  if(graphPerspective==="published")return graph;
+  var key=perspectiveKey()+"|"+graph.nodes.map(n=>n.id).join(",")+"|"+graph.edges.map(e=>e.id).join(",");
+  if(graphProjectionCache&&graphProjectionCache.source===graphData&&graphProjectionCache.key===key)return graphProjectionCache.view;
+  var view=projectGraphLayout(graph,graphPerspective,graphIndividualRoot,graphActiveNucleus);
+  graphProjectionCache={source:graphData,key:key,view:view};
+  return view;
+}
+function stashPerspectivePositions(){graphPerspectivePositions.set(perspectiveKey(),graphViewPositions);}
+function restorePerspectivePositions(){graphViewPositions=graphPerspectivePositions.get(perspectiveKey())||Object.create(null);graphViewDrag=null;graphViewCenter={x:null,y:null};}
+function updatePerspectiveControls(){
+  var select=document.getElementById("graphPerspective"),rootSelect=document.getElementById("graphIndividualRoot"),wrap=document.getElementById("graphIndividualControl");
+  if(select)select.value=graphPerspective;
+  if(wrap)wrap.hidden=graphPerspective!=="individual";
+  if(rootSelect&&graphPerspective==="individual"){
+    var nodes=(graphData?.nodes||[]).filter(registryNodeAllowed).slice().sort((a,b)=>String(a.label).localeCompare(String(b.label),"pt-BR"));
+    rootSelect.innerHTML=nodes.map(n=>'<option value="'+escapeAttr(n.id)+'">'+escapeHtml(n.label)+'</option>').join("");
+    rootSelect.value=graphIndividualRoot;
+  }
+}
+function setGraphPerspective(mode,rootId){
+  mode=["published","nuclei","general","individual"].includes(mode)?mode:"published";
+  stashPerspectivePositions();
+  graphPerspective=mode;
+  if(mode==="individual"){
+    graphActiveNucleus="all";
+    var nodes=(graphData?.nodes||[]).filter(registryNodeAllowed),ids=new Set(nodes.map(n=>n.id));
+    var connected=(graphData?.edges||[]).find(e=>allowed(e.visibility)&&ids.has(e.from)&&ids.has(e.to));
+    graphIndividualRoot=[rootId,selectedNodeId,graphIndividualRoot,connected?.from,nodes[0]?.id].find(id=>ids.has(id))||"";
+    selectedNodeId=graphIndividualRoot;selectedEdgeId="";graphFocusNodeId=graphIndividualRoot;
+    graphSearch="";graphEntityFilter="all";graphRelationFilter="all";
+    var search=document.getElementById("graphSearch"),entity=document.getElementById("graphEntityFilter"),relation=document.getElementById("graphRelationFilter");
+    if(search)search.value="";if(entity)entity.value="all";if(relation)relation.value="all";
+  }else{
+    graphFocusNodeId="";selectedNodeId="";selectedEdgeId="";
+  }
+  restorePerspectivePositions();
+  updateNucleusPickerUi();renderGraph();renderInspector();fitGraphView(false);
+  return graphPerspective;
+}
+
 function viewGraph(){
   var base=graphData || {version:3,nuclei:[],quadrants:[],nodes:[],edges:[]};
   var permitted=base.nodes.filter(registryNodeAllowed);
   var permittedIds=new Set(permitted.map(function(node){return node.id;}));
   base={...base,nodes:permitted,edges:base.edges.filter(function(edge){return allowed(edge.visibility)&&permittedIds.has(edge.from)&&permittedIds.has(edge.to);})};
-  if(graphActiveNucleus==="all" || !graphNucleus(graphActiveNucleus,base)) return base;
+  if(graphActiveNucleus==="all" || !graphNucleus(graphActiveNucleus,base)) return projectedView(base);
 
   var primaryIds=new Set((base.nodes||[]).filter(function(node){
     return allowed(node.visibility) && Array.isArray(node.nuclei) && node.nuclei.includes(graphActiveNucleus);
@@ -255,13 +373,13 @@ function viewGraph(){
     return primaryIds.has(edge.from)&&primaryIds.has(edge.to);
   });
 
-  return {
+  return projectedView({
     version:3,
     nuclei:base.nuclei || [],
     quadrants:[],
     nodes:nodes,
     edges:edges
-  };
+  });
 }
 
 function privateGraph(){
@@ -1164,18 +1282,19 @@ function updateGraphViewResetButton(){
   button.disabled=!changed;
   button.setAttribute("aria-disabled",changed?"false":"true");
   button.title=changed
-    ? "Restaurar as posições publicadas do grafo"
-    : "As entidades já estão nas posições publicadas";
+    ? "Restaurar as posições da perspectiva atual"
+    : "As entidades já estão nas posições da perspectiva atual";
 }
 
 function resetGraphViewPositions(showMessage){
   graphViewPositions=Object.create(null);
+  graphPerspectivePositions.set(perspectiveKey(),graphViewPositions);
   graphViewDrag=null;
   graphSuppressClickUntil=0;
   var wrap=document.querySelector(".graph-wrap-v2");
   if(wrap) wrap.classList.remove("is-node-dragging");
   renderGraph();
-  if(showMessage!==false) showToast("Posições restauradas para o layout publicado.","info",3200);
+  if(showMessage!==false) showToast("Posições restauradas para a perspectiva atual.","info",3200);
 }
 
 function svgPointFromEvent(svg,event){
@@ -1644,7 +1763,7 @@ function renderGraph(){
     var dash=(edge.type==="tension" || edge.type==="enemy" || edge.type==="rivalry" || edge.type==="clone") ? ' stroke-dasharray="7 5"' : "";
     var marker=edge.directed ? ' marker-end="url(#graph-arrow-'+escapeAttr(edge.type)+')"' : "";
     var edgeClass=(selected?' selected':'')+(geometry.cross?' cross-nucleus':'')+(focusSet?(focusRelevant?' focus-relevant':' focus-muted'):'');
-    var showLabel=!!(edge.label && (!geometry.cross || selected || focusRelevant));
+    var showLabel=!!(edge.label && (selected || focusRelevant || (graphPerspective==="published"&&!geometry.cross) || (graphPerspective==="individual")));
 
     html+='<g class="graph-edge-group'+edgeClass+'" data-edge-id="'+escapeAttr(edge.id)+'" data-edge-index="'+index+'">'+
       '<path class="graph-edge-hit" d="'+geometry.d+'" stroke="transparent" stroke-width="16" fill="none"/>'+
@@ -2083,9 +2202,10 @@ function updateNucleusPickerUi(){
 
   var title=document.getElementById("graphCanvasTitle");
   var hint=document.getElementById("graphCanvasHint");
-  if(title) title.textContent=active ? current.label : "Mapa de relações";
+  var root=(graphData?.nodes||[]).find(n=>n.id===graphIndividualRoot&&registryNodeAllowed(n));
+  if(title) title.textContent=graphPerspective==="individual"?(root?root.label:"Visão individual"):active?current.label:graphPerspective==="nuclei"?"Mapa por núcleos":graphPerspective==="general"?"Rede geral":"Mapa de relações";
   if(hint){
-    hint.textContent=active
+    hint.textContent=graphPerspective==="individual"?"Entidade central e relações diretas registradas":active
       ? modeLabel+" · "+visibleCount+(visibleCount===1?" entidade":" entidades")+" · enquadramento automático centralizado"
       : "Arraste o fundo para navegar · roda/pinça ajusta o zoom · arraste bolinhas para reorganizar só na sua tela.";
   }
@@ -2100,6 +2220,7 @@ function updateNucleusPickerUi(){
   }
 
   renderNucleusOptions();
+  updatePerspectiveControls();
 
   document.querySelectorAll('input[name="graphNucleusMode"]').forEach(function(input){
     input.checked=input.value===graphNucleusViewMode;
@@ -2116,7 +2237,10 @@ function setGraphNucleus(id,options){
   options=options||{};
   var next=String(id||"all");
   if(next!=="all" && !graphNucleus(next,graphData)) next="all";
+  stashPerspectivePositions();
+  if(graphPerspective==="individual"&&next!=="all")graphPerspective="nuclei";
   graphActiveNucleus=next;
+  restorePerspectivePositions();
   graphNucleusMenuOpen=false;
   selectedNodeId="";
   selectedEdgeId="";
@@ -2130,7 +2254,9 @@ function setGraphNucleus(id,options){
 }
 
 function setGraphNucleusMode(mode,options){
+  stashPerspectivePositions();
   graphNucleusViewMode=mode==="connections" ? "connections" : "only";
+  restorePerspectivePositions();
   updateNucleusPickerUi();
   if(graphActiveNucleus!=="all"){
     selectedNodeId="";
@@ -2146,6 +2272,9 @@ function setGraphNucleusMode(mode,options){
 function setupGraphView(){
   graphScale=readGraphScale();
   updateFilterOptions();
+  var perspective=document.getElementById("graphPerspective"),individual=document.getElementById("graphIndividualRoot");
+  if(perspective)perspective.addEventListener("change",()=>setGraphPerspective(perspective.value));
+  if(individual)individual.addEventListener("change",()=>setGraphPerspective("individual",individual.value));
 
   var search=document.getElementById("graphSearch");
   if(search) search.addEventListener("input",function(){
@@ -3507,6 +3636,7 @@ function refreshGraphFromSources(){
   Object.keys(graphViewPositions).forEach(function(id){if(!surviving.has(id))delete graphViewPositions[id];});
   graphViewDrag=null;
   if(!surviving.has(graphFocusNodeId))graphFocusNodeId="";
+  if(graphPerspective==="individual"&&!surviving.has(graphIndividualRoot)){graphIndividualRoot="";graphPerspective="published";restorePerspectivePositions();}
   if(!surviving.has(selectedNodeId))selectedNodeId="";
   if(graphActiveNucleus!=="all" && !graphNucleus(graphActiveNucleus,graphData)) graphActiveNucleus="all";
   saveLocalGraph();
@@ -3586,13 +3716,15 @@ function focusCharacterInGraph(name,options){
   });
   if(!node) return false;
 
-  revealNodeNucleus(node,{fit:false});
+  if(graphPerspective==="individual")setGraphPerspective("individual",node.id);
+  else revealNodeNucleus(node,{fit:false});
   var r=router();
   if(r && r.go) r.go("/universo/relacoes");
   selectedNodeId=node.id;
   selectedEdgeId="";
   graphFocusNodeId=node.id;
-  graphViewCenter={x:Number(node.x)||500,y:Number(node.y)||360};
+  var displayed=graphDisplayNodeById(node.id)||node;
+  graphViewCenter={x:Number(displayed.x)||0,y:Number(displayed.y)||0};
   setTimeout(function(){
     renderGraph();renderInspector();
     var target=document.querySelector(".graph-canvas-card");
@@ -3615,13 +3747,15 @@ function focusEntityInGraph(kind,value){
   });
   if(!node) return false;
 
-  revealNodeNucleus(node,{fit:false});
+  if(graphPerspective==="individual")setGraphPerspective("individual",node.id);
+  else revealNodeNucleus(node,{fit:false});
   var r=router();
   if(r && r.go) r.go("/universo/relacoes");
   selectedNodeId=node.id;
   selectedEdgeId="";
   graphFocusNodeId=node.id;
-  graphViewCenter={x:Number(node.x)||500,y:Number(node.y)||360};
+  var displayed=graphDisplayNodeById(node.id)||node;
+  graphViewCenter={x:Number(displayed.x)||0,y:Number(displayed.y)||0};
   setTimeout(function(){
     renderGraph();renderInspector();
     var target=document.querySelector(".graph-canvas-card");
@@ -3640,6 +3774,9 @@ window.TerraOmegaApp.graph={
   openQuickRelation:function(sourceId,targetId,options){ return openQuickRelation(sourceId,targetId,options || {}); },
   focusCharacter:focusCharacterInGraph,
   focusEntity:focusEntityInGraph,
+  setPerspective:setGraphPerspective,
+  getPerspective:function(){return graphPerspective;},
+  getPerspectiveView:function(){return clone(viewGraph());},
   setNucleus:function(id,options){ return setGraphNucleus(id,options || {}); },
   setNucleusMode:function(mode,options){ return setGraphNucleusMode(mode,options || {}); },
   getNucleus:function(){ return graphActiveNucleus; },
@@ -3669,9 +3806,11 @@ window.TerraOmegaApp.graph={
   focusNode:function(id){
     var node=(graphData && graphData.nodes || []).find(function(row){return row.id===id;});
     if(!registryNodeAllowed(node)) return false;
-    revealNodeNucleus(node,{fit:false});
+    if(graphPerspective==="individual")setGraphPerspective("individual",node.id);
+  else revealNodeNucleus(node,{fit:false});
     selectedNodeId=id;selectedEdgeId="";graphFocusNodeId=id;
-    graphViewCenter={x:Number(node.x)||500,y:Number(node.y)||360};
+    var displayed=graphDisplayNodeById(node.id)||node;
+  graphViewCenter={x:Number(displayed.x)||0,y:Number(displayed.y)||0};
     renderGraph();renderInspector();
     return true;
   },
