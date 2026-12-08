@@ -80,7 +80,8 @@ function renderCheckpointAction(){
   var history=window.TerraOmegaApp && window.TerraOmegaApp.historyManager;
   var pending=history && history.isCheckpointPending && history.isCheckpointPending();
   var state=dashboardOverview && dashboardOverview.sync && dashboardOverview.sync.state;
-  var ready=isAuthenticated() && !dashboardBusy && state==='development' && !pending;
+  var loader=window.TerraOmegaApp?.adminLoader;
+  var ready=isAuthenticated() && (!loader||loader.isLoaded()) && !dashboardBusy && state==='development' && !pending;
   document.querySelectorAll('#adminPanel [data-admin-action="checkpoint"]').forEach(function(button){
     button.disabled=!ready;
     button.textContent=pending?'⏳ Checkpoint em andamento':'🚀 Publicar checkpoint';
@@ -361,6 +362,9 @@ async function login(){
   try {
     await b.login(password);
     if(input) input.value = '';
+    var loader=window.TerraOmegaApp?.adminLoader;
+    if(loader){setLoginStatus('Carregando ferramentas…','working');await loader.load();}
+    if(!isAuthenticated())return;
     setLoginStatus('','idle');
     refresh();
     loadDashboard();
@@ -382,13 +386,16 @@ function logout(){
   showToast('Sessão de editor encerrada.','info',3200);
 }
 
-function requireEditorAction(fn){
+async function requireEditorAction(fn){
   if(!isAuthenticated()){
-    showToast('Entre como editor para usar esta ferramenta.','warning',4500);
-    refresh();
-    return;
+    showToast('Entre como editor para usar esta ferramenta.','warning',4500);refresh();return;
   }
-  fn();
+  try{
+    var loader=window.TerraOmegaApp?.adminLoader;
+    if(loader&&!loader.isLoaded())await loader.load();
+    if(!isAuthenticated())return;
+    await fn();
+  }catch(error){showToast(error.message||'Não foi possível abrir a ferramenta.','error',5000);}
 }
 
 function openCharacters(){
@@ -702,6 +709,7 @@ function setup(){
 
   [
     'terra-omega:auth-changed',
+    'terra-omega:admin-modules-loaded',
     'terra-omega:edits-changed',
     'terra-omega:runtime-data-loaded',
     'terra-omega:characters-rendered',

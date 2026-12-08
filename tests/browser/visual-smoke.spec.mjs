@@ -712,7 +712,11 @@ test("Administração é carregada somente quando solicitada",async({page})=>{
     window.TerraOmegaApp.adminLoader &&
     window.TerraOmegaApp.adminLoader.isLoaded()
   ));
-  expect(loaded).toBe(true);
+  expect(loaded).toBe(false);
+  await expect(page.locator("script[data-admin-module]")).toHaveCount(1);
+  await page.evaluate(()=>window.TerraOmegaApp.adminLoader.load());
+  expect(await page.evaluate(()=>window.TerraOmegaApp.adminLoader.isLoaded())).toBe(true);
+  await expect(page.locator('script[data-admin-module="js/admin-panel.js"]')).toHaveCount(1);
 
   await expectNoPageErrors(errors);
 });

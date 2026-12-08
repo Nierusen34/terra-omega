@@ -1367,6 +1367,31 @@ function checkPhase15(){
  pass("Módulos retirados; registro de sessões e conteúdo Mestre preservados");
 }
 
+function checkPerformanceBoundaries(){
+  const source=read("sw.js");
+  const scope="https://example.test/";
+  const self={registration:{scope},location:{origin:"https://example.test"},addEventListener(){}};
+  const policy=new Function("self","URL",source+"\nreturn {coreCacheKey,privateRequest,cacheable};")(self,URL);
+  const request=(path,headers=[],mode="cors")=>({url:new URL(path,scope).href,method:"GET",mode,headers:{has:k=>headers.includes(k)}});
+  const version=request("data/comics.json?bust=123");
+  const custom=request("data/comics.json?edition=1");
+  const privateFile=request("data/private-sessions.enc.json?v=2");
+  const authorized=request("data/comics.json?v=3",["authorization"]);
+  if(policy.coreCacheKey(version)!==scope+"data/comics.json"||
+    policy.coreCacheKey(custom)!==custom||
+    policy.coreCacheKey(privateFile)!==privateFile||
+    policy.coreCacheKey(authorized)!==authorized||
+    !policy.privateRequest(privateFile,new URL(privateFile.url))||
+    !policy.privateRequest(authorized,new URL(authorized.url))||
+    policy.cacheable({ok:true,headers:{get:()=>"private, no-store"}})||
+    !source.includes("data\\/comics\\.json"))fail("PWA: política de cache público ou privacidade incorreta");
+  else pass("PWA: cache público sem duplicação por versão, com privacidade preservada");
+  const loader=read("js/admin-loader.js");
+  if(!loader.includes('await loadScript("js/admin-panel.js")')||!loader.includes("preloadScripts()")||!loader.includes("pendingScripts.delete(src)"))fail("Carregamento administrativo em etapas ausente");
+  else pass("Administração: login isolado, preload e carregamento ordenado");
+}
+checkPerformanceBoundaries();
+
 function checkEncryptedFiles(){
   for(const file of ["data/private-character-data.enc.json","data/private-sessions.enc.json"]){
     if(!exists(file)){ fail("Arquivo criptografado ausente: "+file); continue; }

@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.1.0-20261208-streamlined";
+const VERSION="terra-omega-pwa-v2.1.0-20261208-performance";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -95,13 +95,24 @@ async function putSafe(cache,request,response){
   return response;
 }
 
+// Canonicalize only known public assets with cache-busting parameters.
+function coreCacheKey(request){
+  if(request.mode==="navigate")return request;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin||privateRequest(request,url)||!url.search)return request;
+  if([...url.searchParams.keys()].some(key=>!["v","bust","version","t"].includes(key)))return request;
+  url.search="";
+  return CORE_ASSETS.some(path=>scoped(path)===url.href)?url.href:request;
+}
+
 async function networkFirst(request,fallback){
   const cache=await caches.open(CORE_CACHE);
+  const key=coreCacheKey(request);
   try{
     const response=await fetch(request);
-    return putSafe(cache,request,response);
+    return putSafe(cache,key,response);
   }catch(error){
-    const exact=await cache.match(request,{ignoreSearch:true});
+    const exact=await cache.match(key);
     if(exact) return exact;
     if(fallback){
       const saved=await cache.match(scoped(fallback),{ignoreSearch:true});
@@ -125,16 +136,7 @@ async function imageCacheFirst(request){
 }
 
 async function comicImageCacheFirst(request){
-  const cache=await caches.open(IMAGE_CACHE);
-  const hit=await cache.match(request);
-  if(hit)return hit;
-  const response=await fetch(request);
-  await putSafe(cache,request,response);
-  const keys=await cache.keys();
-  if(keys.length>80){
-    await Promise.all(keys.slice(0,keys.length-80).map(key=>cache.delete(key)));
-  }
-  return response;
+  return imageCacheFirst(request);
 }
 
 function translationAsset(url){
@@ -217,6 +219,7 @@ self.addEventListener("fetch",event=>{
 
   if(
     /\/data\/jlu-original\/part-\d+\.b64$/.test(url.pathname) || /\/data\/jlu-(?:reference-index|effect-anchors)\.json$/.test(url.pathname) ||
+    /\/data\/comics\.json$/i.test(url.pathname) ||
     request.destination==="script" ||
     request.destination==="style" ||
     /\/data\/jlu-sheet-schema\.json$/.test(url.pathname) ||

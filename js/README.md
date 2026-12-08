@@ -17,7 +17,6 @@ Carregado diretamente por `index.html`:
 9. `js/search.js` — busca Local/DC Wiki;
 10. `js/command-palette.js` — Busca Global 2.0 / Central de Comandos;
 11. `js/characters.js`, `js/home-protagonists.js`, `js/favorites.js` — personagens;
-12. `js/presentation.js` — apresentação;
 13. `js/graph.js` — Relações 2.0;
 14. `js/character-filters.js` — filtros/taxonomias na página;
 15. `js/router.js` e `js/world-links.js` — deep links e links entre entidades;
@@ -42,8 +41,6 @@ O objetivo é manter o boot público leve. Ferramentas de escrita não devem ser
 - `js/character-editor.js`;
 - `js/taxonomy-manager.js`;
 - `js/bulk-editor.js`;
-- `js/master-quick.js`;
-- `js/session-mode.js`;
 - `js/backup-export.js`;
 - `js/session-editor.js`;
 - `js/timeline-editor.js`;
@@ -104,3 +101,7 @@ A camada final antes do PWA inclui:
 - **Backup e Exportação** no lazy loader, reutilizando `/api/publish`.
 
 A Fase 14 não aumenta a contagem serverless.
+
+## Carregamento em etapas (dezembro de 2026)
+
+Visitantes não carregam ferramentas administrativas. Abrir a Administração sem autenticação carrega apenas `js/admin-panel.js`. Após login, a suíte completa é baixada com preloads em paralelo e executada na ordem original de dependências. `adminLoader.load()` permanece compatível com os atalhos e editores existentes. A divisão por ferramenta individual exige revisão adicional dos pontos de entrada e dependências compartilhadas.
