@@ -8265,3 +8265,18 @@ button,
 .relations-intelligence .graph-compact-scope .graph-edge-label text{fill:var(--ink);font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:0}
 .relations-intelligence .graph-legend-v2 button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:700}
 .relations-intelligence .graph-legend-v2 button[data-graph-legend="all"]{padding-inline:12px}
+
+/* Layered reading: structure first, details on demand. */
+#graphSvg .graph-edge-group.graph-context-muted{opacity:.18}
+#graphSvg .graph-node-v2.graph-context-muted{opacity:.48}
+#graphSvg .graph-edge-group:focus-visible .graph-edge-line,#graphSvg .graph-edge-group:hover .graph-edge-line{stroke-width:4;opacity:1}
+#graphSvg .graph-edge-group:focus-visible{outline:none}
+.graph-label-status{font-size:12px;color:var(--ink2);margin:8px 12px;line-height:1.4}
+#graphDetailedLabels[aria-pressed="true"]{border-color:var(--accent);font-weight:700;box-shadow:inset 0 -2px var(--accent)}
+
+/* Keep the map header at its original height, including on narrow screens. */
+.graph-label-controls{display:flex;align-items:center;flex:0 0 auto;gap:8px;padding:5px 10px;border-top:1px solid var(--line2)}
+.graph-label-controls #graphDetailedLabels{flex:0 0 auto;min-height:34px;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:600 11px/1.2 var(--font-body);cursor:pointer}
+.graph-label-controls .graph-label-status{margin:0;font-size:11px;min-width:0}
+@media(max-width:760px){.graph-label-controls{padding:4px 8px;gap:6px}.graph-label-controls #graphDetailedLabels{min-height:40px;max-width:46%;white-space:normal}.graph-label-controls .graph-label-status{font-size:10px}}
+.relations-layout.graph-fullscreen .graph-label-controls{flex:0 0 auto;min-height:0}

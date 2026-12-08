@@ -253,6 +253,7 @@ function projectGraphLayout(graph,mode,rootId,activeNucleus,depth,relationType,c
       var row=Math.floor(i/columns),rowCount=Math.min(columns,ordered.length-row*columns);
       positions.set(ordered[i].id,{x:Math.round((i%columns-(rowCount-1)/2)*sx),y:row*sy});
     }
+    optimizeLocalGraphLayout(ordered,edges,positions,primary,linkedIds);
     return {...graph,quadrants:[],nodes:nodes.map(n=>({...n,...positions.get(n.id)}))};
   }
   if(mode==="individual"){
@@ -323,6 +324,46 @@ function projectGraphLayout(graph,mode,rootId,activeNucleus,depth,relationType,c
   return {...graph,quadrants:zones,nodes:nodes.map(n=>({...n,...positions.get(n.id)}))};
 }
 
+// Deterministic bounded local layout: penalize crossings, long links and unrelated portraits.
+function optimizeLocalGraphLayout(nodes,edges,positions,primary,linkedIds){
+  if(nodes.length<3||nodes.length>22||edges.length>60)return;
+  var links=edges.filter(e=>positions.has(e.from)&&positions.has(e.to));
+  if(!links.length)return;
+  var orient=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  function score(){
+    var value=0;
+    for(var i=0;i<links.length;i++){
+      var e=links[i],a=positions.get(e.from),b=positions.get(e.to),dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;
+      value+=Math.sqrt(len)*.015;
+      for(var n of nodes){
+        if(n.id===e.from||n.id===e.to)continue;
+        var p=positions.get(n.id),t=((p.x-a.x)*dx+(p.y-a.y)*dy)/(len||1);
+        if(t<=0||t>=1)continue;
+        if(Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)<(Number(n.r)||38)+12)value+=80;
+      }
+      for(var j=0;j<i;j++){
+        var q=links[j];if(e.from===q.from||e.from===q.to||e.to===q.from||e.to===q.to)continue;
+        var c=positions.get(q.from),d=positions.get(q.to);
+        if(orient(a,b,c)*orient(a,b,d)<0&&orient(c,d,a)*orient(c,d,b)<0)value+=45;
+      }
+    }
+    return value;
+  }
+  var best=score();
+  for(var pass=0;pass<3;pass++){
+    var improved=false;
+    for(var i=0;i<nodes.length;i++)for(var j=i+1;j<nodes.length;j++){
+      var a=nodes[i],b=nodes[j];
+      if(primary(a)!==primary(b)||linkedIds.has(a.id)!==linkedIds.has(b.id))continue;
+      var pa=positions.get(a.id),pb=positions.get(b.id);
+      positions.set(a.id,pb);positions.set(b.id,pa);
+      var candidate=score();
+      if(candidate+.001<best){best=candidate;improved=true;}
+      else{positions.set(a.id,pa);positions.set(b.id,pb);}
+    }
+    if(!improved)break;
+  }
+}
 // Traversal follows recorded links in either direction; never implies a new relationship.
 function graphTraversal(graph,start,maxDepth,relationType){
   var ids=new Set((graph.nodes||[]).map(n=>n.id)),adj=new Map([...ids].map(id=>[id,[]]));
@@ -349,6 +390,7 @@ function shortestGraphPath(graph,from,to,relationType){
 }
 
 var graphPerspective="nuclei";
+var graphDetailedLabels=false;
 var graphExploreDepth=1;
 var graphPathRequest=null;
 var graphPathResult=null;
@@ -1148,6 +1190,7 @@ function updateGraphFocusButton(){
 }
 
 function setGraphFocus(nodeId,active){
+  if(active===false){selectedNodeId="";selectedEdgeId="";}
   graphFocusNodeId=active===false ? "" : String(nodeId || selectedNodeId || "");
   renderGraph();
   renderInspector();
@@ -1343,6 +1386,10 @@ function setupGraphPanZoom(svg){
   };
   svg.addEventListener("pointerup",finish);
   svg.addEventListener("pointercancel",finish);
+  svg.addEventListener("click",function(event){
+    if(Date.now()<graphPanSuppressClickUntil||quickRelationState.picking||event.target.closest("[data-node-id],[data-edge-id]"))return;
+    if(selectedNodeId||selectedEdgeId||graphFocusNodeId){selectedNodeId="";selectedEdgeId="";graphFocusNodeId="";renderGraph();renderInspector();}
+  });
 }
 
 function graphDisplayNode(node){
@@ -1785,6 +1832,7 @@ function placeGraphEdgeLabel(geometry,size,nodes,occupied,bounds){
     score+=Math.hypot(dx,dy)*.1;
     if(score<bestScore){bestScore=score;best={x,y,box,dx,dy};}
   }
+  if(bestScore>=8)return null;
   occupied.push(best.box);
   return best;
 }
@@ -1891,7 +1939,12 @@ function renderGraph(){
   var focusSet=graphFocusActive() ? graphConnectedIds(graphFocusNodeId,view,nodes) : null;
   graphPathResult=graphPathRequest?shortestGraphPath(authorizedGraph(),graphPathRequest.from,graphPathRequest.to,"all"):null;
   var pathNodes=new Set(graphPathResult?.nodeIds||[]),pathEdges=new Set(graphPathResult?.edgeIds||[]);
-  var localScope=graphLocalScope(),labelBoxes=[];
+  var localScope=graphLocalScope(),labelBoxes=[],hiddenLabels=0;
+  var labelRoot=nodeIds.has(graphFocusNodeId)?graphFocusNodeId:nodeIds.has(selectedNodeId)?selectedNodeId:"";
+  var detailedToggle=document.getElementById("graphDetailedLabels");
+  if(detailedToggle){detailedToggle.setAttribute("aria-pressed",String(graphDetailedLabels));detailedToggle.textContent=graphDetailedLabels?"Rótulos: detalhado":"Rótulos: automático";}
+  var activeConnections=new Set(labelRoot?[labelRoot]:[]);
+  if(labelRoot)edges.forEach(e=>{if(e.from===labelRoot)activeConnections.add(e.to);if(e.to===labelRoot)activeConnections.add(e.from);});
 
   html+='<rect x="'+bounds.x+'" y="'+bounds.y+'" width="'+bounds.w+'" height="'+bounds.h+'" class="graph-grid-bg" fill="url(#graph-grid)"/>';
 
@@ -1914,15 +1967,19 @@ function renderGraph(){
     var marker=edge.directed ? ' marker-end="url(#graph-arrow-'+escapeAttr(edge.type)+')"' : "";
     var edgeClass=(selected?' selected':'')+(geometry.cross?' cross-nucleus':'')+(focusSet?(focusRelevant?' focus-relevant':' focus-muted'):'')+(graphPathResult?(pathEdges.has(edge.id)?' path-relevant':' path-muted'):'');
     var caption=graphEdgeCaption(edge);
-    var showLabel=!!(caption&&(pathEdges.has(edge.id)||selected||focusRelevant||(localScope&&(!focusSet||focusRelevant))||(graphPerspective==="published"&&!geometry.cross)));
+    var relevant=!!labelRoot&&(edge.from===labelRoot||edge.to===labelRoot);
+    var showLabel=!!(caption&&(pathEdges.has(edge.id)||selected||relevant||graphDetailedLabels));
     var size=graphEdgeLabelSize(caption);
-    var labelPos=showLabel&&localScope?placeGraphEdgeLabel(geometry,size,nodes,labelBoxes,bounds):{x:geometry.mx,y:geometry.my,dx:0,dy:0};
+    var labelPos=showLabel&&(labelBoxes.length<80||selected||relevant||pathEdges.has(edge.id))?placeGraphEdgeLabel(geometry,size,nodes,labelBoxes,bounds):null;
+    if(showLabel&&!labelPos)hiddenLabels++;
+    if(selected&&!labelPos)labelPos={x:geometry.mx,y:geometry.my,dx:0,dy:0};
+    if(!graphDetailedLabels&&labelRoot&&!relevant&&!selected&&!pathEdges.has(edge.id))edgeClass+=" graph-context-muted";
 
-    html+='<g class="graph-edge-group'+edgeClass+'" data-edge-id="'+escapeAttr(edge.id)+'" data-edge-index="'+index+'">'+
+    html+='<g class="graph-edge-group'+edgeClass+'" data-edge-id="'+escapeAttr(edge.id)+'" data-edge-index="'+index+'" tabindex="0" role="button" aria-label="'+escapeAttr((a.ref||a.label)+(edge.directed?" → ":" ↔ ")+(b.ref||b.label)+" · "+caption)+'">'+
       '<title>'+escapeHtml((a.ref||a.label)+(edge.directed?" → ":" ↔ ")+(b.ref||b.label)+" · "+caption)+'</title>'+
       '<path class="graph-edge-hit" d="'+geometry.d+'" stroke="transparent" stroke-width="16" fill="none"/>'+
       '<path class="graph-edge-line" d="'+geometry.d+'" stroke="'+color+'" stroke-width="'+width+'" fill="none"'+dash+marker+' opacity="'+(selected?'1':'.75')+'"/>'+
-      (showLabel
+      (labelPos
         ? '<g class="graph-edge-label" data-label-dx="'+labelPos.dx+'" data-label-dy="'+labelPos.dy+'" transform="translate('+labelPos.x+' '+labelPos.y+')">'+
             '<rect x="'+(-size.width/2)+'" y="-10" width="'+size.width+'" height="20" rx="8" style="stroke:'+color+'"/>'+
             '<text x="0" y="4" text-anchor="middle">'+escapeHtml(size.text)+'</text>'+
@@ -1979,6 +2036,7 @@ function renderGraph(){
       else focusClass=" focus-muted";
     }
 
+    if(!graphDetailedLabels&&labelRoot&&!activeConnections.has(node.id)&&!focusSet&&!graphPathResult)focusClass+=" graph-context-muted";
     if(graphPathResult)focusClass+=(pathNodes.has(node.id)?" path-relevant":" path-muted");
     var nucleusContextClass="";
     if(graphActiveNucleus!=="all" && graphNucleusViewMode==="connections"){
@@ -2000,18 +2058,19 @@ function renderGraph(){
   });
 
   svg.innerHTML=html;
+  var labelStatus=document.getElementById("graphLabelStatus");
+  if(labelStatus)labelStatus.textContent=hiddenLabels?"Alguns rótulos foram recolhidos para evitar sobreposição. Clique no vínculo ou consulte os detalhes.":graphDetailedLabels?"Rótulos visíveis onde houver espaço.":"Selecione um personagem ou vínculo para ver os rótulos.";
 
   svg.querySelectorAll("[data-node-id]").forEach(function(group){
     bindGraphViewDrag(svg,group);
     var choose=function(){
       var id=group.getAttribute("data-node-id") || "";
       if(selectQuickTarget(id)) return;
-      selectedNodeId=id;
-      selectedEdgeId="";
-      graphFocusNodeId=graphPerspective==="published"?id:"";
+      if(selectedNodeId===id){selectedNodeId="";selectedEdgeId="";graphFocusNodeId="";}
+      else{selectedNodeId=id;selectedEdgeId="";graphFocusNodeId=graphPerspective==="published"?id:"";}
       renderGraph();
       renderInspector();
-      if(graphPerspective!=="published")document.getElementById("graphInspector")?.scrollIntoView({block:"nearest",behavior:"smooth"});
+      // Keep the map in view; the details remain directly below.
     };
     group.addEventListener("click",function(event){
       event.stopPropagation();
@@ -2041,14 +2100,13 @@ function renderGraph(){
   }
 
   svg.querySelectorAll("[data-edge-id]").forEach(function(group){
-    group.addEventListener("click",function(event){
-      event.stopPropagation();
-      selectedEdgeId=group.getAttribute("data-edge-id") || "";
-      selectedNodeId="";
-      graphFocusNodeId="";
-      renderGraph();
-      renderInspector();
-    });
+    var chooseEdge=function(){
+      var id=group.getAttribute("data-edge-id")||"";
+      selectedEdgeId=selectedEdgeId===id?"":id;
+      selectedNodeId="";graphFocusNodeId="";renderGraph();renderInspector();
+    };
+    group.addEventListener("click",function(event){event.stopPropagation();chooseEdge();});
+    group.addEventListener("keydown",function(event){if(event.key==="Enter"||event.key===" "){event.preventDefault();chooseEdge();}});
   });
 
   setupGraphPanZoom(svg);
@@ -2115,7 +2173,7 @@ function renderInspector(){
     if(!registryNodeAllowed(node)){ selectedNodeId=""; root.innerHTML=inspectorEmpty(); return; }
     var kind=KIND[node.kind] || KIND.custom;
     var route=routeForNode(node);
-    var view=viewGraph();
+    var view=authorizedGraph();
     var relations=(view && view.edges || []).filter(function(edge){
       return (edge.from===node.id || edge.to===node.id) && allowed(edge.visibility);
     });
@@ -2515,6 +2573,8 @@ function setupGraphView(){
   if(perspective)perspective.addEventListener("change",()=>setGraphPerspective(perspective.value));
   if(individual)individual.addEventListener("change",()=>setGraphPerspective("individual",individual.value));
   setupGraphExplorer();
+  var labelToggle=document.getElementById("graphDetailedLabels");
+  if(labelToggle)labelToggle.addEventListener("click",function(){graphDetailedLabels=!graphDetailedLabels;renderGraph();renderInspector();});
 
   var search=document.getElementById("graphSearch");
   if(search) search.addEventListener("input",function(){
