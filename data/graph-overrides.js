@@ -3900,7 +3900,7 @@ window.TerraOmegaData.graphOverride = {
       "type": "investigation",
       "label": "investiga",
       "directed": true,
-      "note": "Ficha pública de Osias: pretende provar que Shaw é uma fraude. Investigação unilateral; a informação de que Shaw desconhece a investigação consta em seção Spoiler.",
+      "note": "Ficha pública de Osias: pretende provar que Shaw é uma fraude. A iniciativa da investigação parte de Osias.",
       "visibility": "public",
       "strength": 3,
       "id": "canon-osias-osi-rivers-leland-shaw"
