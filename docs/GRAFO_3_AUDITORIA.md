@@ -21,3 +21,12 @@ Base: snapshot público do grafo em data/graph-overrides.js e fallback data/rela
 4. Exploração: filtros, caminhos, profundidade, painel integrado, lista móvel.
 5. Administração, segurança e revisão de continuidade.
 6. Otimização, testes desktop/mobile/PWA e publicação.
+
+## Etapa 2 — sincronização canônica
+- Correção administrativa confirmada em produção: 81b5d5f, Quality Gate e checkpoint Vercel aprovados.
+- O runtime deriva nós ausentes do cadastro público, com ID determinístico, retrato vinculado e núcleos da taxonomia. A geração não cria nenhuma relação. Nós explícitos mantêm IDs, mídia, posições, rótulos e associações autorais. Nós automáticos seguem mudanças posteriores de núcleos; seu posicionamento provisório fica em área livre abaixo da rede existente.
+- A avaliação isolada da função com os dados reais resultou em 72/72 fichas públicas, 86 nós e 39 relações, 86 IDs distintos e idempotência. Os 38 nós originais e as 39 relações permaneceram idênticos aos da etapa 1. O snapshot não foi regravado: os 48 novos nós são derivados em runtime e podem ser materializados ao salvar uma edição do grafo.
+- Tombstones, fichas Mestre e Spoiler não geram nós públicos. Filtros respeitam o nível de acesso do cadastro e do grafo; um nó automático de ficha excluída não aparece. Vínculos autorais antigos não são apagados silenciosamente. Não foram feitas migrações do cofre ou limpeza de histórico público.
+- Revisão automatizada de cobertura, IDs estáveis, idempotência, visibilidade e mudança de núcleo em scripts/quality-check.mjs; teste adicional de navegador em tests/browser/visual-smoke.spec.mjs. A validação integral do PR e a revisão semântica dos relacionamentos permanecem necessárias antes de publicar.
+- Decisão: excluir diretamente um nó automático vinculado a ficha pública ativa não é permitido; a ficha é a fonte de existência. Relações continuam editáveis. O limite de publicação legado da API ainda é de 180 nós e 500 relações; a ampliação e a proteção contra truncamento serão tratadas antes de liberar crescimento adicional.
+- Próxima fase: organização visual e exploração da rede expandida, com testes de desktop/mobile/PWA e preservação de posições. Revisar relações descritas nas fichas explicitamente, distinguindo informações públicas, spoilers e segredos, antes de criar novos vínculos.
