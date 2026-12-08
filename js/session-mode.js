@@ -46,6 +46,7 @@ function characterNames(){
 function toggle(list,key){
   var index=list.indexOf(key);
   if(index>=0)list.splice(index,1);else list.push(key);
+  if(list===state.goals||list===state.clues){state.table=state.table||{};var isGoal=list===state.goals;var field=isGoal?"goals":"clues";state.table[field]=state.table[field]||{};state.table[field][key]=index>=0?(isGoal?"pending":"hidden"):(isGoal?"worked":"revealed");}
   saveDraft();render();
 }
 function renderStatus(){
@@ -136,7 +137,8 @@ function buildSessionDraft(){
   if(state.goals.length)sections.push("Objetivos trabalhados: "+state.goals.map(function(id){var x=goalMap.get(id);return x&&x.title||id;}).join("; "));
   if(state.clues.length)sections.push("Pistas usadas: "+state.clues.map(function(id){var x=clueMap.get(id);return x&&x.title||id;}).join("; "));
   if(log.length)sections.push(log.join("\n"));
-  var sceneList=[...(Array.isArray(state.table?.sceneHistory)?state.table.sceneHistory:[]),...(state.table?.scene?[state.table.scene]:[])].filter(x=>x.title||x.clocks?.length||x.tension!==""&&x.tension!=null);
+  var currentScene=state.table?.scene||state.table?.sceneEditDraft?{...state.table?.scene,...state.table?.sceneEditDraft}:null;
+  var sceneList=[...(Array.isArray(state.table?.sceneHistory)?state.table.sceneHistory:[]),...(currentScene?[currentScene]:[])].filter(x=>x.title||x.clocks?.length||x.tension!==""&&x.tension!=null);
   if(sceneList.length)sections.push("Cenas (registro privado para revisão):\n"+sceneList.map(x=>[x.title||"Cena sem título",x.kind,x.tension!==""&&x.tension!=null?"Tensão "+x.tension:"",...(Array.isArray(x.clocks)?x.clocks.map(c=>c.name+" "+c.filled+"/"+c.size):[])].filter(Boolean).join(" · ")).join("\n"));
   var today=new Date().toISOString().slice(0,10);
   return {
@@ -153,10 +155,11 @@ function buildSessionDraft(){
 function finish(){
   if(!authenticated())return;
   state=loadDraft();
-  if(!state.log.length&&!state.characters.length&&!state.title&&!state.table?.noteDraft?.text?.trim()&&!state.table?.sceneHistory?.length&&!state.table?.scene?.title&&!state.table?.scene?.clocks?.length){
+  if(!state.log.length&&!state.characters.length&&!state.title&&!state.location&&!state.worldDate&&!state.npcs.length&&!state.goals.length&&!state.clues.length&&!state.table?.noteDraft?.text?.trim()&&!state.table?.sceneHistory?.length&&!state.table?.sceneEditDraft?.title&&!state.table?.scene?.title&&!state.table?.scene?.clocks?.length&&!(state.table?.scene?.tension!==""&&state.table?.scene?.tension!=null)&&!(state.table?.sceneEditDraft?.tension!==""&&state.table?.sceneEditDraft?.tension!=null)){
     showToast("O Modo Sessão ainda está vazio.","warning",4000);return;
   }
   showConfirm("Concluir Modo Sessão","Preparar o formulário do Diário com o rascunho atual? Nada será publicado até você revisar e salvar a sessão.",function(){
+    if(!authenticated()||!state)return;
     var draft=buildSessionDraft();
     close();
     var editor=app().sessionEditor;
@@ -167,7 +170,7 @@ function finish(){
 async function open(){
   if(!authenticated()){showToast("Entre como editor para usar o Modo Sessão.","warning",4500);return;}
   var pc=app().privateContent;
-  if(pc&&pc.load&&navigator.onLine!==false){try{await pc.load();}catch(e){showToast("Não foi possível atualizar o conteúdo Mestre; o rascunho local continua disponível.","warning",5000);}}
+  if(pc&&pc.load&&(!pc.isLoaded||!pc.isLoaded())&&navigator.onLine!==false){try{await pc.load();}catch(e){showToast("Não foi possível atualizar o conteúdo Mestre; o rascunho local continua disponível.","warning",5000);}}
   if(!authenticated())return;
   state=loadDraft();render();
   var panel=el("sessionModePanel");if(panel)panel.classList.add("show");
@@ -196,5 +199,5 @@ function setup(){
 }
 setup();
 document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;for(const id of ["sessionModeGoals","sessionModeClues","sessionModeNpcs","sessionModeLog"])el(id)?.replaceChildren();for(const id of ["sessionModeTitleInput","sessionModeWorldDate","sessionModeLocation","sessionModeLogInput"]){const node=el(id);if(node)node.value="";}}});
-window.TerraOmegaApp.sessionMode={open:open,close:close,render:render,clear:clearDraft,finish:finish,draft:function(){return authenticated()?(state?JSON.parse(JSON.stringify(state)):loadDraft()):null;}};
+window.TerraOmegaApp.sessionMode={open:open,close:close,render:render,clear:clearDraft,finish:finish,draft:function(){return authenticated()?JSON.parse(JSON.stringify((storageFailed||el("sessionModePanel")?.classList.contains("show"))&&state?state:loadDraft())):null;}};
 })();

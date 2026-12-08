@@ -2,7 +2,7 @@ import {test,expect} from "@playwright/test";
 test("Ameaças JLU e cofre privado da mesa",async({page})=>{
  test.setTimeout(90000);
  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
- await page.evaluate(async()=>{const a=window.TerraOmegaApp;await a.adminLoader.load();a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;a.backend.request=async(path,opts)=>String(path).includes("table-draft")?(opts.method==="POST"?{revision:"test",savedAt:new Date().toISOString()}:{record:null}):{content:{characters:{},master:{goals:[],clues:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]};await a.tableMode.open();});
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;await a.adminLoader.load();a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;window.__tableVaultFixture={record:null,writes:0};a.backend.request=async(path,opts)=>String(path).includes("table-draft")?(opts.method==="POST"?(()=>{const f=window.__tableVaultFixture;f.writes++;f.record={revision:"test-"+f.writes,savedAt:new Date().toISOString(),draft:JSON.parse(JSON.stringify(opts.body.draft))};return {revision:f.record.revision,savedAt:f.record.savedAt};})():{record:window.__tableVaultFixture.record}):{content:{characters:{},master:{goals:[],clues:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]};await a.tableMode.open();});
  const session=page.locator("#tableModeSessionView");
  await session.getByRole("button",{name:"Consultar cópia protegida"}).click();
  await expect(session.getByRole("button",{name:"Salvar cópia protegida"})).toBeEnabled();
@@ -13,6 +13,13 @@ test("Ameaças JLU e cofre privado da mesa",async({page})=>{
  await session.locator("#tableModeLogInput").fill("Progresso novo");
  await expect(page.locator("#tableModeDraftStatus")).toContainText("sem backup atualizado");
  await expect(page.locator("#tableModeSaveProtected")).toBeEnabled();
+ await page.evaluate(()=>{window.__tableVaultFixture.record.revision="outro-dispositivo";});
+ await page.locator("#tableModeSaveProtected").click();
+ await expect(session).toContainText("mudou em outro dispositivo");
+ expect(await page.evaluate(()=>window.__tableVaultFixture.writes)).toBe(1);
+ await expect(session.locator("#tableModeLogInput")).toHaveValue("Progresso novo");
+ await session.getByRole("button",{name:"Consultar cópia protegida"}).click();
+ await expect(session.getByRole("button",{name:"Restaurar cópia protegida"})).toBeEnabled();
  await page.locator('[data-table-tab="combat"]').click();
  const root=page.locator("#tableModeCombatView");
  await root.locator('details[data-combat-group="threat"] summary').click();

@@ -45,7 +45,7 @@ function ensure(value){
   if(!Array.isArray(s.clues))s.clues=[];
   if(!Array.isArray(s.log))s.log=[];
   if(!s.startedAt)s.startedAt=new Date().toISOString();
-  if(!s.table||typeof s.table!=="object")s.table={};
+  if(!s.table||typeof s.table!=="object"||Array.isArray(s.table))s.table={};
   if(!s.table.clues||typeof s.table.clues!=="object")s.table.clues={};
   if(!s.table.goals||typeof s.table.goals!=="object")s.table.goals={};
   if(!TABLE_TABS.includes(s.table.tab))s.table.tab="session";
@@ -635,9 +635,9 @@ function combatRoller(host,c){
  const options=select(grid,"Modo do d20",["Normal","Vantagem","Desvantagem"]);
  const attr=select(grid,"Atributo da ficha",["Manual","Potência","Precisão","Agilidade","Resistência","Mente","Espírito"]);
  const result=element("p",c.lastRoll?.text||"Resultado de referência; o Editor interpreta o teste.");box.append(result);
- function suggested(){const participant=c.people.find(p=>p.id===who.value);if(mode.value==="Ataque d20"&&participant)mod.value=String(participant.attack);else if(attr.value!=="Manual"){const a=participant?.sheetRef?.attributes?.find(a=>a.name===attr.value);if(a&&a.value!==""&&Number.isFinite(Number(a.value)))mod.value=a.value;}}
+ function suggested(){const participant=c.people.find(p=>p.id===who.value),isTest=mode.value==="Teste d20";attr.disabled=!isTest;options.disabled=!mode.value.includes("d20");if(mode.value==="Ataque d20"&&participant){mod.value=String(participant.attack||0);return;}const a=isTest&&attr.value!=="Manual"?participant?.sheetRef?.attributes?.find(a=>a.name===attr.value):null;mod.value=a&&a.value!==""&&Number.isFinite(Number(a.value))?a.value:"0";}
  const active=c.people.find(p=>p.id===c.active);if(active)who.value=active.id;
- [who,mode,attr].forEach(x=>x.addEventListener("change",suggested));
+ [who,mode,attr].forEach(x=>x.addEventListener("change",suggested));suggested();
  box.append(action("Rolar",()=>{const sides=mode.value==="d6"?6:mode.value==="d8"?8:mode.value==="d12"?12:20;
  const die=()=>Math.floor(Math.random()*sides)+1,first=die(),second=sides===20&&options.value!=="Normal"?die():null;
  const chosen=second===null?first:options.value==="Vantagem"?Math.max(first,second):Math.min(first,second);
@@ -698,7 +698,7 @@ function renderCombat(){
   for(const delta of [-5,-1,1,5]){const btn=action((delta>0?"+":"")+delta+" DET",()=>combatChange(c,()=>{p.resolve=whole(p.resolve+delta,0,p.max);}));btn.disabled=delta<0?p.resolve<=0:p.resolve>=p.max;quick.append(btn);}
   card.append(quick);
   if(p.condition)card.append(element("p","Condições / status: "+p.condition));
-  if(p.kind==="Herói"&&p.resolve===0)card.append(element("p","DET esgotada: confira a condição e o status Vulnerável (p. 213)."));
+  if(p.kind==="Herói"&&p.resolve===0)card.append(element("p","DET esgotada: marque uma Condição e o status Vulnerável conforme p. 213. Controle manual pelo Editor."));
   const edit=element("details");edit.className="table-jlu-reference";edit.append(element("summary","Ajustar iniciativa, condições e valores"));card.append(edit);
   const g=element("div");g.className="table-jlu-grid";edit.append(g);
   const ini=input(g,"Iniciativa de "+p.name,"number",p.initiative),tie=input(g,"Desempate de "+p.name,"number",p.tie||0),current=input(g,"Determinação de "+p.name,"number",p.resolve),condition=input(g,"Condições / status de "+p.name,"text",p.condition||"");
@@ -815,7 +815,7 @@ async function open(){
     try{await p.load();}catch(error){}
   }
   if(!authenticated())return;
-  state=load();combatUndo=null;narrativeFilters=Object.create(null);
+  if(!storageFailed||!state)state=load();combatUndo=null;narrativeFilters=Object.create(null);
   if(!vault.busy&&vault.record&&vault.saved!==draftFingerprint(state))vault.message="O rascunho local possui alterações.";
   activeTab=state.table.tab||"session";
   mapKey=state.table.map||"city";
@@ -837,7 +837,7 @@ function close(){
   document.body.style.overflow=keep?"hidden":"";
 }
 function setup(){
-  var closeBtn=el("tableModeClose");if(closeBtn)closeBtn.addEventListener("click",close);
+  var closeBtn=el("tableModeClose");if(closeBtn)closeBtn.addEventListener("click",function(){if(storageFailed&&!protectedCurrent()&&!confirm("O progresso não foi salvo neste navegador nem no cofre. Fechar a mesa mesmo assim?"))return;close();});
   var backup=el("tableModeSaveProtected");if(backup)backup.addEventListener("click",vaultStore);
   window.addEventListener("beforeunload",function(e){if(!authenticated())return;const current=el("tableModePanel")?.classList.contains("show")?state:load();if(hasProgress(current)&&vault.saved!==draftFingerprint(current)){e.preventDefault();e.returnValue="";}});
   var session=el("tableModeOpenSession");if(session)session.addEventListener("click",openSessionMode);
@@ -857,6 +857,6 @@ window.TerraOmegaApp.tableMode={
   open:open,
   close:close,
   render:render,
-  draft:function(){return authenticated()?(state?JSON.parse(JSON.stringify(state)):load()):null;}
+  draft:function(){return authenticated()?JSON.parse(JSON.stringify((storageFailed||el("tableModePanel")?.classList.contains("show"))&&state?state:load())):null;}
 };
 })();

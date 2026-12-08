@@ -42,6 +42,17 @@ test("Modo Mesa JLU: iniciativa, rodadas e relógios",async({page})=>{
  const saved=await page.evaluate(()=>window.TerraOmegaApp.tableMode.draft());
  expect(saved.table.scene.clocks).toHaveLength(0);
  expect(saved.table.sceneHistory[0].clocks[0].filled).toBe(3);
+ await page.locator('[data-table-area="session"]').click();
+ await page.locator("#tableModeLogInput").fill("Nota entre modos");
+ await page.locator("#tableModeOpenSession").click();
+ await expect(page.locator("#sessionModeLogInput")).toHaveValue("Nota entre modos");
+ await page.locator("#sessionModeLogInput").fill("Nota revisada");
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;a.sessionMode.close();await a.tableMode.open();});
+ await page.locator('[data-table-area="session"]').click();
+ await expect(page.locator("#tableModeLogInput")).toHaveValue("Nota revisada");
+ await expect(page.locator("#tableModeSaveProtected")).toBeVisible();
+ const fits=await page.locator("#tableModePanel .table-mode-shell").evaluate(e=>e.scrollWidth<=e.clientWidth+1);
+ expect(fits).toBe(true);
  await page.evaluate(()=>{window.TerraOmegaApp.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
  await expect(page.locator("#tableModePanel")).not.toHaveClass(/show/);
 });
