@@ -15,6 +15,7 @@ var activeTab="session";
 var mapKey="city";
 var timer=null;
 var storageFailed=false;
+var combatUndo=null;
 var TABLE_TABS=["session","combat","scenes","goals","clues","characters","npcs","maps"];
 function areaFor(tab){return ["goals","clues"].includes(tab)?"scenes":tab==="npcs"?"characters":tab;}
 
@@ -462,13 +463,18 @@ function regenerationNote(f){
  if(!g)return "Regeneração: confirme Grau para calcular recuperação no início da Rodada (p. 149).";
  return "Regeneração G"+g+": recupere "+(g+1)+" DET no início de cada Rodada, até o máximo (p. 149); aplique manualmente."+(g>=4?" Status negativos terminam ao fim do próximo Turno.":"");
 }
+function sheetReference(f){
+ const take=k=>String(f[k]??"").slice(0,300);
+ const lines=re=>Object.keys(f).filter(k=>re.test(k)).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).map(take).filter(x=>x.trim()).slice(0,32);
+ return {origin:take("Origin"),archetype:take("Archetype"),attributes:["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"].map((name,i)=>({name,value:take("Attribute Total "+(i+1))})),block:take("Block Total"),dodge:take("Dodge Total"),powers:lines(/^Powers Line (?:1|2|3\.\d+)$/),traits:lines(/^(?:TRAIT [1-8]|Trait 9)$/),knowledge:lines(/^(?:KNOWLEDGE [1-8]|Knowledge 9)$/),limitations:lines(/^(?:LIMITATION [1-8]|Limitation 9)$/)};
+}
 function sheetParticipant(sheet,continueSession=false){
  const f=sheet.fields||{},n=k=>whole(f[k],-999,99999),initiative=sheetInitiative(f),max=Math.max(0,n("Resolve Total"));
  const raw=String(f["Resolve Pool"]??"").trim(),validPool=/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw));
  const resolve=continueSession&&validPool?whole(raw,0,max):max;
  const condition=continueSession?[["Tired","Cansado"],["Wounded","Ferido"],["Defeated","Derrotado"]].filter(([k])=>f[k]==="Yes").map(([,label])=>label).join(", "):"";
  const note=continueSession?(validPool?"Continuação: DET atual e condições da ficha pública importadas; alterações na mesa não sincronizam a ficha.":"Continuação: DET atual ausente ou inválida; usado o máximo. Confira com o jogador."):"Nova sessão: DET máxima e condições limpas apenas na cópia da mesa.";
- return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve,max,defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition,notes:[initiative.notes,regenerationNote(f),note].filter(Boolean).join(" ")};
+ return {id:id(),name:String(f["HERO NAME"]||sheet.title||"Herói"),kind:"Herói",tier:String(f.Tier||""),initiative:initiative.value,tie:0,resolve,max,defense:n("Defense Total"),rd:Math.max(0,n("Damage Reduction")),attack:n("Attack Total"),damage:String(f["Damage Total"]||""),condition,notes:[initiative.notes,regenerationNote(f),note].filter(Boolean).join(" "),sheetRef:sheetReference(f)};
 }
 
 const THREAT_TIERS={E:[5,12,0,"1d6"],D:[12,15,1,"1d6"],C:[15,18,2,"1d6"],B:[20,21,3,"1d8"],A:[30,25,4,"1d8"],S:[50,30,5,"1d12"]};
@@ -519,37 +525,100 @@ function renderThreatBuilder(root,c){
   if(a.includes("Capanga")&&a.includes("Vilão")){hint.textContent="Capanga e Vilão têm regras incompatíveis de condições. Revise os arquétipos.";return;}
   const attributes=Object.fromEntries(Object.entries(attrs).map(([k,v])=>[k,whole(v.value,-999,999)]));
   const details={archetypes:a,attributes,conditions:whole(condition.value,0,10),area:a.includes("Grupo")?area.value:"",powers:power.value.slice(0,2000),protocol:protocol.value.slice(0,2000),contingency:contingency.value.slice(0,2000),abilities:abilities.value.slice(0,2000)};
-  c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:"Ameaça",tier:tier.value,initiative:whole(ini.value,-999,999),tie:0,resolve:max,max,defense:whole(def.value,0,999),rd:whole(rd.value,0,999),attack:whole(atk.value,-999,999),damage:dmg.value.slice(0,120),condition:"",notes:[a.join(", "), "Caixas de condição: "+details.conditions, "Poderes: "+details.powers, "Protocolo: "+details.protocol,"Contingência: "+details.contingency,"Habilidades: "+details.abilities].join(" · "),threat:details});save();renderCombat();
+  combatRemember(c);c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:"Ameaça",tier:tier.value,initiative:whole(ini.value,-999,999),tie:0,resolve:max,max,defense:whole(def.value,0,999),rd:whole(rd.value,0,999),attack:whole(atk.value,-999,999),damage:dmg.value.slice(0,120),condition:"",notes:[a.join(", "), "Caixas de condição: "+details.conditions, "Poderes: "+details.powers, "Protocolo: "+details.protocol,"Contingência: "+details.contingency,"Habilidades: "+details.abilities].join(" · "),threat:details});save();renderCombat();
  }));
 }
 
+function combatRemember(c){combatUndo={snapshot:JSON.parse(JSON.stringify(c)),state:state};}
+function combatChange(c,fn){combatRemember(c);fn();save();renderCombat();}
+function combatUndoLast(){
+ if(!combatUndo||combatUndo.state!==state)return;
+ state.table.combat=combatUndo.snapshot;combatUndo=null;save();renderCombat();
+}
+function combatGroup(host,title,key){
+ const box=element("details");box.className="table-jlu-disclosure table-mode-live-card";box.dataset.combatGroup=key;
+ box.append(element("summary",title));const body=element("div");box.append(body);host.append(box);return body;
+}
+function combatRoller(host,c){
+ const box=combatGroup(host,"🎲 Rolagem rápida","roll");
+ const grid=element("div");grid.className="table-jlu-grid table-jlu-card";box.append(grid);
+ const who=select(grid,"Participante",[""]);who.replaceChildren(new Option("Sem participante",""));for(const p of orderedPeople(c))who.add(new Option(p.name,p.id));
+ const mode=select(grid,"Tipo de rolagem",["Teste d20","Ataque d20","d6","d8","d12"]);
+ const mod=input(grid,"Modificador total","number","0");
+ const options=select(grid,"Modo do d20",["Normal","Vantagem","Desvantagem"]);
+ const attr=select(grid,"Atributo da ficha",["Manual","Potência","Precisão","Agilidade","Resistência","Mente","Espírito"]);
+ const result=element("p",c.lastRoll?.text||"Resultado de referência; o Editor interpreta o teste.");box.append(result);
+ function suggested(){const participant=c.people.find(p=>p.id===who.value);if(mode.value==="Ataque d20"&&participant)mod.value=String(participant.attack);else if(attr.value!=="Manual"){const a=participant?.sheetRef?.attributes?.find(a=>a.name===attr.value);if(a&&a.value!==""&&Number.isFinite(Number(a.value)))mod.value=a.value;}}
+ const active=c.people.find(p=>p.id===c.active);if(active)who.value=active.id;
+ [who,mode,attr].forEach(x=>x.addEventListener("change",suggested));
+ box.append(action("Rolar",()=>{const sides=mode.value==="d6"?6:mode.value==="d8"?8:mode.value==="d12"?12:20;
+ const die=()=>Math.floor(Math.random()*sides)+1,first=die(),second=sides===20&&options.value!=="Normal"?die():null;
+ const chosen=second===null?first:options.value==="Vantagem"?Math.max(first,second):Math.min(first,second);
+ const bonus=whole(mod.value,-99999,99999),label=who.value?(c.people.find(p=>p.id===who.value)?.name||"")+" · ":"";
+ const text=label+mode.value+": "+first+(second===null?"":" / "+second+" ("+options.value+")")+" → "+chosen+(bonus>=0?" + ":" − ")+Math.abs(bonus)+" = "+(chosen+bonus);
+ c.lastRoll={text,at:new Date().toISOString()};save();result.textContent=text;}));
+ box.append(element("p","Confira modificadores, fontes adicionais de vantagem/desvantagem e efeitos situacionais. Nenhum resultado aplica dano ou altera recursos."));
+}
+function renderSheetReference(card,p){
+ if(!p.sheetRef)return;
+ const d=element("details");d.className="table-jlu-reference";d.append(element("summary","Consultar ficha importada"));
+ const r=p.sheetRef;
+ if(r.origin||r.archetype)d.append(element("p",[r.origin,r.archetype].filter(Boolean).join(" · ")));
+ if(Array.isArray(r.attributes))d.append(element("p",r.attributes.map(x=>x.name+" "+(x.value||"—")).join(" · ")));
+ if(r.block||r.dodge)d.append(element("p","Bloqueio "+(r.block||"—")+" · Esquiva "+(r.dodge||"—")));
+ for(const [label,key] of [["Poderes","powers"],["Traços","traits"],["Conhecimentos","knowledge"],["Limitações","limitations"]]){
+  if(!Array.isArray(r[key])||!r[key].length)continue;
+  d.append(element("h4",label));const ul=element("ul");r[key].forEach(x=>ul.append(element("li",x)));d.append(ul);
+ }
+ d.append(element("p","Cópia de consulta da ficha no momento da importação. Não altera a ficha original."));card.append(d);
+}
 function renderCombat(){
  const root=el("tableModeCombatView");if(!root||!authenticated())return;
  root.replaceChildren();const c=combatState(state);
  const top=toolCard(root,"Combate · Rodada "+c.round);
- top.append(element("p","Iniciativa: 10 + Agilidade; maior primeiro. Empates: Teste de Agilidade, com resultado registrado pelo Editor. Livro p. 213. Ações especiais e condições não são aplicadas automaticamente."));
- top.append(action("Avançar turno",()=>{advanceCombat(c);save();renderCombat();}),action("Reiniciar rodada e ordem",()=>{if(!confirm("Reiniciar a contagem de rodadas sem apagar participantes?"))return;c.round=1;c.active="";save();renderCombat();}));
- const manual=toolCard(root,"Adicionar herói, NPC ou ameaça");
+ top.classList.add("table-jlu-combat-top");
+ const active=c.people.find(p=>p.id===c.active);
+ const order=orderedPeople(c),position=order.findIndex(p=>p.id===c.active),next=order.length?order[(position+1)%order.length]:null;
+ const focus=element("div");focus.className="table-jlu-turn";
+ focus.append(element("small","TURNO ATUAL"),element("strong",active?active.name:"Ainda não iniciado"),element("span",next?"Próximo: "+next.name:"Adicione participantes para começar"));top.append(focus);
+ const rule=element("details");rule.className="table-jlu-reference";rule.append(element("summary","Regras de iniciativa e turno"),element("p","Iniciativa: 10 + Agilidade; maior primeiro. Empates: Teste de Agilidade, com resultado registrado pelo Editor. Livro p. 213. Ações especiais e condições não são aplicadas automaticamente."));top.append(rule);
+ const controls=element("div");controls.className="table-jlu-quick";
+ const advance=action("Avançar turno",()=>combatChange(c,()=>advanceCombat(c)));advance.disabled=!c.people.length;advance.className="table-jlu-main-action";
+ const undo=action("Desfazer",combatUndoLast);undo.disabled=!combatUndo||combatUndo.state!==state;
+ controls.append(advance,undo);top.append(controls);
+ const list=toolCard(root,"Ordem de iniciativa");
+ const manualHost=combatGroup(root,"＋ Adicionar participante","manual");
+ const manual=toolCard(manualHost,"Adicionar herói, NPC ou ameaça");
  const grid=element("div");grid.className="table-jlu-grid";manual.append(grid);
  const name=input(grid,"Nome"),kind=select(grid,"Tipo",["Herói","Ameaça","Capanga","Vilão","Chefão","Grupo","NPC"]),tier=select(grid,"Tier",["E","D","C","B","A","S","S+","Especial"]),init=input(grid,"Iniciativa final","number","10"),resolve=input(grid,"Determinação máxima","number","0"),defense=input(grid,"Defesa","number","0"),rd=input(grid,"RD","number","0"),attack=input(grid,"Bônus de ataque","number","0"),damage=input(grid,"Dano"),notes=input(grid,"Protocolo / contingência / habilidades");
  manual.append(element("p","Ameaças: valores preenchidos pelo Editor conforme o capítulo 10. Capangas e Vilões têm regras especiais; nenhuma estatística de ameaça é inferida do Tier."));
- manual.append(action("Adicionar participante",()=>{if(!name.value.trim())return;const max=whole(resolve.value,0,99999);c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:kind.value,tier:tier.value,initiative:whole(init.value,-999,999),tie:0,resolve:max,max,defense:whole(defense.value,0,999),rd:whole(rd.value,0,999),attack:whole(attack.value,-999,999),damage:damage.value.slice(0,120),condition:"",notes:notes.value.slice(0,1000)});save();renderCombat();}));
- renderThreatBuilder(root,c);
- const shared=toolCard(root,"Importar ficha pública");
+ manual.append(action("Adicionar participante",()=>{if(!name.value.trim())return;const max=whole(resolve.value,0,99999);combatRemember(c);c.people.push({id:id(),name:name.value.trim().slice(0,120),kind:kind.value,tier:tier.value,initiative:whole(init.value,-999,999),tie:0,resolve:max,max,defense:whole(defense.value,0,999),rd:whole(rd.value,0,999),attack:whole(attack.value,-999,999),damage:damage.value.slice(0,120),condition:"",notes:notes.value.slice(0,1000)});save();renderCombat();}));
+ renderThreatBuilder(combatGroup(root,"＋ Criar ameaça","threat"),c);
+ const shared=toolCard(combatGroup(root,"＋ Importar ficha JLU","sheet"),"Importar ficha pública");
  const picker=select(shared,"Ficha compartilhada",[""]);const importMode=select(shared,"Modalidade de importação",["Nova sessão","Continuar sessão"]);const status=element("p","Carregue a lista quando estiver online. A importação cria uma cópia de combate; não altera a ficha publicada.");shared.append(status);
  shared.append(action("Carregar fichas",async()=>{try{const data=await backend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker))return;picker.replaceChildren(new Option("Escolha a ficha",""));for(const r of data.items||[])picker.add(new Option(r.hero||r.title,r.id));status.textContent=(data.items||[]).length+" ficha(s) disponível(is).";}catch(e){status.textContent="Não foi possível carregar a biblioteca."}}));
- shared.append(action("Adicionar à mesa",async()=>{if(!picker.value)return;const selectedId=picker.value,continuing=importMode.value==="Continuar sessão";try{const data=await backend().request("/api/jlu-sheets?id="+encodeURIComponent(selectedId),{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker)||!data.sheet?.fields)return;c.people.push(sheetParticipant(data.sheet,continuing));save();renderCombat();}catch(e){status.textContent="Não foi possível importar a ficha."}}));
- const list=toolCard(root,"Ordem de iniciativa");
+ shared.append(action("Adicionar à mesa",async()=>{if(!picker.value)return;const selectedId=picker.value,continuing=importMode.value==="Continuar sessão";try{const data=await backend().request("/api/jlu-sheets?id="+encodeURIComponent(selectedId),{method:"GET",cache:"no-store"},false);if(!authenticated()||!root.contains(picker)||!data.sheet?.fields)return;combatRemember(c);c.people.push(sheetParticipant(data.sheet,continuing));save();renderCombat();}catch(e){status.textContent="Não foi possível importar a ficha."}}));
+ combatRoller(root,c);
+ const settings=combatGroup(root,"Opções de combate","settings");
+ settings.append(action("Reiniciar rodada e ordem",()=>{if(!confirm("Reiniciar a contagem de rodadas sem apagar participantes?"))return;combatChange(c,()=>{c.round=1;c.active="";});}));
  for(const p of orderedPeople(c)){
   const card=element("article");card.className="table-jlu-participant";card.dataset.combatId=p.id;
   if(c.active===p.id)card.classList.add("active");
   card.append(element("h4",(c.active===p.id?"▶ ":"")+p.name+" · "+p.kind+" · "+p.tier));
   card.append(element("p","Iniciativa "+p.initiative+" · Determinação "+p.resolve+"/"+p.max+" · Defesa "+p.defense+" · RD "+p.rd+" · Ataque "+p.attack+" · Dano "+(p.damage||"—")));
-  const g=element("div");g.className="table-jlu-grid";card.append(g);
+  const bar=element("div");bar.className="table-jlu-resolve";bar.setAttribute("role","progressbar");bar.setAttribute("aria-label","Determinação de "+p.name);bar.setAttribute("aria-valuemin","0");bar.setAttribute("aria-valuemax",String(p.max||0));bar.setAttribute("aria-valuenow",String(p.resolve||0));const fill=element("span");fill.style.width=(p.max?Math.max(0,Math.min(100,p.resolve/p.max*100)):0)+"%";bar.append(fill);card.append(bar);
+  const quick=element("div");quick.className="table-jlu-quick";
+  for(const delta of [-5,-1,1,5]){const btn=action((delta>0?"+":"")+delta+" DET",()=>combatChange(c,()=>{p.resolve=whole(p.resolve+delta,0,p.max);}));btn.disabled=delta<0?p.resolve<=0:p.resolve>=p.max;quick.append(btn);}
+  card.append(quick);
+  if(p.condition)card.append(element("p","Condições / status: "+p.condition));
+  if(p.kind==="Herói"&&p.resolve===0)card.append(element("p","DET esgotada: confira a condição e o status Vulnerável (p. 213)."));
+  const edit=element("details");edit.className="table-jlu-reference";edit.append(element("summary","Ajustar iniciativa, condições e valores"));card.append(edit);
+  const g=element("div");g.className="table-jlu-grid";edit.append(g);
   const ini=input(g,"Iniciativa de "+p.name,"number",p.initiative),tie=input(g,"Desempate de "+p.name,"number",p.tie||0),current=input(g,"Determinação de "+p.name,"number",p.resolve),condition=input(g,"Condições / status de "+p.name,"text",p.condition||"");
-  card.append(action("Atualizar",()=>{p.initiative=whole(ini.value,-999,999);p.tie=whole(tie.value,-999,999);p.resolve=whole(current.value,0,p.max);p.condition=condition.value.slice(0,250);save();renderCombat();}),action("Iniciar turno",()=>{c.active=p.id;save();renderCombat();}),action("Remover",()=>{if(!confirm("Remover "+p.name+" da mesa?"))return;c.people=c.people.filter(x=>x.id!==p.id);if(c.active===p.id)c.active="";save();renderCombat();}));
+  edit.append(action("Atualizar",()=>combatChange(c,()=>{p.initiative=whole(ini.value,-999,999);p.tie=whole(tie.value,-999,999);p.resolve=whole(current.value,0,p.max);p.condition=condition.value.slice(0,250);})),action("Iniciar turno",()=>combatChange(c,()=>{c.active=p.id;})),action("Remover",()=>{if(!confirm("Remover "+p.name+" da mesa?"))return;combatChange(c,()=>{c.people=c.people.filter(x=>x.id!==p.id);if(c.active===p.id)c.active="";});}));
+  renderSheetReference(card,p);
   if(p.threat?.attributes)card.append(element("p",Object.entries(p.threat.attributes).map(([k,v])=>k+" "+v).join(" · ")));
-  if(p.notes)card.append(element("p",p.notes));list.append(card);
+  if(p.notes){const details=element("details");details.className="table-jlu-reference";details.append(element("summary","Notas e regras especiais"),element("p",p.notes));card.append(details);}list.append(card);
  }
  if(!c.people.length)list.append(element("p","Nenhum participante."));
 }
@@ -625,7 +694,7 @@ async function open(){
     try{await p.load();}catch(error){}
   }
   if(!authenticated())return;
-  state=load();
+  state=load();combatUndo=null;
   activeTab=state.table.tab||"session";
   mapKey=state.table.map||"city";
   render();
@@ -654,7 +723,7 @@ function setup(){
   });
   var viewer=el("tableModeMapViewer");
   if(viewer)viewer.addEventListener("click",function(event){if(event.target===viewer||event.target.closest("[data-table-map-close]"))viewer.classList.remove("show");});
-  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();}});
+  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;combatUndo=null;for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();}});
   window.addEventListener("online",updateHeader);
   window.addEventListener("offline",updateHeader);
 }

@@ -9,3 +9,9 @@ Cinco áreas: Mesa, Combate, Cenas (cena, objetivos, pistas), Elenco (personagen
 - O estado de combate, cenas e condições é temporário e não deve alterar fichas canônicas automaticamente.
 - Próximas fases: controles de combate, consulta de fichas e regras com referência oficial, narrativa, recuperação/segurança (incluindo revisão de retenção local após logout), validação desktop/mobile/PWA.
 - A nova navegação mantém os mesmos IDs de visualização e handlers, para preservar os testes existentes.
+
+## Fase 3 — combate
+- Livro básico pp. 38, 209, 213–216 e ficha rápida: iniciativa, determinação, turno e condições mantidos; nenhuma regra nova. Não aplicar automaticamente dano, condições, ações extras, regeneração, vantagem cumulativa ou efeitos de poderes.
+- Ordem de iniciativa antes dos formulários; turno atual, próximo participante, ajustes de DET ±1/±5 e desfazer uma mutação de combate (memória desta abertura, não modifica ficha). Campos detalhados e criação em módulos recolhíveis.
+- Importação mantém uma referência limitada aos atributos, poderes, traços, conhecimentos, limitações, bloqueio/esquiva, sem alterar a ficha compartilhada. Rolagem de referência d20/d6/d8/d12 com modificador manual e seleção simples de vantagem/desvantagem no d20; o Editor resolve exceções e resultados.
+- Testes de navegador atualizados para a navegação e controles; homologação e produção continuam na etapa final.

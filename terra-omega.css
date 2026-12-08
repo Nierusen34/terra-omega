@@ -8905,3 +8905,18 @@ button,
 .table-mode-overview button small,.table-mode-overview button span{font-size:11px;color:#b9aec7}
 .table-mode-overview button strong{font-size:14px;color:#fff}
 @media(max-width:700px){.table-mode-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.table-mode-tabs button{white-space:normal;padding:7px 3px;font-size:11px;min-width:0}.table-mode-head-actions{gap:5px}}
+
+/* Modo Mesa · combate operacional */
+.table-jlu-combat-top .table-jlu-turn{display:grid;gap:5px;padding:12px;background:#231633;border:1px solid rgba(255,124,202,.35);border-radius:10px;margin:8px 0}
+.table-jlu-turn small,.table-jlu-turn span{font-size:12px;color:#b9aec7}.table-jlu-turn strong{font-size:20px;color:#fff}
+.table-jlu-quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.table-jlu-quick button{flex:1 1 auto;min-height:44px;margin:0}
+.table-jlu-quick .table-jlu-main-action{background:#7a235d;color:#fff;border-color:#ff7cca}
+.table-jlu-quick button:disabled{opacity:.45;cursor:default}
+.table-jlu-resolve{height:9px;border-radius:8px;background:rgba(255,255,255,.12);overflow:hidden;margin:8px 0}
+.table-jlu-resolve span{display:block;height:100%;background:#7cecff;border-radius:8px}
+.table-jlu-disclosure{margin:0 0 10px}.table-jlu-disclosure>summary,.table-jlu-reference>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:10px 12px;color:#eee6f5;font-size:13px;font-weight:700}
+.table-jlu-disclosure>summary:after,.table-jlu-reference>summary:after{content:"⌄";margin-left:auto;color:#b9aec7}
+.table-jlu-disclosure[open]>summary:after,.table-jlu-reference[open]>summary:after{transform:rotate(180deg)}
+.table-jlu-disclosure>div{padding:0 10px 10px}.table-jlu-disclosure .table-jlu-card{margin:0;box-shadow:none}
+.table-jlu-reference{border-top:1px solid rgba(255,255,255,.12);margin-top:8px}.table-jlu-reference ul{padding-left:24px;color:#e4dbea;font-size:12px;line-height:1.5}
+.table-jlu-disclosure>div>button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--paper2);cursor:pointer}

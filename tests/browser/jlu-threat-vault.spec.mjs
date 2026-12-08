@@ -11,6 +11,7 @@ test("Ameaças JLU e cofre privado da mesa",async({page})=>{
  await expect(session).toContainText("Cópia protegida salva");
  await page.locator('[data-table-tab="combat"]').click();
  const root=page.locator("#tableModeCombatView");
+ await root.locator('details[data-combat-group="threat"] summary').click();
  await root.getByLabel("Nome da ameaça",{exact:true}).fill("Teste");
  await root.getByLabel("Tier da ameaça",{exact:true}).selectOption("B");
  await root.getByLabel("Grupo",{exact:true}).check();
