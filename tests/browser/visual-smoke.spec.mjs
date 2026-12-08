@@ -79,6 +79,19 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     await page.reload({waitUntil:"domcontentloaded"});
     await expect(page.locator(".masthead")).toBeVisible();
     await expect(page.locator("#pwaNetworkStatus")).toBeVisible();
+    await page.evaluate(()=>{location.hash="#/universo/relacoes";});
+    await expect(page.locator("#graphSvg")).toBeVisible();
+    await page.locator("#graphPerspective").selectOption("nuclei");
+    await expect(page.locator("#graphCanvasTitle")).toHaveText("Mapa por núcleos");
+    const offline=await page.evaluate(()=>window.TerraOmegaApp.graph.getAuthorizedData());
+    expect(offline.nodes.length).toBeGreaterThan(38);
+    expect(offline.nodes.every(n=>n.visibility==="public")).toBe(true);
+    expect(offline.edges.every(e=>e.visibility==="public")).toBe(true);
+    await page.locator("#graphExplorer > summary").click();
+    await page.locator("#graphPathFrom").selectOption("oliver");
+    await page.locator("#graphPathTo").selectOption("jason");
+    await page.locator("#graphPathFind").click();
+    await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
   }finally{
     await page.context().setOffline(false);
   }
