@@ -1475,8 +1475,8 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div class="relations-hero">
   <div>
     <div class="relations-kicker">A SENTINELA DOURADA · REDE NARRATIVA · TERRA OMEGA</div>
-    <h3>Personagens, equipes, lugares e acontecimentos conectados</h3>
-    <p>O grafo mostra vínculos narrativos e permite navegar pelas entidades de Terra Omega, parte do Universo Oblívio. Selecione um nó ou uma relação para ver contexto, conexões diretas e atalhos.</p>
+    <h3>Relações entre personagens</h3>
+    <p>Explore os núcleos do Universo Oblívio e descubra as conexões registradas.</p>
   </div>
   <div class="relations-stats" aria-label="Resumo do grafo">
     <div><strong id="graphEntityCount">0</strong><span>Entidades</span></div>
@@ -1485,28 +1485,38 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
   </div>
 </div>
 
-<div class="graph-perspective-bar" aria-label="Perspectivas do grafo">
-  <label for="graphPerspective">Perspectiva
+<div class="graph-perspective-bar graph-simple-controls" aria-label="Navegar pelo grafo">
+  <div class="graph-nucleus-mobile-controls" id="graphNucleusMobileControls">
+    <label for="graphNucleusMobileSelect">Núcleo
+      <select id="graphNucleusMobileSelect" aria-label="Escolher núcleo do grafo"></select>
+    </label>
+  </div>
+  <label for="graphSearch">Encontrar personagem
+    <input id="graphSearch" type="search" placeholder="Buscar em toda a rede..." autocomplete="off">
+  </label>
+  <label for="graphPerspective">Visualização
     <select id="graphPerspective">
-      <option value="published">Layout publicado</option>
-      <option value="nuclei">Por núcleos</option>
-      <option value="general">Rede geral</option>
-      <option value="individual">Visão individual</option>
+      <option value="nuclei">Por núcleo</option>
+      <option value="general">Rede completa</option>
+      <option value="individual">Individual</option>
+      <option value="published">Layout original</option>
     </select>
   </label>
   <label id="graphIndividualControl" for="graphIndividualRoot" hidden>Entidade central
     <select id="graphIndividualRoot"></select>
   </label>
-  <span>Altere a organização visual sem modificar as relações nem o layout publicado.</span>
+  <div class="graph-simple-hint">Escolha um núcleo ou busque uma entidade. Clique em um retrato para consultar suas relações.</div>
 </div>
-
-<div class="relations-toolbar">
-  <div class="relations-search">
-    <input id="graphSearch" type="search" placeholder="🔎 Buscar entidade, identidade ou referência..." autocomplete="off">
-  </div>
-  <select id="graphEntityFilter" aria-label="Filtrar tipo de entidade"></select>
-  <select id="graphRelationFilter" aria-label="Filtrar tipo de relação"></select>
-  <div class="graph-nucleus-picker" id="graphNucleusPicker">
+<details class="graph-advanced-options" id="graphAdvancedOptions">
+  <summary>Filtros e opções avançadas</summary>
+  <div class="relations-toolbar">
+    <label>Tipo de entidade<select id="graphEntityFilter" aria-label="Filtrar tipo de entidade"></select></label>
+    <label>Tipo de vínculo<select id="graphRelationFilter" aria-label="Filtrar tipo de relação"></select></label>
+    <label>Exibição do núcleo<select id="graphNucleusMobileMode" aria-label="Modo de exibição do núcleo">
+      <option value="only">Somente núcleo</option>
+      <option value="connections">Incluir conexões externas</option>
+    </select></label>
+  <div class="graph-nucleus-picker" id="graphNucleusPicker" hidden>
     <button id="graphNucleusMenuBtn" type="button" aria-expanded="false" aria-controls="graphNucleusMenu">◎ Núcleo: Todos ▾</button>
     <div id="graphNucleusMenu" class="graph-nucleus-menu" hidden>
       <div class="graph-nucleus-menu-head">
@@ -1521,20 +1531,10 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
       </div>
     </div>
   </div>
-  <div class="graph-nucleus-mobile-controls" id="graphNucleusMobileControls" hidden>
-    <label>Núcleo
-      <select id="graphNucleusMobileSelect" aria-label="Escolher núcleo do grafo"></select>
-    </label>
-    <label>Exibição
-      <select id="graphNucleusMobileMode" aria-label="Modo de exibição do núcleo">
-        <option value="only">Somente núcleo</option>
-        <option value="connections">Núcleo + conexões</option>
-      </select>
-    </label>
+    <button id="graphClearFilters" type="button">Limpar filtros</button>
+    <button class="primary" id="graphOpenBtn" type="button" disabled>⚙️ Editar grafo</button>
   </div>
-  <button id="graphClearFilters" type="button">Limpar filtros</button>
-  <button class="primary" id="graphOpenBtn" type="button" disabled>⚙️ Organização avançada</button>
-</div>
+</details>
 
 <details id="graphExplorer" class="graph-explorer">
   <summary>Explorar conexões e entidades</summary>
@@ -1584,9 +1584,9 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
           <button id="graphZoomIn" type="button" title="Aumentar zoom">＋</button>
         </div>
         <div class="graph-map-actions">
-          <button id="graphFitBtn" type="button" title="Enquadrar toda a rede">⊙ Ajustar</button>
+          <button id="graphFitBtn" type="button" title="Enquadrar toda a rede">⊙ Centralizar</button>
           <button id="graphFocusBtn" type="button" title="Selecione uma entidade para focar" disabled>🎯 Foco</button>
-          <button id="graphViewResetBtn" type="button" title="Restaurar as posições publicadas" disabled>↺ Posições</button>
+          <button id="graphViewResetBtn" type="button" title="Restaurar as posições publicadas" disabled>↺ Restaurar</button>
           <button id="graphInspectorToggleBtn" type="button" title="Mostrar ou ocultar painel lateral">☰ Ocultar painel</button>
           <button id="graphFullscreenBtn" type="button" aria-pressed="false" title="Abrir mapa expandido">⛶ Tela cheia</button>
         </div>
@@ -1634,7 +1634,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 
 <div class="page-footer" id="globalFooter">
-<span id="footerText">UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027</span>
+<span id="footerText">UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027</span>
 <div class="changelog">
 <button class="changelog-toggle" onclick="toggleChangelog()">📜 Histórico de Versões</button>
 <div class="changelog-content" id="changelogContent">
