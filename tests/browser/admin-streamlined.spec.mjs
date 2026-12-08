@@ -55,14 +55,18 @@ test("Ferramentas administrativas são carregadas apenas ao solicitar",async({pa
  await page.locator("#adminPanelBtn").click();
  await expect(page.locator("#adminLoggedOut")).toBeVisible();
  await expect(page.locator("script[data-admin-module]")).toHaveCount(1);
- await page.evaluate(async()=>{
+ await page.evaluate(()=>{
   const a=window.TerraOmegaApp;
-  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  let authenticated=false;
+  a.backend.isAuthenticated=()=>authenticated;a.backend.isConfigured=()=>true;
+  a.backend.login=async()=>{authenticated=true;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));};
   a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true});
   a.backend.request=async()=>({content:{characters:{},master:{goals:[],clues:[],revelations:[],notes:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]});
-  document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));
-  await a.adminLoader.loadCore();
  });
+ await page.locator("#adminPassword").fill("isolated-test-password");
+ await page.locator("#adminLoginBtn").click();
+ await expect.poll(()=>page.evaluate(()=>window.TerraOmegaApp.adminLoader.isCoreLoaded())).toBe(true);
+ await expect(page.locator("#adminLoginBtn")).toBeEnabled();
  const coreCount=await page.evaluate(()=>window.TerraOmegaApp.adminLoader.coreModules().length);
  expect(coreCount).toBe(11);
  await expect(page.locator("script[data-admin-module]")).toHaveCount(coreCount);
