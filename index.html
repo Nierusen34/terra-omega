@@ -832,7 +832,7 @@
 </div>
 </div>
 <div class="page-footer home-footer">
-UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
+UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div class="seal">Arquivo Central</div>
 </div>
     </div>
@@ -1470,7 +1470,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
 </div>
 
 <div class="sub-content relations-intelligence" id="sub-tz-relacoes">
-<div class="section-title">🔗 Relações 2.0</div>
+<div class="section-title">🔗 Relações 3.0</div>
 
 <div class="relations-hero">
   <div>
@@ -1483,6 +1483,21 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
     <div><strong id="graphRelationCount">0</strong><span>Relações</span></div>
     <div><strong id="graphVisibleCount">0</strong><span>Visíveis</span></div>
   </div>
+</div>
+
+<div class="graph-perspective-bar" aria-label="Perspectivas do grafo">
+  <label for="graphPerspective">Perspectiva
+    <select id="graphPerspective">
+      <option value="published">Layout publicado</option>
+      <option value="nuclei">Por núcleos</option>
+      <option value="general">Rede geral</option>
+      <option value="individual">Visão individual</option>
+    </select>
+  </label>
+  <label id="graphIndividualControl" for="graphIndividualRoot" hidden>Entidade central
+    <select id="graphIndividualRoot"></select>
+  </label>
+  <span>Altere a organização visual sem modificar as relações nem o layout publicado.</span>
 </div>
 
 <div class="relations-toolbar">
@@ -1520,6 +1535,39 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
   <button id="graphClearFilters" type="button">Limpar filtros</button>
   <button class="primary" id="graphOpenBtn" type="button" disabled>⚙️ Organização avançada</button>
 </div>
+
+<details id="graphExplorer" class="graph-explorer">
+  <summary>Explorar conexões e entidades</summary>
+  <div class="graph-explorer-body">
+    <div class="graph-explorer-depth">
+      <label for="graphExploreDepth">Profundidade das conexões
+        <select id="graphExploreDepth">
+          <option value="1">1 grau · diretas</option>
+          <option value="2">2 graus</option>
+          <option value="3">3 graus</option>
+        </select>
+      </label>
+      <p>Aplica-se ao foco e à perspectiva individual. Relações indiretas não equivalem a vínculos diretos.</p>
+    </div>
+    <div class="graph-explorer-path">
+      <h4>Caminho entre entidades</h4>
+      <p>Consulta toda a rede autorizada, restaurando os filtros do mapa. As setas mantêm a direção original.</p>
+      <div class="graph-path-fields">
+        <label for="graphPathFrom">Origem<select id="graphPathFrom"></select></label>
+        <label for="graphPathTo">Destino<select id="graphPathTo"></select></label>
+        <button type="button" id="graphPathFind">Encontrar caminho</button>
+        <button type="button" id="graphPathClear" disabled>Limpar caminho</button>
+      </div>
+      <p id="graphPathStatus" role="status" aria-live="polite"></p>
+      <ol id="graphPathResult" class="graph-path-result" aria-label="Sequência de vínculos"></ol>
+    </div>
+    <div class="graph-explorer-list">
+      <h4>Entidades da visualização</h4>
+      <p id="graphListCount" aria-live="polite"></p>
+      <div id="graphEntityList" class="graph-entity-list" aria-label="Lista de entidades filtradas"></div>
+    </div>
+  </div>
+</details>
 
 <div class="relations-layout" id="graphRelationsLayout">
   <div class="graph-canvas-card">
@@ -1590,6 +1638,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
 <div class="changelog">
 <button class="changelog-toggle" onclick="toggleChangelog()">📜 Histórico de Versões</button>
 <div class="changelog-content" id="changelogContent">
+<div class="changelog-item"><span class="version">v2.2</span><span class="date">Dezembro de 2026</span><p><strong>Grafo de Relações 3.0:</strong> sincronização automática de personagens públicos, perspectivas por núcleos, rede geral e individual, exploração de caminhos, profundidade e filtros combinados. Salvamento com controle de revisão, limites explícitos e proteção de conteúdo Mestre.</p></div>
 <div class="changelog-item"><span class="version">v2.1</span><span class="date">Dezembro de 2026</span><p><strong>Atualização JLU:</strong> ficha digital revisada, biblioteca de 227 registros, custos e benefícios de Origem, descontos de Traços, Tier S, melhorias de persistência. Auditorias automatizadas em desktop e mobile aprovadas no checkpoint anterior.</p></div>
 <div class="changelog-item"><span class="version">v2.0</span><span class="date">Janeiro de 2027</span><p><strong>Marco 2.0:</strong> Terra Omega e Universo Oblívio consolidados como identidade oficial do projeto, com refinamentos visuais e infraestrutura pós-migração revisada.</p></div>
 <div class="changelog-item"><span class="version">v1.4.0</span><span class="date">Janeiro de 2027</span><p><strong>Novidades:</strong> PWA instalável com consulta pública offline, Central de Comandos, Backup e Exportação e gestão privada.</p></div>

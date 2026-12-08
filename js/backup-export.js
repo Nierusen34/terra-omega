@@ -105,6 +105,13 @@ function readingBody(includeMaster){
   ].join(",")).forEach(function(node){node.remove();});
 
   if(!includeMaster){
+    // The interactive graph may have been rendered in full editor mode. Its SVG,
+    // inspector, counts and list cannot be safely reused in a static public export.
+    const graphSection=clone.querySelector("#sub-tz-relacoes");
+    if(graphSection){
+      graphSection.querySelectorAll(".relations-layout,.graph-explorer,.graph-perspective-bar,.relations-toolbar,.relations-stats").forEach(node=>node.remove());
+      const note=document.createElement("p");note.textContent="O grafo interativo está disponível no site; esta exportação pública não inclui a rede renderizada em modo de edição.";graphSection.append(note);
+    }
     clone.querySelectorAll([
       '[data-visibility="master"]','[data-visibility="private"]','[data-visibility="spoiler"]','[data-visibility="restricted"]','[data-private-rendered]',
       '[data-character-visibility="master"]','[data-character-visibility="private"]','[data-character-visibility="spoiler"]','[data-character-visibility="restricted"]'

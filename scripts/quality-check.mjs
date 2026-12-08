@@ -770,6 +770,25 @@ function checkGraph(data){
   }
   if(!nuclei.length) fail("Grafo sem núcleos dinâmicos cadastrados");
 
+  // Canonical graph coverage audit: report divergence without blocking a new character's registration.
+  const taxonomy=data.characterTaxonomy||{};
+  const canonicalNuclei=Array.isArray(taxonomy.nuclei)?taxonomy.nuclei:[];
+  const missingNuclei=canonicalNuclei.filter(n=>!nucleusIds.has(n.id));
+  if(missingNuclei.length) warn("Núcleos do cadastro ausentes do grafo: "+missingNuclei.length);
+  else pass("Grafo contém os "+canonicalNuclei.length+" núcleos da taxonomia canônica");
+  const registry=taxonomy.characters||{};
+  const publicProfiles=Object.entries(data.characterOverrides||{}).filter(([name,p])=>p&&p.created&&!p.deleted&&(!registry[name]?.visibility||registry[name].visibility==="public"));
+  const characterNodes=new Map(nodes.filter(n=>n.kind==="character").map(n=>[n.ref,n]));
+  const uncovered=publicProfiles.filter(([name])=>!characterNodes.has(name));
+  const divergent=publicProfiles.filter(([name])=>{
+    const node=characterNodes.get(name);
+    return node&&Array.isArray(registry[name]?.nuclei)&&JSON.stringify([...new Set(node.nuclei||[])].sort())!==JSON.stringify([...new Set(registry[name].nuclei)].sort());
+  });
+  if(uncovered.length) pass("Fichas sem nó explícito no snapshot (cobertura automática testada separadamente): "+uncovered.length+"/"+publicProfiles.length);
+  else pass("Todas as fichas públicas estão representadas no grafo");
+  if(divergent.length) warn("Nós de personagens com núcleos divergentes do cadastro: "+divergent.length);
+  else pass("Núcleos dos personagens representados conferem com o cadastro");
+
   const ids=new Set();
   const edgeIds=new Set();
   const allowedKinds=new Set(["character","team","faction","organization","location","event","custom"]);
@@ -1489,6 +1508,91 @@ checkSyntax();
 checkIndexAssets();
 checkPerformanceBudget();
 
+function checkGraphRegistrySync(data){
+  const source=read("js/graph.js");
+  const start=source.indexOf("function syncCharacterRegistry("),end=source.indexOf("function loadGraph(){",start);
+  if(start<0||end<0){fail("Sincronização automática ausente");return;}
+  try{
+    const normalizeVisibility=v=>["master","private"].includes(v)?"master":["spoiler","rumor","restricted"].includes(v)?"spoiler":"public";
+    const slugify=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+    const ctx={window:{TerraOmegaData:data},normalizeVisibility,slugify,KIND:{character:{color:"#336699"}},allowed:v=>normalizeVisibility(v)==="public"};
+    vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
+    const copy=v=>JSON.parse(JSON.stringify(v));
+    const original=data.graphOverride||data.defaultGraph;
+    const synced=ctx.syncCharacterRegistry(copy(original),data);
+    const names=Object.entries(data.characterOverrides||{}).filter(([n,p])=>p?.created&&!p.deleted&&!p.privateRuntime&&normalizeVisibility(data.characterTaxonomy?.characters?.[n]?.visibility)==="public").map(([n])=>n);
+    const missing=names.filter(n=>!synced.nodes.some(row=>row.kind==="character"&&row.ref===n));
+    if(missing.length)throw Error("Fichas públicas ausentes após sincronização: "+missing.length);
+    if(JSON.stringify(synced.edges)!==JSON.stringify(original.edges)||JSON.stringify(synced.nodes.slice(0,original.nodes.length))!==JSON.stringify(original.nodes))throw Error("Conexões ou nós originais alterados");
+    if(JSON.stringify(ctx.syncCharacterRegistry(copy(synced),data))!==JSON.stringify(synced))throw Error("Sincronização não idempotente");
+    if(new Set(synced.nodes.map(n=>n.id)).size!==synced.nodes.length)throw Error("IDs duplicados");
+    const fixture=copy(data);
+    fixture.characterOverrides={...fixture.characterOverrides,"Teste Público":{created:true},"Teste Excluído":{created:true,deleted:true},"Teste Mestre":{created:true,privateRuntime:true},"Teste Spoiler":{created:true}};
+    fixture.characterTaxonomy.characters={...fixture.characterTaxonomy.characters,"Teste Público":{visibility:"public",nuclei:["queen"]},"Teste Excluído":{visibility:"public"},"Teste Mestre":{visibility:"master"},"Teste Spoiler":{visibility:"spoiler"}};
+    const first=ctx.syncCharacterRegistry(copy(original),fixture);
+    const second=ctx.syncCharacterRegistry(copy(original),fixture);
+    const node=first.nodes.find(n=>n.ref==="Teste Público");
+    if(!node||!node.nuclei.includes("queen")||first.nodes.some(n=>["Teste Excluído","Teste Mestre","Teste Spoiler"].includes(n.ref)))throw Error("Visibilidade ou tombstone desrespeitados");
+    if(node.id!==second.nodes.find(n=>n.ref==="Teste Público")?.id)throw Error("ID automático instável");
+    ctx.window.TerraOmegaData=fixture;
+    if(!ctx.registryNodeAllowed(node))throw Error("Nó público não permitido");
+    fixture.characterOverrides["Teste Público"].deleted=true;
+    if(ctx.registryNodeAllowed(node))throw Error("Tombstone ainda visível");
+    delete fixture.characterOverrides["Teste Público"].deleted;
+    fixture.characterTaxonomy.characters["Teste Público"].visibility="master";
+    if(ctx.registryNodeAllowed(node))throw Error("Perfil restrito visível no modo público");
+    fixture.characterTaxonomy.characters["Teste Público"].visibility="public";
+    fixture.characterTaxonomy.characters["Teste Público"].nuclei=["gotham"];
+    const updated=ctx.syncCharacterRegistry(first,fixture);
+    if(!updated.nodes.find(n=>n.id===node.id)?.nuclei.includes("gotham"))throw Error("Mudança de núcleo automático não refletida");
+    pass("Grafo: "+names.length+" fichas públicas cobertas, "+synced.nodes.length+" nós e "+synced.edges.length+" relações; IDs estáveis, tombstones, visibilidade e preservação validados");
+    const pStart=source.indexOf("function projectGraphLayout("),pEnd=source.indexOf('var graphPerspective="published";',pStart);
+    if(pStart<0||pEnd<0)throw Error("Perspectivas do grafo ausentes");
+    vm.runInContext(source.slice(pStart,pEnd),ctx);
+    const before=JSON.stringify(synced);
+    const root=synced.nodes.find(n=>synced.edges.some(e=>e.from===n.id||e.to===n.id));
+    for(const mode of ["nuclei","general","individual"]){
+      const view=ctx.projectGraphLayout(synced,mode,root?.id,"all");
+      const ids=new Set(view.nodes.map(n=>n.id));
+      if(view.nodes.some(n=>!Number.isFinite(n.x)||!Number.isFinite(n.y))||new Set(view.nodes.map(n=>n.x+","+n.y)).size!==view.nodes.length)throw Error("Coordenadas inválidas/duplicadas: "+mode);
+      if(view.edges.some(e=>!ids.has(e.from)||!ids.has(e.to)))throw Error("Relação sem extremidade: "+mode);
+      if(mode!=="individual"&&(view.nodes.length!==synced.nodes.length||JSON.stringify(view.edges)!==JSON.stringify(synced.edges)))throw Error("Perspectiva perdeu entidades ou relações: "+mode);
+      if(mode==="individual"&&(!root||view.nodes[0]?.id!==root.id||view.nodes[0]?.x!==0||view.nodes[0]?.y!==0||view.edges.some(e=>e.from!==root.id&&e.to!==root.id)))throw Error("Visão individual não centralizada");
+    }
+    if(JSON.stringify(synced)!==before)throw Error("Perspectiva modificou grafo autoral");
+    pass("Grafo 3.0: perspectivas determinísticas, coordenadas distintas, relações preservadas e layout autoral imutável");
+    const demo={nodes:["a","b","c","d","e","hidden"].map(id=>({id,label:id,kind:"custom",r:38,visibility:id==="hidden"?"master":"public"})),edges:[
+      {id:"ab",from:"a",to:"b",type:"family",directed:true,visibility:"public"},
+      {id:"bc",from:"b",to:"c",type:"mentor",visibility:"public"},
+      {id:"cd",from:"c",to:"d",type:"family",visibility:"public"},
+      {id:"ah",from:"a",to:"hidden",type:"family",visibility:"master"},
+      {id:"hd",from:"hidden",to:"d",type:"family",visibility:"public"},
+      {id:"ad",from:"a",to:"d",type:"family",visibility:"spoiler"}
+    ],nuclei:[],quadrants:[]};
+    const authStart=source.indexOf("function authorizedGraph(){"),authEnd=source.indexOf("function viewGraph(){",authStart);
+    ctx.graphData=demo;ctx.window.TerraOmegaData={};
+    vm.runInContext(source.slice(authStart,authEnd),ctx);
+    const safe=ctx.authorizedGraph(),path=ctx.shortestGraphPath(safe,"a","d","all");
+    if(path?.hops!==3||JSON.stringify(path.nodeIds)!==JSON.stringify(["a","b","c","d"])||JSON.stringify(path.edgeIds)!==JSON.stringify(["ab","bc","cd"]))throw Error("Menor caminho incorreto ou vínculo restrito usado");
+    if(ctx.shortestGraphPath(safe,"a","e","all")!==null||ctx.shortestGraphPath(safe,"a","hidden","all")!==null||ctx.shortestGraphPath(safe,"a","d","family")!==null)throw Error("Caminho inexistente/restrito não respeitado");
+    if(ctx.shortestGraphPath(safe,"d","a","all")?.hops!==3)throw Error("Travessia narrativa bilateral falhou");
+    const levels=[1,2,3].map(depth=>ctx.projectGraphLayout(safe,"individual","a","all",depth,"all").nodes.length);
+    if(JSON.stringify(levels)!==JSON.stringify([2,3,4]))throw Error("Profundidade do grafo incorreta");
+    if(ctx.projectGraphLayout(safe,"individual","a","all",3,"family").nodes.length!==2)throw Error("Profundidade ignorou filtro de relação");
+    pass("Grafo 3.0: menor caminho, profundidade 1–3, filtros e exclusão de atalhos restritos validados");
+    const large={nodes:Array.from({length:600},(_,i)=>({id:"n"+i,label:"Entidade "+i,r:38,nuclei:["n"+(i%13)]})),edges:Array.from({length:2400},(_,i)=>({id:"e"+i,from:"n"+(i%600),to:"n"+((i%600+1+Math.floor(i/600))%600),type:"ally"})),quadrants:[],nuclei:Array.from({length:13},(_,i)=>({id:"n"+i,label:"Núcleo "+i,color:"#777777"}))};
+    const beforeLarge=JSON.stringify(large);
+    for(const mode of ["nuclei","general","individual"]){
+      const v=ctx.projectGraphLayout(large,mode,"n0","all",3,"all");
+      const ids=new Set(v.nodes.map(n=>n.id));
+      if(v.nodes.some(n=>!Number.isFinite(n.x)||!Number.isFinite(n.y))||new Set(v.nodes.map(n=>n.x+","+n.y)).size!==v.nodes.length||v.edges.some(e=>!ids.has(e.from)||!ids.has(e.to)))throw Error("Geometria inválida em rede ampliada: "+mode);
+      if(mode!=="individual"&&(v.nodes.length!==600||v.edges.length!==2400))throw Error("Perda de entidades em rede ampliada");
+    }
+    if(JSON.stringify(large)!==beforeLarge)throw Error("Rede ampliada modificada");
+    pass("Grafo 3.0: projeções de 600 entidades e 2400 relações sem perdas ou coordenadas duplicadas");
+  }catch(error){fail("Sincronização do grafo: "+error.message);}
+}
+
 function checkDynamicGraphNuclei(data){
   const graph=data.graphOverride&&Array.isArray(data.graphOverride.nodes)?data.graphOverride:data.defaultGraph;
   if(!graph){ fail("Grafo ausente na validação de núcleos"); return; }
@@ -1496,9 +1600,9 @@ function checkDynamicGraphNuclei(data){
   const nuclei=Array.isArray(graph.nuclei)?graph.nuclei:[];
   const ids=new Set(nuclei.map(item=>String(item&&item.id||"")).filter(Boolean));
   if(!ids.has("queen")) fail("Núcleo Família Queen ausente");
-  if(!ids.has("wayne")) fail("Núcleo Família Wayne ausente");
-  if(!ids.has("marciano")) fail("Núcleo Marciano ausente");
-  if(!ids.has("lobo")) fail("Núcleo Prazo de Lobo ausente");
+  if(!ids.has("gotham")) fail("Núcleo Bat Família ausente");
+  if(!ids.has("martian")) fail("Núcleo Marcianos ausente");
+  if(!ids.has("lobo-cadmus")) fail("Núcleo Projeto Sumdac ausente");
   if(!ids.has("vanguard-bay")) fail("Núcleo Vanguard Bay ausente");
 
   if(data.vanguardGraphLayer){
@@ -2267,7 +2371,7 @@ function checkCampaignHub(){
  const visible=rows([{id:"a",realDate:"2026-01-01",visibility:"public"},{id:"b",realDate:"2026-02-01",visibility:"master"},{id:"c",realDate:"2026-03-01",visibility:"spoiler"},{id:"d",realDate:"2026-04-01"},{id:"e",realDate:"2026-05-01",visibility:"public"}]);
  if(visible.map(x=>x.id).join("")!=="ea"||!src.includes("publicCampaignRows(publicSessions)")||!src.includes("epoch!==privateSessionEpoch"))fail("Central da campanha: privacidade/ordenação");
  else pass("Central da campanha: somente sessões explicitamente públicas");
- if(!g.includes("displayNodes.get(edge.from)")||!g.includes("visibleEdges(nodeIds,displayNodes)"))fail("Grafo: índice de nós não aplicado");
+ if(!g.includes("displayNodes.get(edge.from)")||!g.includes("visibleEdges(nodeIds,displayNodes,view)")||!g.includes("curveForEdge(a,b,index,view,bounds,zonesById)"))fail("Grafo: índice de nós não aplicado");
  else pass("Grafo: acesso indexado a nós durante renderização");
 }
 checkCampaignHub();
@@ -2332,6 +2436,8 @@ function checkJluTensionAndRestrictions(){
 checkJluTensionAndRestrictions();
 const authTest=spawnSync(process.execPath,["scripts/test-editor-auth.mjs"],{encoding:"utf8"});
 if(authTest.status!==0)fail("Autenticação isolada: "+String(authTest.stderr||authTest.stdout).trim());else pass(authTest.stdout.trim());
+const graphSecurityTest=spawnSync(process.execPath,["scripts/test-graph-security.mjs"],{encoding:"utf8"});
+if(graphSecurityTest.status!==0)fail("Segurança do grafo: "+String(graphSecurityTest.stderr||graphSecurityTest.stdout).trim());else pass(graphSecurityTest.stdout.trim());
 const privacyTest=spawnSync(process.execPath,["scripts/test-privacy-boundaries.mjs"],{encoding:"utf8"});
 if(privacyTest.status!==0)fail("Privacidade isolada: "+String(privacyTest.stderr||privacyTest.stdout).trim());else pass(privacyTest.stdout.trim());
 const recoveryTest=spawnSync(process.execPath,["scripts/test-recovery.mjs"],{encoding:"utf8"});
@@ -2362,6 +2468,7 @@ checkSessions(data,characters);
 checkTimeline(data,characters);
 checkGraph(data);
 checkDynamicGraphNuclei(data);
+checkGraphRegistrySync(data);
 checkOrganizations(data);
 checkOrganizationEditor(data);
 checkModuleRegistry();

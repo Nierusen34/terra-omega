@@ -17,10 +17,10 @@ function decode(value){
   return Buffer.from(String(value || ""),"base64url");
 }
 
-export async function readPrivateCharacterData(){
+export async function readPrivateCharacterData(ref){
   let file;
   try {
-    file = await readTextFile(PRIVATE_CHARACTER_DATA_PATH);
+    file = await readTextFile(PRIVATE_CHARACTER_DATA_PATH,ref);
   } catch(error){
     if(error && error.status === 404) return {characters:{}};
     throw error;

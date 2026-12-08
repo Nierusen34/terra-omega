@@ -79,6 +79,19 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     await page.reload({waitUntil:"domcontentloaded"});
     await expect(page.locator(".masthead")).toBeVisible();
     await expect(page.locator("#pwaNetworkStatus")).toBeVisible();
+    await page.evaluate(()=>{location.hash="#/universo/relacoes";});
+    await expect(page.locator("#graphSvg")).toBeVisible();
+    await page.locator("#graphPerspective").selectOption("nuclei");
+    await expect(page.locator("#graphCanvasTitle")).toHaveText("Mapa por núcleos");
+    const offline=await page.evaluate(()=>window.TerraOmegaApp.graph.getAuthorizedData());
+    expect(offline.nodes.length).toBeGreaterThan(38);
+    expect(offline.nodes.every(n=>n.visibility==="public")).toBe(true);
+    expect(offline.edges.every(e=>e.visibility==="public")).toBe(true);
+    await page.locator("#graphExplorer > summary").click();
+    await page.locator("#graphPathFrom").selectOption("oliver");
+    await page.locator("#graphPathTo").selectOption("jason");
+    await page.locator("#graphPathFind").click();
+    await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
   }finally{
     await page.context().setOffline(false);
   }
@@ -773,7 +786,7 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
   await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
   await expect(page.locator("#adminPanel details[data-admin-module]")).toHaveCount(0);
   await expect(page.locator('#adminPanel [data-admin-action="characters"]')).toBeVisible();
-  await expect(page.locator('#adminPanel [data-admin-action="history"]')).toBeVisible();
+  await expect(page.locator('#adminPanel [data-admin-module="history"]')).toBeVisible();
   await expect(page.locator('#adminPanel [data-admin-action="static-vault-migrate"]')).toHaveCount(0);
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.close());
 
@@ -1090,4 +1103,170 @@ test("JLU: ficha e catálogo reabrem offline após carregamento inicial",async({
     await page.locator("#jluReferenceDialog [data-ref-query]").fill("Hidrocinese");
     await expect(page.locator("#jluReferenceDialog [data-ref-results]")).toContainText("Hidrocinese");
   }finally{await page.context().setOffline(false);}
+});
+
+
+test("grafo sincroniza cadastro público sem inventar relações nem expor fichas restritas",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const initial=await page.evaluate(()=>{
+    const app=window.TerraOmegaApp,data=window.TerraOmegaData,g=app.graph.getData();
+    const publicNames=Object.entries(data.characterOverrides||{}).filter(([name,p])=>p?.created&&!p.deleted&&!p.privateRuntime&&(!data.characterTaxonomy.characters[name]?.visibility||data.characterTaxonomy.characters[name].visibility==="public")).map(([name])=>name);
+    return {covered:publicNames.every(name=>g.nodes.some(n=>n.kind==="character"&&n.ref===name)),edges:g.edges.map(e=>e.id),unique:new Set(g.nodes.map(n=>n.id)).size===g.nodes.length};
+  });
+  expect(initial.covered).toBe(true);expect(initial.unique).toBe(true);
+  const id=await page.evaluate(()=>{
+    const d=window.TerraOmegaData,a=window.TerraOmegaApp;
+    for(const [name,level] of [["Teste Grafo Público","public"],["Teste Grafo Mestre","master"],["Teste Grafo Spoiler","spoiler"]]){
+      d.characterOverrides[name]={created:true,card:{codename:""},sections:[],privateRuntime:level==="master"};
+      d.characterTaxonomy.characters[name]={visibility:level,nuclei:["bloody-mary"]};
+    }
+    document.dispatchEvent(new CustomEvent("terra-omega:characters-rendered"));
+    a.graph.setNucleus("bloody-mary");
+    return a.graph.getData().nodes.find(n=>n.ref==="Teste Grafo Público")?.id;
+  });
+  expect(id).toBeTruthy();
+  await expect(page.locator('#graphSvg [data-node-id="'+id+'"]')).toHaveCount(1);
+  const after=await page.evaluate(()=>{
+    const g=window.TerraOmegaApp.graph.getData();
+    return {edges:g.edges.map(e=>e.id),restricted:g.nodes.some(n=>["Teste Grafo Mestre","Teste Grafo Spoiler"].includes(n.ref))};
+  });
+  expect(after.edges).toEqual(initial.edges);expect(after.restricted).toBe(false);
+  await page.evaluate(()=>{
+    window.TerraOmegaData.characterOverrides["Teste Grafo Público"]={deleted:true};
+    document.dispatchEvent(new CustomEvent("terra-omega:characters-rendered"));
+  });
+  await expect(page.locator('#graphSvg [data-node-id="'+id+'"]')).toHaveCount(0);
+  await expectNoPageErrors(errors);
+});
+
+
+test("Grafo 3.0 alterna perspectivas sem alterar coordenadas ou relações publicadas",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const initial=await page.evaluate(()=>window.TerraOmegaApp.graph.getData());
+  const select=page.locator("#graphPerspective");
+  await expect(select).toHaveValue("published");
+  await select.selectOption("nuclei");
+  await expect(page.locator("#graphCanvasTitle")).toHaveText("Mapa por núcleos");
+  const clustered=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
+  expect(clustered.nodes.length).toBe(initial.nodes.filter(n=>n.visibility==="public").length);
+  expect(clustered.quadrants.length).toBeGreaterThan(5);
+  expect(new Set(clustered.nodes.map(n=>n.x+","+n.y)).size).toBe(clustered.nodes.length);
+  await select.selectOption("general");
+  const general=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
+  expect(general.nodes.map(n=>n.id).sort()).toEqual(clustered.nodes.map(n=>n.id).sort());
+  expect(general.edges.map(e=>e.id).sort()).toEqual(clustered.edges.map(e=>e.id).sort());
+  expect(general.quadrants.some(q=>q.id==="isolated")).toBe(true);
+  await select.selectOption("individual");
+  await expect(page.locator("#graphIndividualRoot")).toBeVisible();
+  await page.locator("#graphIndividualRoot").selectOption("oliver");
+  const individual=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
+  expect(individual.nodes.find(n=>n.id==="oliver")).toMatchObject({x:0,y:0});
+  expect(individual.edges.length).toBeGreaterThan(0);
+  expect(individual.edges.every(e=>e.from==="oliver"||e.to==="oliver")).toBe(true);
+  expect(individual.nodes.length).toBe(new Set(["oliver",...individual.edges.flatMap(e=>[e.from,e.to])]).size);
+  await select.selectOption("published");
+  expect(await page.evaluate(()=>window.TerraOmegaApp.graph.getData())).toEqual(initial);
+  await expect(page.locator("#graphIndividualRoot")).toBeHidden();
+  const dimensions=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport+4);
+  await expectNoPageErrors(errors);
+});
+
+
+test("Grafo 3.0 explora caminhos, profundidade, lista e limites de visibilidade",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  await page.locator("#graphExplorer > summary").click();
+  await expect(page.locator("#graphEntityList button").first()).toBeVisible();
+  const fixture=await page.evaluate(()=>{
+    const d=window.TerraOmegaData,g=window.TerraOmegaApp.graph.getData();
+    const isolated=g.nodes.find(n=>n.visibility==="public"&&!g.edges.some(e=>e.from===n.id||e.to===n.id));
+    if(!isolated)throw Error("Fixture exige entidade isolada");
+    d.graphOverride=JSON.parse(JSON.stringify(g));
+    d.graphOverride.edges.push({id:"test-hidden-shortcut",from:"oliver",to:isolated.id,type:"ally",label:"Vínculo fictício de teste",visibility:"spoiler",directed:true,strength:3});
+    document.dispatchEvent(new CustomEvent("terra-omega:runtime-data-loaded"));
+    return {isolated:isolated.id};
+  });
+  const from=page.locator("#graphPathFrom"),to=page.locator("#graphPathTo");
+  await from.selectOption("oliver");
+  await to.selectOption("jason");
+  await page.locator("#graphPathFind").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
+  await expect(page.locator("#graphSvg .graph-edge-group.path-relevant")).toHaveCount(2);
+  await expect(page.locator("#graphPathResult button")).toHaveCount(3);
+  await page.locator("#graphPathClear").click();
+  await expect(page.locator("#graphSvg .path-relevant")).toHaveCount(0);
+  await to.selectOption(fixture.isolated);
+  await page.locator("#graphPathFind").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("Nenhum caminho registrado");
+  await page.locator("#spoilerToggle").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("1 vínculo(s)");
+  await expect(page.locator("#graphSvg .graph-edge-group.path-relevant")).toHaveCount(1);
+  await page.locator("#spoilerToggle").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("Nenhum caminho registrado");
+  await expect(page.locator("#graphSvg [data-edge-id=test-hidden-shortcut]")).toHaveCount(0);
+  await page.locator("#graphPerspective").selectOption("individual");
+  await page.locator("#graphIndividualRoot").selectOption("oliver");
+  await page.locator("#graphExploreDepth").selectOption("1");
+  const direct=await page.locator("#graphSvg [data-node-id]").count();
+  await page.locator("#graphExploreDepth").selectOption("2");
+  expect(await page.locator("#graphSvg [data-node-id]").count()).toBeGreaterThan(direct);
+  await page.locator("#graphExploreDepth").selectOption("3");
+  expect(await page.locator("#graphSvg [data-node-id]").count()).toBeGreaterThan(direct);
+  await page.locator("#graphPerspective").selectOption("general");
+  await page.locator("#graphSearch").fill("Oliver");
+  const list=page.locator("#graphEntityList [data-graph-explore-node=oliver]");
+  await expect(list).toBeVisible();await list.click();
+  await expect(page.locator("#graphInspector")).toContainText("OLIVER");
+  await expectNoPageErrors(errors);
+});
+
+
+test("Grafo 3.0 carrega revisão autenticada, preserva rascunho em conflito e encerra editor no logout",async({page})=>{
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!window.TerraOmegaApp.runtimeData.isLoading())).toBe(true);
+  await page.evaluate(async()=>{
+    const app=window.TerraOmegaApp;
+    await app.adminLoader.load();
+    let authenticated=true;
+    app.backend.isConfigured=()=>true;
+    app.backend.isAuthenticated=()=>authenticated;
+    app.backend.health=async()=>({ok:true,relations_graph_v3:true,graph_nuclei_v1:true,relations_entity_editor:true,media_library_v1:true,graph_independent_media:true,visibility_system:"public-spoiler-master",secure_master_relations:true,graph_revision_v1:true});
+    const base=app.graph.getData();
+    window.__graphRevisionCalls=[];
+    app.backend.request=async(path,options)=>{
+      if(path==="/api/graph"){
+        window.__graphRevisionCalls.push({method:options.method,body:options.body});
+        if(options.method==="GET")return {ok:true,graph:base,revision:"synthetic-revision-1"};
+        throw Object.assign(new Error("O grafo mudou. Seu rascunho não foi salvo."),{status:409});
+      }
+      if(String(path).startsWith("/api/master"))return {content:{characters:{},graph:{nodes:[],edges:[]}}};
+      return {ok:true};
+    };
+    window.__graphLogout=()=>{authenticated=false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));};
+    document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));
+    await app.graph.openLayout();
+  });
+  await expect(page.locator("#graphEditorModal")).toHaveClass(/show/);
+  await page.locator("#graphEditorAdd").click();
+  const count=await page.locator("#graphLayoutSvg [data-layout-node-id]").count();
+  await page.locator("#graphSaveBtn").click();
+  await expect.poll(()=>page.evaluate(()=>window.__graphRevisionCalls.some(r=>r.method==="POST"))).toBe(true);
+  const sent=await page.evaluate(()=>window.__graphRevisionCalls.find(r=>r.method==="POST").body);
+  expect(sent.revision).toBe("synthetic-revision-1");
+  expect(sent.graph.nodes.length).toBe(count);
+  expect(sent.removedPrivateIds).toEqual([]);
+  await expect(page.locator("#graphEditorModal")).toHaveClass(/show/);
+  await expect(page.locator("#graphLayoutSvg [data-layout-node-id]")).toHaveCount(count);
+  await page.evaluate(()=>window.__graphLogout());
+  await expect(page.locator("#graphEditorModal")).not.toHaveClass(/show/);
 });

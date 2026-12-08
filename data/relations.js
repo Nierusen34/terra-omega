@@ -14,19 +14,59 @@ window.TerraOmegaData.defaultGraph = {
       "color": "#c45a1c"
     },
     {
-      "id": "wayne",
-      "label": "Família Wayne",
-      "color": "#0064a8"
+      "id": "lobo-cadmus",
+      "label": "Projeto Sumdac",
+      "color": "#7a4aff"
     },
     {
-      "id": "marciano",
-      "label": "Núcleo Marciano",
+      "id": "martian",
+      "label": "Marcianos",
       "color": "#0a8a4a"
     },
     {
-      "id": "lobo",
-      "label": "Prazo de Lobo",
-      "color": "#7a4aff"
+      "id": "salvatierras",
+      "label": "Salvatierras",
+      "color": "#a24f2d"
+    },
+    {
+      "id": "bloody-mary",
+      "label": "Bloody Mary",
+      "color": "#a61b36"
+    },
+    {
+      "id": "jlu",
+      "label": "Liga da Justiça",
+      "color": "#315e9b"
+    },
+    {
+      "id": "gotham",
+      "label": "Bat Família",
+      "color": "#0064a8"
+    },
+    {
+      "id": "ilha-solara",
+      "label": "Ilha Solara",
+      "color": "#b58534"
+    },
+    {
+      "id": "a-muralha",
+      "label": "A Muralha",
+      "color": "#796b62"
+    },
+    {
+      "id": "coral-gate",
+      "label": "Coral Gate",
+      "color": "#338184"
+    },
+    {
+      "id": "downtown",
+      "label": "Downtown",
+      "color": "#6976aa"
+    },
+    {
+      "id": "o-dique",
+      "label": "O Dique",
+      "color": "#517154"
     },
     {
       "id": "vanguard-bay",
@@ -46,8 +86,8 @@ window.TerraOmegaData.defaultGraph = {
       "bg": "rgba(196,90,28,.05)"
     },
     {
-      "id": "wayne",
-      "title": "FAMÍLIA WAYNE",
+      "id": "gotham",
+      "title": "BAT FAMÍLIA",
       "x": 510,
       "y": 20,
       "w": 470,
@@ -56,8 +96,8 @@ window.TerraOmegaData.defaultGraph = {
       "bg": "rgba(0,100,168,.05)"
     },
     {
-      "id": "marciano",
-      "title": "NÚCLEO MARCIANO",
+      "id": "martian",
+      "title": "MARCIANOS",
       "x": 20,
       "y": 380,
       "w": 470,
@@ -66,8 +106,8 @@ window.TerraOmegaData.defaultGraph = {
       "bg": "rgba(10,138,74,.05)"
     },
     {
-      "id": "lobo",
-      "title": "PRAZO DE LOBO",
+      "id": "lobo-cadmus",
+      "title": "PROJETO SUMDAC",
       "x": 510,
       "y": 380,
       "w": 470,
@@ -214,7 +254,8 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "wayne"
+        "jlu",
+        "gotham"
       ]
     },
     {
@@ -240,7 +281,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "wayne"
+        "gotham"
       ]
     },
     {
@@ -266,7 +307,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "wayne"
+        "gotham"
       ]
     },
     {
@@ -292,7 +333,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "wayne"
+        "gotham"
       ]
     },
     {
@@ -318,7 +359,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "wayne"
+        "gotham"
       ]
     },
     {
@@ -344,7 +385,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "marciano"
+        "martian"
       ]
     },
     {
@@ -370,7 +411,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "marciano"
+        "martian"
       ]
     },
     {
@@ -396,7 +437,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "marciano"
+        "martian"
       ]
     },
     {
@@ -422,7 +463,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "marciano"
+        "martian"
       ]
     },
     {
@@ -448,7 +489,8 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "marciano"
+        "martian",
+        "jlu"
       ]
     },
     {
@@ -474,7 +516,8 @@ window.TerraOmegaData.defaultGraph = {
       "r": 44,
       "visibility": "public",
       "nuclei": [
-        "lobo"
+        "jlu",
+        "lobo-cadmus"
       ]
     },
     {
@@ -500,7 +543,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 44,
       "visibility": "public",
       "nuclei": [
-        "lobo"
+        "lobo-cadmus"
       ]
     },
     {
@@ -526,7 +569,8 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "lobo"
+        "lobo-cadmus",
+        "jlu"
       ]
     },
     {
@@ -552,7 +596,8 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "lobo"
+        "lobo-cadmus",
+        "jlu"
       ]
     },
     {
@@ -578,7 +623,8 @@ window.TerraOmegaData.defaultGraph = {
       "r": 38,
       "visibility": "public",
       "nuclei": [
-        "lobo"
+        "lobo-cadmus",
+        "jlu"
       ]
     },
     {
@@ -593,7 +639,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 34,
       "visibility": "public",
       "nuclei": [
-        "vanguard-bay"
+        "ilha-solara"
       ]
     },
     {
@@ -608,7 +654,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 34,
       "visibility": "public",
       "nuclei": [
-        "vanguard-bay"
+        "a-muralha"
       ]
     },
     {
@@ -623,7 +669,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 34,
       "visibility": "public",
       "nuclei": [
-        "vanguard-bay"
+        "a-muralha"
       ]
     },
     {
@@ -638,7 +684,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 34,
       "visibility": "public",
       "nuclei": [
-        "vanguard-bay"
+        "coral-gate"
       ]
     },
     {
@@ -653,7 +699,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 34,
       "visibility": "public",
       "nuclei": [
-        "vanguard-bay"
+        "o-dique"
       ]
     },
     {
@@ -668,7 +714,7 @@ window.TerraOmegaData.defaultGraph = {
       "r": 34,
       "visibility": "public",
       "nuclei": [
-        "vanguard-bay"
+        "downtown"
       ]
     },
     {
