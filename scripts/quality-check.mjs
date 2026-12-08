@@ -952,7 +952,7 @@ function checkGraph(data){
      !graphRuntime.includes("setGraphNucleus") ||
      !graphRuntime.includes("setGraphNucleusMode") ||
      !graphRuntime.includes("graphViewportAspect") ||
-     !graphRuntime.includes("enquadramento automático centralizado") ||
+     !graphRuntime.includes('mode==="compact"') || !graphRuntime.includes("compactScope") ||
      !graphRuntime.includes("nucleusChecklist") ||
      !graphRuntime.includes('addEventListener("pointerdown"') ||
      !graphRuntime.includes("smartArrangeGraph")){
@@ -1546,7 +1546,7 @@ function checkGraphRegistrySync(data){
     const updated=ctx.syncCharacterRegistry(first,fixture);
     if(!updated.nodes.find(n=>n.id===node.id)?.nuclei.includes("gotham"))throw Error("Mudança de núcleo automático não refletida");
     pass("Grafo: "+names.length+" fichas públicas cobertas, "+synced.nodes.length+" nós e "+synced.edges.length+" relações; IDs estáveis, tombstones, visibilidade e preservação validados");
-    const pStart=source.indexOf("function projectGraphLayout("),pEnd=source.indexOf('var graphPerspective="published";',pStart);
+    const pStart=source.indexOf("function projectGraphLayout("),pEnd=source.indexOf('var graphPerspective="nuclei";',pStart);
     if(pStart<0||pEnd<0)throw Error("Perspectivas do grafo ausentes");
     vm.runInContext(source.slice(pStart,pEnd),ctx);
     const before=JSON.stringify(synced);
@@ -1590,6 +1590,15 @@ function checkGraphRegistrySync(data){
     }
     if(JSON.stringify(large)!==beforeLarge)throw Error("Rede ampliada modificada");
     pass("Grafo 3.0: projeções de 600 entidades e 2400 relações sem perdas ou coordenadas duplicadas");
+    const selected=synced.nodes.filter(n=>(n.nuclei||[]).includes("queen")),selectedIds=new Set(selected.map(n=>n.id));
+    const local={...synced,nodes:selected,edges:synced.edges.filter(e=>selectedIds.has(e.from)&&selectedIds.has(e.to)),quadrants:[]};
+    for(const mobile of [false,true]){
+      const v=ctx.projectGraphLayout(local,"compact","","queen",1,"all",mobile);
+      if(v.nodes.length!==selected.length||JSON.stringify(v.edges)!==JSON.stringify(local.edges))throw Error("Projeção local perdeu informações");
+      if(v.nodes.some(n=>Math.abs(n.x)>500||Math.abs(n.y)>800))throw Error("Projeção local continua dispersa");
+      if(new Set(v.nodes.map(n=>n.x+","+n.y)).size!==v.nodes.length)throw Error("Nós locais sobrepostos");
+    }
+    pass("Grafo: núcleo compacto em desktop/mobile, sem deslocamentos de staging");
   }catch(error){fail("Sincronização do grafo: "+error.message);}
 }
 

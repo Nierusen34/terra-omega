@@ -81,7 +81,8 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     await expect(page.locator("#pwaNetworkStatus")).toBeVisible();
     await page.evaluate(()=>{location.hash="#/universo/relacoes";});
     await expect(page.locator("#graphSvg")).toBeVisible();
-    await page.locator("#graphPerspective").selectOption("nuclei");
+    await expect(page.locator("#graphPerspective")).toHaveValue("nuclei");
+    await page.locator("#graphNucleusMobileSelect").selectOption("all");
     await expect(page.locator("#graphCanvasTitle")).toHaveText("Mapa por núcleos");
     const offline=await page.evaluate(()=>window.TerraOmegaApp.graph.getAuthorizedData());
     expect(offline.nodes.length).toBeGreaterThan(38);
@@ -89,7 +90,7 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     expect(offline.edges.every(e=>e.visibility==="public")).toBe(true);
     await page.locator("#graphExplorer > summary").click();
     await page.locator("#graphPathFrom").selectOption("oliver");
-    await page.locator("#graphPathTo").selectOption("jason");
+    await page.locator("#graphPathTo").selectOption("bruce");
     await page.locator("#graphPathFind").click();
     await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
   }finally{
@@ -321,6 +322,7 @@ test("Relações renderiza Armek com mídia independente e painel de inspeção"
   const graph=page.locator("#graphSvg");
   await expect(graph).toBeVisible();
 
+  await page.locator("#graphPerspective").selectOption("published");
   const armek=graph.locator('[data-node-id="armek"]');
   await expect(armek).toBeVisible();
 
@@ -375,6 +377,7 @@ test("editor conecta duas entidades diretamente pelo mapa",async({page})=>{
     if(app.privateContent) app.privateContent.reload=async()=>null;
     document.dispatchEvent(new CustomEvent("terra-omega:auth-changed",{detail:{authenticated:true}}));
 
+    app.graph.setPerspective("published");
     const data=app.graph.getData();
     const nodes=data.nodes.filter(n=>n.visibility==="public").slice(0,40);
     const quadrant=node=>data.quadrants.find(q=>
@@ -437,6 +440,7 @@ test("grafo oferece foco, tela cheia, ajuste e pan zoom expansível",async({page
   await expect(graph).toBeVisible();
 
   const focusId=await page.evaluate(()=>{
+    window.TerraOmegaApp.graph.setPerspective("published");
     const data=window.TerraOmegaApp.graph.getData();
     const visible=data.nodes.filter(n=>n.visibility==="public");
     return visible.find(node=>{
@@ -529,6 +533,8 @@ test("visitante pode mover nós localmente e restaurar o layout publicado",async
 
   const graph=page.locator("#graphSvg");
   await expect(graph).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  await page.locator("#graphPerspective").selectOption("published");
   const node=graph.locator('[data-node-id="oliver"]');
   await expect(node).toBeVisible();
   await expect(node.locator(".graph-node-drag-hit")).toHaveCSS("touch-action","none");
@@ -562,8 +568,8 @@ test("visitante pode mover nós localmente e restaurar o layout publicado",async
       fire("pointerup",sx+70,sy+42,0);
     });
   }else{
-    const box=await node.locator(".graph-node-drag-hit").boundingBox();
-    expect(box).not.toBeNull();
+    let box;
+    await expect.poll(async()=>{box=await node.locator(".graph-node-drag-hit").boundingBox();return !!box&&box.width>0;}).toBe(true);
     const sx=box.x+box.width/2;
     const sy=box.y+box.height/2;
     await page.mouse.move(sx,sy);
@@ -1150,8 +1156,8 @@ test("Grafo 3.0 alterna perspectivas sem alterar coordenadas ou relações publi
   await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
   const initial=await page.evaluate(()=>window.TerraOmegaApp.graph.getData());
   const select=page.locator("#graphPerspective");
-  await expect(select).toHaveValue("published");
-  await select.selectOption("nuclei");
+  await expect(select).toHaveValue("nuclei");
+  await page.locator("#graphNucleusMobileSelect").selectOption("all");
   await expect(page.locator("#graphCanvasTitle")).toHaveText("Mapa por núcleos");
   const clustered=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
   expect(clustered.nodes.length).toBe(initial.nodes.filter(n=>n.visibility==="public").length);
@@ -1197,7 +1203,7 @@ test("Grafo 3.0 explora caminhos, profundidade, lista e limites de visibilidade"
   });
   const from=page.locator("#graphPathFrom"),to=page.locator("#graphPathTo");
   await from.selectOption("oliver");
-  await to.selectOption("jason");
+  await to.selectOption("bruce");
   await page.locator("#graphPathFind").click();
   await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
   await expect(page.locator("#graphSvg .graph-edge-group.path-relevant")).toHaveCount(2);
@@ -1269,4 +1275,58 @@ test("Grafo 3.0 carrega revisão autenticada, preserva rascunho em conflito e en
   await expect(page.locator("#graphLayoutSvg [data-layout-node-id]")).toHaveCount(count);
   await page.evaluate(()=>window.__graphLogout());
   await expect(page.locator("#graphEditorModal")).not.toHaveClass(/show/);
+});
+
+
+test("Grafo abre compacto e permite escolher núcleo e buscar fora dele sem zoom manual",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!window.TerraOmegaApp.runtimeData.isLoading())).toBe(true);
+  await expect(page.locator("#graphPerspective")).toHaveValue("nuclei");
+  await expect(page.locator("#graphAdvancedOptions")).not.toHaveAttribute("open","");
+  const nucleus=page.locator("#graphNucleusMobileSelect");
+  await expect(nucleus).toBeVisible();
+  await nucleus.selectOption("queen");
+  await expect(page.locator("#graphCanvasTitle")).toHaveText("Família Queen");
+  const measure=await page.evaluate(()=>{
+    const g=window.TerraOmegaApp.graph,view=g.getPerspectiveView(),source=g.getData();
+    const svg=document.getElementById("graphSvg"),rect=svg.getBoundingClientRect();
+    const hits=[...svg.querySelectorAll(".graph-node-drag-hit")].map(n=>n.getBoundingClientRect());
+    return {count:view.nodes.length,expected:source.nodes.filter(n=>n.visibility==="public"&&(n.nuclei||[]).includes("queen")).length,
+      minDiameter:Math.min(...hits.map(r=>r.width)),allInside:hits.every(r=>r.left>=rect.left-3&&r.right<=rect.right+3&&r.top>=rect.top-3&&r.bottom<=rect.bottom+3)};
+  });
+  expect(measure.count).toBe(measure.expected);
+  expect(measure.count).toBeGreaterThan(4);
+  expect(measure.minDiameter).toBeGreaterThan(38);
+  expect(measure.allInside).toBe(true);
+  await page.locator("#graphSearch").fill("Armek");
+  await expect(page.locator("#graphCanvasTitle")).toHaveText("Resultados da busca");
+  await expect(page.locator('#graphSvg [data-node-id="armek"]')).toBeVisible();
+  await page.locator("#graphSearch").fill("");
+  await expect(nucleus).toHaveValue("queen");
+  await expect(page.locator("#graphCanvasTitle")).toHaveText("Família Queen");
+  await expectNoPageErrors(errors);
+});
+
+test("Grafo preserva vínculos canônicos confirmados, direção e visibilidade",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const report=await page.evaluate(()=>{
+    const raw=window.TerraOmegaApp.graph.getData(),safe=window.TerraOmegaApp.graph.getAuthorizedData();
+    const find=(from,to)=>{const a=raw.nodes.find(n=>n.ref===from),b=raw.nodes.find(n=>n.ref===to);return raw.edges.find(e=>e.from===a?.id&&e.to===b?.id);};
+    const m=raw.nodes.find(n=>n.ref==="Misha Barqi"),alden=raw.nodes.find(n=>n.ref==="Alden Mitchell");
+    const rivalry=find("Augusto Salvatierras","Matheus Silva");
+    return {misha:!!m&&!raw.nodes.some(n=>n.ref==="Misha Balik"),aldenIsolated:!!alden&&!raw.edges.some(e=>e.from===alden.id||e.to===alden.id),
+      hank:find("Hank Philbin","Tristan Queen"),george:find("George Gandenzio Toombs","Riot"),
+      mystery:find("Personagem Misteriosa","Millie Reed"),rivalry,hiddenRivalry:!safe.edges.some(e=>e.id===rivalry?.id)};
+  });
+  expect(report.misha).toBe(true);expect(report.aldenIsolated).toBe(true);
+  expect(report.hank).toMatchObject({label:"segurança do prédio",directed:true});
+  expect(report.george).toMatchObject({label:"respeito mútuo",directed:false});
+  expect(report.mystery).toMatchObject({directed:true});
+  expect(report.rivalry).toMatchObject({visibility:"spoiler",type:"rivalry"});
+  expect(report.hiddenRivalry).toBe(true);
+  await expectNoPageErrors(errors);
 });

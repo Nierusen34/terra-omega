@@ -78,7 +78,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li><strong>Kendra (mãe adotiva):</strong> Respeito e afeto genuínos. Sente-se calmo com ela. A rebeldia dele dificilmente é direcionada a ela.</li><li><strong>Lobo:</strong> Origem genética. Promessa de caça em 2072. Riot sente raiva e é perturbado pelas memórias genéticas.</li><li><strong>Oliver, Metamorfo e Gladiador Dourado:</strong> Colegas da missão de resgate de 2022. Relação positiva, mas distante — sempre checavam com Kendra se ele estava bem.</li><li><strong>Tristan Queen:</strong> Dois estranhos que estão se ajudando em um mesmo objetivo. Riot confia em Tristan por conhecer Oliver — como se a familiaridade fosse uma garantia.</li></ul>",
+        "content": "<ul><li><strong>Kendra (mãe adotiva):</strong> Respeito e afeto genuínos. Sente-se calmo com ela. A rebeldia dele dificilmente é direcionada a ela.</li><li><strong>Lobo:</strong> Origem genética. Promessa de caça em 2072. Riot sente raiva e é perturbado pelas memórias genéticas.</li><li><strong>Oliver, Metamorfo e Gladiador Dourado:</strong> Colegas da missão de resgate de 2022. Relação positiva, mas distante — sempre checavam com Kendra se ele estava bem.</li><li><strong>Tristan Queen:</strong> Dois estranhos que estão se ajudando em um mesmo objetivo. Riot confia em Tristan por conhecer Oliver — como se a familiaridade fosse uma garantia.</li><li>George Gandenzio Toombs: respeito mútuo.</li></ul>",
         "visibility": "public",
         "position": 4
       },
@@ -676,6 +676,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Sabe tudo que precisa saber sobre a vida da Bat-Família.</p>",
         "visibility": "public",
         "position": 3
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Roselie Sterling: amizade de longa data.</li></ul>",
+        "visibility": "public",
+        "position": 4
       }
     ],
     "created": true,
@@ -772,7 +778,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Riot: respeito mútuo.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -1078,6 +1084,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Sabe os podres de todos e opera uma rede de informações valiosíssima.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Tem conhecimento da existência do fantasma de Lila Marlowe no hotel.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
       }
     ],
     "created": true,
@@ -1171,6 +1183,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Espiã corporativa que se transforma em dados vivos. Rouba informações para quem pagar melhor e opera pelo ciberespaço.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Atua de maneira independente em relação aos protagonistas até o momento.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1357,6 +1375,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Se considera o nobre protetor do bairro. Controla o contrabando em Coral Gate, mas mantém um código de honra rígido.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Augusto Salvatierras: rivalidade territorial ainda não explorada.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
       }
     ],
     "created": true,
@@ -1822,6 +1846,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Jornalista tradicional. Obcecado em provar que Leland Shaw é uma fraude.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Leland Shaw: investigação unilateral; Shaw não sabe que Osias tenta desmascará-lo.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
       }
     ],
     "created": true,
@@ -1924,7 +1954,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Irmã de Scott Sterling</li><li>Mordoma de Tristan Queen</li></ul>",
+        "content": "<ul><li>Irmã de Scott Sterling</li><li>Mordoma de Tristan Queen</li><li>Verity Pennyworth: amizade de longa data.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2013,6 +2043,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<ul><li>Filho de Alonso Salvatierras e Carmen Duarte</li><li>Neto de Santiago Salvatierras</li><li>Primo de Nicola e Gabriel Salvatierras</li><li>Irmão por parte de mãe de Isabela e Carlo Duarte</li></ul>",
         "visibility": "public",
         "position": 4
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Matheus Silva: rivalidade territorial ainda não explorada.</li></ul>",
+        "visibility": "spoiler",
+        "position": 5
       }
     ],
     "created": true,
@@ -2368,7 +2404,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Irmão mais novo de Misha Barqi, que exerce uma função materna e de responsável por ele. Malik é bastante maduro.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2382,7 +2418,7 @@ window.TerraOmegaData.characterOverrides = {
       "status": "Ativo"
     }
   },
-  "Misha Balik": {
+  "Misha Barqi": {
     "eyebrow": "A Irmã Medrosa",
     "sections": [
       {
@@ -2411,7 +2447,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Irmã mais velha de Malik Barqi; exerce uma função materna e de responsável por ele, apesar da maturidade do garoto.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2454,7 +2490,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Segurança do prédio de Tristan Queen. Trabalha para Tristan.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2497,7 +2533,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Conhece a Millie Reed</li></ul>",
+        "content": "<ul><li>Conhece Millie Reed, mas Millie não a conhece. Vínculo unilateral.</li></ul>",
         "visibility": "public",
         "position": 4
       }

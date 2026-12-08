@@ -1208,9 +1208,9 @@ window.TerraOmegaData.characterMedia = {
       }
     }
   },
-  "Misha Balik": {
+  "Misha Barqi": {
     "src": "images/characters/misha-balik.jpg",
-    "alt": "Misha Balik",
+    "alt": "Misha Barqi",
     "source": "local",
     "credit": "",
     "framing": {
