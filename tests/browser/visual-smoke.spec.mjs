@@ -90,7 +90,7 @@ test("PWA registra, expõe manifesto e mantém o núcleo público offline",async
     expect(offline.edges.every(e=>e.visibility==="public")).toBe(true);
     await page.locator("#graphExplorer > summary").click();
     await page.locator("#graphPathFrom").selectOption("oliver");
-    await page.locator("#graphPathTo").selectOption("jason");
+    await page.locator("#graphPathTo").selectOption("bruce");
     await page.locator("#graphPathFind").click();
     await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
   }finally{
@@ -1202,7 +1202,7 @@ test("Grafo 3.0 explora caminhos, profundidade, lista e limites de visibilidade"
   });
   const from=page.locator("#graphPathFrom"),to=page.locator("#graphPathTo");
   await from.selectOption("oliver");
-  await to.selectOption("jason");
+  await to.selectOption("bruce");
   await page.locator("#graphPathFind").click();
   await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
   await expect(page.locator("#graphSvg .graph-edge-group.path-relevant")).toHaveCount(2);
@@ -1305,5 +1305,27 @@ test("Grafo abre compacto e permite escolher núcleo e buscar fora dele sem zoom
   await page.locator("#graphSearch").fill("");
   await expect(nucleus).toHaveValue("queen");
   await expect(page.locator("#graphCanvasTitle")).toHaveText("Família Queen");
+  await expectNoPageErrors(errors);
+});
+
+test("Grafo preserva vínculos canônicos confirmados, direção e visibilidade",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const report=await page.evaluate(()=>{
+    const raw=window.TerraOmegaApp.graph.getData(),safe=window.TerraOmegaApp.graph.getAuthorizedData();
+    const find=(from,to)=>{const a=raw.nodes.find(n=>n.ref===from),b=raw.nodes.find(n=>n.ref===to);return raw.edges.find(e=>e.from===a?.id&&e.to===b?.id);};
+    const m=raw.nodes.find(n=>n.ref==="Misha Barqi"),alden=raw.nodes.find(n=>n.ref==="Alden Mitchell");
+    const rivalry=find("Augusto Salvatierras","Matheus Silva");
+    return {misha:!!m&&!raw.nodes.some(n=>n.ref==="Misha Balik"),aldenIsolated:!!alden&&!raw.edges.some(e=>e.from===alden.id||e.to===alden.id),
+      hank:find("Hank Philbin","Tristan Queen"),george:find("George Gandenzio Toombs","Riot"),
+      mystery:find("Personagem Misteriosa","Millie Reed"),rivalry,hiddenRivalry:!safe.edges.some(e=>e.id===rivalry?.id)};
+  });
+  expect(report.misha).toBe(true);expect(report.aldenIsolated).toBe(true);
+  expect(report.hank).toMatchObject({label:"segurança do prédio",directed:true});
+  expect(report.george).toMatchObject({label:"respeito mútuo",directed:false});
+  expect(report.mystery).toMatchObject({directed:true});
+  expect(report.rivalry).toMatchObject({visibility:"spoiler",type:"rivalry"});
+  expect(report.hiddenRivalry).toBe(true);
   await expectNoPageErrors(errors);
 });

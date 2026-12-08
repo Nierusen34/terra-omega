@@ -63,3 +63,8 @@ Base: snapshot público do grafo em data/graph-overrides.js e fallback data/rela
 - Changelog v2.2 atualizado, cache PWA invalidado; teste offline ampliado para mapa, perspectivas e busca de caminho sem acesso ao backend.
 - O Quality Gate do primeiro candidato detectou uma asserção textual obsoleta da assinatura de visibleEdges; atualizada para verificar o índice e o reuso de geometria, além do teste de rede ampliada.
 - Publicação somente após Quality Gate e suíte integrada aprovados para a revisão final, com checkpoint Vercel e confirmação da versão de produção. Não há criação inferida de vínculos; a revisão semântica do cânone depende de aprovação do Mestre. O cofre real não foi aberto.
+
+## Consolidação canônica — revisão de usabilidade
+- Mestre confirmou Hank como segurança do prédio de Tristan; respeito mútuo George/Riot; responsabilidade materna de Misha sobre Malik; rivalidade territorial Augusto/Matheus ainda não explorada; Alia independente dos protagonistas; Shaw desconhece a investigação de Osias; Silas sabe de Lila; amizade antiga de Roselie e Verity.
+- Relações documentadas em fichas, cronologia, sessões e cadastros de instituições foram aprovadas. Hipóteses restantes não foram inseridas. Rivalidade ainda não explorada, conhecimento de Silas e organizações previamente Spoiler mantidos nesse nível de visualização. Alden permanece isolado. Nenhum conteúdo do cofre modificado.
+- 85 novos vínculos, 128 no total, 66/72 personagens ligados considerando Público e Spoiler; 65 ligados por vínculos públicos. Novos nós institucionais com afiliação comprovada. Arestas anteriores preservadas, exceto três refinamentos autorizados.
