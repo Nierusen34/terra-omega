@@ -95,9 +95,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Lobo": {
-    "src": "",
+    "src": "images/characters/lobo.jpg",
     "alt": "Lobo",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "dc-fandom",
