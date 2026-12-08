@@ -628,7 +628,7 @@ function handleAction(action,entity){
   }
 
   if(action === "taxonomy"){
-    setTimeout(function(){ if(app().taxonomyManager && app().taxonomyManager.open) app().taxonomyManager.open(); },60);
+    setTimeout(function(){ app().adminLoader?.runTool('taxonomyManager','open'); },60);
     return;
   }
 

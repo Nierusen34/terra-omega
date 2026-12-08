@@ -40,11 +40,40 @@ test("Cache público de quadrinhos mantém uma entrada e funciona offline",async
  await expect.poll(()=>page.evaluate(async()=>{await navigator.serviceWorker.ready;return !!navigator.serviceWorker.controller;}),{timeout:30000}).toBe(true);
  const result=await page.evaluate(async()=>{
   for(const v of ["audit-1","audit-2"]){const r=await fetch("data/comics.json?bust="+v);if(!r.ok)throw Error("Catálogo indisponível");await r.json();}
-  const keys=await caches.keys();const name=keys.find(x=>x.includes("20261208-performance-core"));
+  const keys=await caches.keys();const name=keys.find(x=>x.startsWith("terra-omega-pwa-")&&x.endsWith("-core"));if(!name)throw Error("Cache do núcleo indisponível");
   const cache=await caches.open(name);return (await cache.keys()).filter(r=>new URL(r.url).pathname.endsWith("/data/comics.json")).map(r=>new URL(r.url).search);
  });
  expect(result).toEqual([""]);
  await page.context().setOffline(true);
  try{expect(await page.evaluate(async()=>{const r=await fetch("data/comics.json?bust=offline");return r.ok&&!!(await r.json());})).toBe(true);}
  finally{await page.context().setOffline(false);}
+});
+
+test("Ferramentas administrativas são carregadas apenas ao solicitar",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.locator("#adminPanelBtn").click();
+ await expect(page.locator("script[data-admin-module]")).toHaveCount(1);
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true});
+  a.backend.request=async()=>({content:{characters:{},master:{goals:[],clues:[],revelations:[],notes:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]});
+  document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));
+  await a.adminLoader.loadCore();
+ });
+ const coreCount=await page.evaluate(()=>window.TerraOmegaApp.adminLoader.coreModules().length);
+ expect(coreCount).toBe(11);
+ await expect(page.locator("script[data-admin-module]")).toHaveCount(coreCount);
+ await expect(page.locator('script[data-admin-module="js/master-workspace.js"]')).toHaveCount(0);
+ await page.locator('#adminPanel [data-admin-action="master"]').click();
+ await expect(page.locator("#masterWorkspacePanel")).toHaveClass(/show/);
+ await expect(page.locator('script[data-admin-module="js/master-workspace.js"]')).toHaveCount(1);
+ await expect(page.locator("script[data-admin-module]")).toHaveCount(coreCount+1);
+ await expect(page.locator('script[data-admin-module="js/comic-manager.js"]')).toHaveCount(0);
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;await Promise.all([a.adminLoader.loadTool("masterWorkspace"),a.adminLoader.loadTool("masterWorkspace")]);});
+ await expect(page.locator("script[data-admin-module]")).toHaveCount(coreCount+1);
+ await page.evaluate(()=>{const a=window.TerraOmegaApp;a.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
+ expect(await page.evaluate(async()=>{try{await window.TerraOmegaApp.adminLoader.loadTool("comicManager");return false;}catch(e){return true;}})).toBe(true);
+ await expect(page.locator('script[data-admin-module="js/comic-manager.js"]')).toHaveCount(0);
 });

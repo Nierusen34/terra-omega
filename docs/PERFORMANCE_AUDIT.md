@@ -22,3 +22,9 @@ Principais componentes: CSS global 296.571 bytes; HTML 153.701; grafo 142.173; f
 - Cards e nós já solicitam thumb=1; agora também miniaturas independentes no inspetor pequeno e editor visual do grafo. Abertura/ampliação continua com original. Fallback da API e fallback de erro no card preservam disponibilidade. URLs externas e imagens privadas não são convertidas/publicadas por esse pipeline.
 - Corrigida a validação do registro de módulos para contar entradas do array, não chamadas ao painel. A falha anterior de Preflight e trigger-vercel era falso positivo.
 - O benefício é sobre bytes de imagem enviados ao navegador, não tempo medido de navegação; a API ainda consulta o original para determinar o SHA. A geração precisa terminar antes do checkpoint para evitar disputa de HEAD.
+
+## Administração — segunda etapa
+- Login: núcleo de 11 módulos, antes 21; dez módulos carregados apenas ao abrir ferramenta. Controles imediatos de fichas, diário, cronologia, edição textual e monitoramento de checkpoint permanecem no núcleo. Manter privacidade e dependências síncronas foi preferido a uma divisão artificial de todos os componentes.
+- Entradas externas mapeadas: busca global, ficha de personagem, editor de personagem, organizações, grafo, diagnóstico; autenticação reavaliada antes/depois de carregar. Compatibilidade de `load()` completo para testes.
+- Corrigido teste de cache de quadrinhos que referia o nome antigo do cache após mudança de versão; não enfraquece a asserção de uma única entrada e recuperação offline.
+- Teste desktop/mobile verifica 1 script antes do login, 11 após autenticação simulada, carregamento isolado do conteúdo Mestre, deduplicação e bloqueio após logout. Nenhuma alteração em dados canônicos.

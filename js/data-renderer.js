@@ -269,11 +269,7 @@ function bindOrganizationLinks(root){
         app.organizationEditor.open(id);
         return;
       }
-      if(app.adminLoader && app.adminLoader.load){
-        app.adminLoader.load().then(function(){
-          if(window.TerraOmegaApp.organizationEditor) window.TerraOmegaApp.organizationEditor.open(id);
-        });
-      }
+      if(app.adminLoader)app.adminLoader.runTool('organizationEditor','open',id);
     });
   });
 }

@@ -81,7 +81,7 @@ function renderCheckpointAction(){
   var pending=history && history.isCheckpointPending && history.isCheckpointPending();
   var state=dashboardOverview && dashboardOverview.sync && dashboardOverview.sync.state;
   var loader=window.TerraOmegaApp?.adminLoader;
-  var ready=isAuthenticated() && (!loader||loader.isLoaded()) && !dashboardBusy && state==='development' && !pending;
+  var ready=isAuthenticated() && (!loader||loader.isCoreLoaded()) && !dashboardBusy && state==='development' && !pending;
   document.querySelectorAll('#adminPanel [data-admin-action="checkpoint"]').forEach(function(button){
     button.disabled=!ready;
     button.textContent=pending?'⏳ Checkpoint em andamento':'🚀 Publicar checkpoint';
@@ -363,7 +363,7 @@ async function login(){
     await b.login(password);
     if(input) input.value = '';
     var loader=window.TerraOmegaApp?.adminLoader;
-    if(loader){setLoginStatus('Carregando ferramentas…','working');await loader.load();}
+    if(loader){setLoginStatus('Carregando ferramentas…','working');await loader.loadCore();}
     if(!isAuthenticated())return;
     setLoginStatus('','idle');
     refresh();
@@ -386,13 +386,17 @@ function logout(){
   showToast('Sessão de editor encerrada.','info',3200);
 }
 
-async function requireEditorAction(fn){
+async function requireEditorAction(action,fn){
   if(!isAuthenticated()){
     showToast('Entre como editor para usar esta ferramenta.','warning',4500);refresh();return;
   }
   try{
     var loader=window.TerraOmegaApp?.adminLoader;
-    if(loader&&!loader.isLoaded())await loader.load();
+    if(loader){
+      await loader.loadCore();
+      const tools={master:'masterWorkspace',visibility:'visibilityManager','media-library':'mediaLibrary','comic-manager':'comicManager',organizations:'organizationEditor',taxonomy:'taxonomyManager','bulk-edit':'bulkEditor','backup-export':'backupExport',integrity:'integrityChecker'};
+      if(Object.hasOwn(tools,action))await loader.loadTool(tools[action]);
+    }
     if(!isAuthenticated())return;
     await fn();
   }catch(error){showToast(error.message||'Não foi possível abrir a ferramenta.','error',5000);}
@@ -416,7 +420,7 @@ function handleAction(action){
   var app = window.TerraOmegaApp || {};
 
   if(action === 'edit'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       if(app.editor && app.editor.toggle){
         app.editor.toggle();
         refresh();
@@ -427,7 +431,7 @@ function handleAction(action){
   }
 
   if(action === 'draft'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       if(app.editor && app.editor.save) app.editor.save();
       refresh();
     });
@@ -435,7 +439,7 @@ function handleAction(action){
   }
 
   if(action === 'checkpoint'){
-    requireEditorAction(async function(){
+    requireEditorAction(action,async function(){
       if(app.historyManager && app.historyManager.requestDirectCheckpoint){
         await app.historyManager.requestDirectCheckpoint();
         loadDashboard();
@@ -445,7 +449,7 @@ function handleAction(action){
   }
 
   if(action === 'publish'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.publishing && app.publishing.open) app.publishing.open();
     });
@@ -453,7 +457,7 @@ function handleAction(action){
   }
 
   if(action === 'master'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.masterWorkspace && app.masterWorkspace.open) app.masterWorkspace.open();
     });
@@ -461,7 +465,7 @@ function handleAction(action){
   }
 
   if(action === 'visibility'){
-    requireEditorAction(async function(){
+    requireEditorAction(action,async function(){
       close();
       if(app.privateContent && app.privateContent.load) await app.privateContent.load();
       if(app.sessions && app.sessions.reloadPrivate) await app.sessions.reloadPrivate();
@@ -471,7 +475,7 @@ function handleAction(action){
   }
 
   if(action === 'media-library'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.mediaLibrary && app.mediaLibrary.open) app.mediaLibrary.open();
     });
@@ -479,7 +483,7 @@ function handleAction(action){
   }
 
   if(action === 'comic-manager'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.comicManager && app.comicManager.open) app.comicManager.open();
     });
@@ -487,7 +491,7 @@ function handleAction(action){
   }
 
   if(action === 'new-character'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.characterEditor && app.characterEditor.openCreate) app.characterEditor.openCreate();
     });
@@ -495,7 +499,7 @@ function handleAction(action){
   }
 
   if(action === 'new-session'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.sessionEditor && app.sessionEditor.open) app.sessionEditor.open('');
     });
@@ -503,7 +507,7 @@ function handleAction(action){
   }
 
   if(action === 'organizations'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.organizationEditor && app.organizationEditor.openManager) app.organizationEditor.openManager();
     });
@@ -511,7 +515,7 @@ function handleAction(action){
   }
 
   if(action === 'graph'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.graph && app.graph.openEditor) app.graph.openEditor();
     });
@@ -524,7 +528,7 @@ function handleAction(action){
   }
 
   if(action === 'taxonomy'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.taxonomyManager && app.taxonomyManager.open) app.taxonomyManager.open();
     });
@@ -532,7 +536,7 @@ function handleAction(action){
   }
 
   if(action === 'bulk-edit'){
-    requireEditorAction(async function(){
+    requireEditorAction(action,async function(){
       close();
       if(app.privateContent && app.privateContent.load) await app.privateContent.load();
       if(app.bulkEditor && app.bulkEditor.open) app.bulkEditor.open();
@@ -544,7 +548,7 @@ function handleAction(action){
 
 
   if(action === 'timeline'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.timelineEditor && app.timelineEditor.open) app.timelineEditor.open("");
     });
@@ -552,7 +556,7 @@ function handleAction(action){
   }
 
   if(action === 'backup-export'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.backupExport && app.backupExport.open) app.backupExport.open();
     });
@@ -560,7 +564,7 @@ function handleAction(action){
   }
 
   if(action === 'integrity'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.integrityChecker && app.integrityChecker.open) app.integrityChecker.open();
     });
@@ -568,7 +572,7 @@ function handleAction(action){
   }
 
   if(action === 'history'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       close();
       if(app.historyManager && app.historyManager.open) app.historyManager.open();
     });
@@ -576,7 +580,7 @@ function handleAction(action){
   }
 
   if(action === 'static-vault-migrate'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       showConfirm("Migrar seis blocos restritos","Os blocos deixam de ser spoilers acessíveis aos jogadores e passam a exigir login e visão completa do Mestre. Texto e alterações publicados serão preservados no cofre. O histórico público antigo do GitHub não é apagado. Depois da publicação, recarregue o site.",async function(){
         try{const result=await backend().request("/api/master?action=migrate-static-blocks",{method:"POST",body:{confirm:true}});
           showToast(result.count+" blocos migrados. Confira a publicação do commit "+String(result.sha).slice(0,7)+".","success",7000);
@@ -585,7 +589,7 @@ function handleAction(action){
     });return;
   }
   if(action === 'privacy-migrate'){
-    requireEditorAction(async function(){
+    requireEditorAction(action,async function(){
       var b = backend();
 
       try{
@@ -638,21 +642,21 @@ function handleAction(action){
   }
 
   if(action === 'backup'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       if(app.editor && app.editor.exportEdits) app.editor.exportEdits();
     });
     return;
   }
 
   if(action === 'import'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       if(app.editor && app.editor.importEdits) app.editor.importEdits();
     });
     return;
   }
 
   if(action === 'reset'){
-    requireEditorAction(function(){
+    requireEditorAction(action,function(){
       if(app.editor && app.editor.reset) app.editor.reset();
     });
   }

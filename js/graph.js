@@ -2951,8 +2951,7 @@ function renderEditorDetail(){
 
   var libraryButton=document.getElementById("geOpenMediaLibrary");
   if(libraryButton) libraryButton.addEventListener("click",function(){
-    var library=window.TerraOmegaApp && window.TerraOmegaApp.mediaLibrary;
-    if(library && library.open) library.open();
+    window.TerraOmegaApp.adminLoader?.runTool('mediaLibrary','open');
   });
 
   var del=document.getElementById("geDeleteCurrent");

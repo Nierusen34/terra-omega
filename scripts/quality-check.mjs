@@ -1392,6 +1392,15 @@ function checkPerformanceBoundaries(){
   const loader=read("js/admin-loader.js");
   if(!loader.includes('await loadScript("js/admin-panel.js")')||!loader.includes("preloadScripts()")||!loader.includes("pendingScripts.delete(src)"))fail("Carregamento administrativo em etapas ausente");
   else pass("Administração: login isolado, preload e carregamento ordenado");
+  const registry=loader.match(/var\s+scripts\s*=\s*\[([\s\S]*?)\];/);
+  const deferred=loader.match(/var\s+deferred\s*=\s*\{([\s\S]*?)\};/);
+  if(!registry||!deferred)fail("Registro de ferramentas sob demanda ausente");
+  else {
+    const all=[...registry[1].matchAll(/"([^"]+\.js)"/g)].map(x=>x[1]);
+    const optional=[...deferred[1].matchAll(/\w+:"([^"]+)"/g)].map(x=>"js/"+x[1]+".js");
+    if(optional.length!==10||new Set(optional).size!==optional.length||optional.some(x=>!all.includes(x))||!loader.includes("await loadScript(path)")||!loader.includes("if(authenticated())await loadCore()"))fail("Partição do carregamento administrativo inválida");
+    else pass("Administração: "+(all.length-optional.length)+" módulos de núcleo e "+optional.length+" ferramentas sob demanda");
+  }
 }
 checkPerformanceBoundaries();
 

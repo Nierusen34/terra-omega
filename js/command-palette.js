@@ -169,10 +169,10 @@ function publicIndex(){
 
   if(authenticated()){
     [
-      ["cmd:master","Comando","🗝️","Conteúdo Mestre","Objetivos, pistas e NPCs",function(){loadAdmin().then(function(){if(app().masterWorkspace)app().masterWorkspace.open();});}],
+      ["cmd:master","Comando","🗝️","Conteúdo Mestre","Objetivos, pistas e NPCs",function(){app().adminLoader.runTool('masterWorkspace','open');}],
       ["cmd:new-session","Comando","📓","Registrar sessão","Abrir Diário da Campanha",function(){loadAdmin().then(function(){if(app().sessionEditor)app().sessionEditor.open("");});}],
-      ["cmd:backup","Comando","🧳","Backup e Exportação","Exportar campanha e cofre criptografado",function(){loadAdmin().then(function(){if(app().backupExport)app().backupExport.open();});}],
-      ["cmd:admin","Comando","⚙️","Administração","Abrir painel administrativo",function(){loadAdmin().then(function(){if(app().adminPanel)app().adminPanel.open();});}]
+      ["cmd:backup","Comando","🧳","Backup e Exportação","Exportar campanha e cofre criptografado",function(){app().adminLoader.runTool('backupExport','open');}],
+      ["cmd:admin","Comando","⚙️","Administração","Abrir painel administrativo",function(){app().adminLoader.open();}]
     ].forEach(function(cmd){
       push(rows,{id:cmd[0],type:cmd[1],icon:cmd[2],label:cmd[3],subtitle:cmd[4],action:cmd[5],master:true});
     });
@@ -200,9 +200,7 @@ function privateIndex(){
         subtitle:item.status||item.location||item.owner||"Conteúdo privado",
         keywords:item,master:true,
         action:function(){
-          loadAdmin().then(function(){
-            if(app().masterWorkspace&&app().masterWorkspace.open)app().masterWorkspace.open(def[3]);
-          });
+          app().adminLoader.runTool('masterWorkspace','open',def[3]);
         }
       });
     });
@@ -211,7 +209,7 @@ function privateIndex(){
 }
 async function loadAdmin(){
   var loader=app().adminLoader;
-  if(loader&&loader.load)await loader.load();
+  if(loader&&loader.loadCore)await loader.loadCore();
   var pc=app().privateContent;
   if(authenticated()&&pc&&pc.load&&!pc.isLoaded())await pc.load();
   masterLoaded=!!(pc&&pc.isLoaded&&pc.isLoaded());

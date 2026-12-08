@@ -105,3 +105,7 @@ A Fase 14 não aumenta a contagem serverless.
 ## Carregamento em etapas (dezembro de 2026)
 
 Visitantes não carregam ferramentas administrativas. Abrir a Administração sem autenticação carrega apenas `js/admin-panel.js`. Após login, a suíte completa é baixada com preloads em paralelo e executada na ordem original de dependências. `adminLoader.load()` permanece compatível com os atalhos e editores existentes. A divisão por ferramenta individual exige revisão adicional dos pontos de entrada e dependências compartilhadas.
+
+### Segunda etapa: ferramentas individuais
+
+Login carrega 11 módulos compartilhados (incluindo o painel), mantendo os controles diretos de personagem, sessão e cronologia, conteúdo privado e checkpoint. Dez ferramentas maiores ficam sob demanda: mídia, quadrinhos, retratos DC, conteúdo Mestre, organizações, taxonomias, lote, backup, integridade e visibilidade. `loadCore()` prepara o núcleo; `loadTool(key)` verifica autenticação e carrega a ferramenta; `runTool()` atende atalhos. `load()` completo permanece para testes e compatibilidade explícita, não é acionado pelo fluxo normal.

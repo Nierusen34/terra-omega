@@ -195,7 +195,7 @@ function openFichaModal(characterName, options){
   });
   var browsePortraitBtn = document.getElementById('fichaBrowsePortraitBtn');
   if(browsePortraitBtn) browsePortraitBtn.addEventListener('click', function(){
-    if(window.TerraOmegaApp.portraitBrowser) window.TerraOmegaApp.portraitBrowser.open(characterName);
+    window.TerraOmegaApp.adminLoader?.runTool('portraitBrowser','open',characterName);
   });
 
   var uploadPortraitBtn = document.getElementById('fichaUploadPortraitBtn');

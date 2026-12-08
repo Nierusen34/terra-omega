@@ -1189,7 +1189,7 @@ function setup(){
   });
   if(el('characterEditorMediaProvider')) el('characterEditorMediaProvider').addEventListener('change',syncMediaSourceFields);
   if(el('characterEditorMediaBrowseBtn')) el('characterEditorMediaBrowseBtn').addEventListener('click',function(){
-    if(currentName && window.TerraOmegaApp.portraitBrowser) window.TerraOmegaApp.portraitBrowser.open(currentName);
+    if(currentName) window.TerraOmegaApp.adminLoader?.runTool('portraitBrowser','open',currentName);
   });
   if(el('characterEditorMediaSaveBtn')) el('characterEditorMediaSaveBtn').addEventListener('click',saveMediaSource);
   if(el('characterEditorMediaRefreshBtn')) el('characterEditorMediaRefreshBtn').addEventListener('click',refreshAutomaticPortrait);

@@ -551,7 +551,7 @@ function canDcImport(){
 
 async function ensureDcImportAdmin(){
   var app=window.TerraOmegaApp || {};
-  if(app.adminLoader && app.adminLoader.load) await app.adminLoader.load();
+  if(app.adminLoader && app.adminLoader.loadCore) await app.adminLoader.loadCore();
   var b=app.backend;
   if(!b || !b.isAuthenticated || !b.isAuthenticated()){
     showToast('Entre como editor para adicionar referências da DC ao Terra Omega.','warning',5000);
