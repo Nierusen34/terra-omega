@@ -68,6 +68,9 @@ var graphAuthEpoch=0;
 var GRAPH_SCALE_KEY="terraOmega_graph_scale_v1";
 var graphScale=1.3;
 var graphPortraitPending=Object.create(null);
+var graphPortraitQueue=[];
+var graphPortraitActive=0;
+var graphPortraitAttempts=Object.create(null);
 
 var editorDraft=null;
 var editorMode="nodes";
@@ -968,8 +971,8 @@ function graphViewportAspect(){
   return graphCompactViewport() ? 1 : 1.55;
 }
 
-function graphCanvasBounds(source){
-  var graph=source || viewGraph() || {nodes:[],quadrants:[]};
+function graphCanvasBounds(source,runtimeView){
+  var graph=source || runtimeView || viewGraph() || {nodes:[],quadrants:[]};
   var runtime=!source;
   var nodes=(graph.nodes || []).filter(function(node){
     return !runtime || allowed(node.visibility);
@@ -1091,9 +1094,9 @@ function graphQuadrantForNode(node,source){
   return null;
 }
 
-function graphConnectedIds(nodeId){
-  var view=viewGraph();
-  var ids=new Set(visibleNodes().map(n=>n.id));
+function graphConnectedIds(nodeId,source,visible){
+  var view=source||viewGraph();
+  var ids=new Set((visible||visibleNodes(view)).map(n=>n.id));
   var filtered={nodes:view.nodes.filter(n=>ids.has(n.id)),edges:view.edges.filter(e=>ids.has(e.from)&&ids.has(e.to))};
   return new Set(graphTraversal(filtered,nodeId,graphExploreDepth,graphRelationFilter).distances.keys());
 }
@@ -1548,23 +1551,28 @@ function nodeMedia(node){
 }
 
 function queueGraphPortrait(node){
-  if(!node || node.mediaMode!=="character" || !node.ref) return;
-  var media=nodeMedia(node);
-  if(media.src || graphPortraitPending[node.ref]) return;
-
+  if(!node || node.mediaMode!=="character" || !node.ref || !registryNodeAllowed(node))return;
+  if(graphPortraitPending[node.ref]||Date.now()-(graphPortraitAttempts[node.ref]||0)<60000)return;
   var api=characterMediaApi();
-  if(!api || !api.resolveAutomatic) return;
-
+  if(!api||!api.resolveAutomatic)return;
   graphPortraitPending[node.ref]=true;
-  api.resolveAutomatic(node.ref).then(function(result){
-    delete graphPortraitPending[node.ref];
-    if(result && result.found){
-      renderGraph();
-      if(selectedNodeId===node.id || selectedEdgeId) renderInspector();
+  graphPortraitQueue.push({id:node.id,ref:node.ref,epoch:graphAuthEpoch});
+  drainGraphPortraitQueue();
+}
+function drainGraphPortraitQueue(){
+  while(graphPortraitActive<4&&graphPortraitQueue.length){
+    const item=graphPortraitQueue.shift();
+    const node=(graphData?.nodes||[]).find(n=>n.id===item.id);
+    if(item.epoch!==graphAuthEpoch||!graphSurfaceVisible()||!registryNodeAllowed(node)||nodeMedia(node).src){
+      delete graphPortraitPending[item.ref];continue;
     }
-  }).catch(function(){
-    delete graphPortraitPending[node.ref];
-  });
+    graphPortraitActive++;graphPortraitAttempts[item.ref]=Date.now();
+    Promise.resolve().then(()=>characterMediaApi().resolveAutomatic(item.ref)).then(result=>{
+      if(result?.found&&item.epoch===graphAuthEpoch&&registryNodeAllowed(node))schedulePortraitRender();
+    }).catch(()=>{}).finally(()=>{
+      graphPortraitActive--;delete graphPortraitPending[item.ref];drainGraphPortraitQueue();
+    });
+  }
 }
 
 function inspectorPortrait(node,size){
@@ -1632,8 +1640,8 @@ function setGraphScale(value,persist){
   applyGraphScale();
 }
 
-function visibleNodes(){
-  var view=viewGraph();
+function visibleNodes(source){
+  var view=source||viewGraph();
   if(!view) return [];
   var base=view.nodes.filter(function(node){
     if(!allowed(node.visibility)) return false;
@@ -1667,8 +1675,8 @@ function visibleNodes(){
   return base.filter(function(node){ return expanded.has(node.id); });
 }
 
-function visibleEdges(nodeIds,displayNodes){
-  var view=viewGraph();
+function visibleEdges(nodeIds,displayNodes,source){
+  var view=source||viewGraph();
   if(!view) return [];
   return view.edges.filter(function(edge){
     if(!allowed(edge.visibility)) return false;
@@ -1710,8 +1718,8 @@ function cubicPoint(a,c1,c2,b,t){
   };
 }
 
-function curveForEdge(a,b,index){
-  var qa=graphQuadrantForNode(a),qb=graphQuadrantForNode(b);
+function curveForEdge(a,b,index,source,canvasBounds,zoneById){
+  var qa=zoneById?zoneById.get(a.id):graphQuadrantForNode(a,source),qb=zoneById?zoneById.get(b.id):graphQuadrantForNode(b,source);
   var cross=!!(qa && qb && qa.id!==qb.id);
   var dx=b.x-a.x,dy=b.y-a.y;
   var length=Math.sqrt(dx*dx+dy*dy) || 1;
@@ -1727,7 +1735,7 @@ function curveForEdge(a,b,index){
     };
   }
 
-  var bounds=graphCanvasBounds();
+  var bounds=canvasBounds||graphCanvasBounds();
   var lanes=[
     {side:"top",score:(a.y-bounds.y)+(b.y-bounds.y)},
     {side:"bottom",score:(bounds.y+bounds.h-a.y)+(bounds.y+bounds.h-b.y)},
@@ -1792,13 +1800,14 @@ function renderGraph(){
   if(!svg || !graphData) return;
 
   var view=viewGraph();
-  var nodes=visibleNodes().map(graphDisplayNode);
+  var nodes=visibleNodes(view).map(graphDisplayNode);
   var displayNodes=new Map(nodes.map(function(n){return [n.id,n];}));
   var nodeIds=new Set(displayNodes.keys());
-  var edges=visibleEdges(nodeIds,displayNodes);
+  var edges=visibleEdges(nodeIds,displayNodes,view);
   var html=renderDefs(nodes);
-  var bounds=graphCanvasBounds();
-  var focusSet=graphFocusActive() ? graphConnectedIds(graphFocusNodeId) : null;
+  var bounds=graphCanvasBounds(null,view);
+  var zonesById=new Map(nodes.map(n=>[n.id,graphQuadrantForNode(n,view)]));
+  var focusSet=graphFocusActive() ? graphConnectedIds(graphFocusNodeId,view,nodes) : null;
   graphPathResult=graphPathRequest?shortestGraphPath(authorizedGraph(),graphPathRequest.from,graphPathRequest.to,"all"):null;
   var pathNodes=new Set(graphPathResult?.nodeIds||[]),pathEdges=new Set(graphPathResult?.edgeIds||[]);
 
@@ -1814,7 +1823,7 @@ function renderGraph(){
   edges.forEach(function(edge,index){
     var a=displayNodes.get(edge.from),b=displayNodes.get(edge.to);
     if(!a || !b) return;
-    var geometry=curveForEdge(a,b,index);
+    var geometry=curveForEdge(a,b,index,view,bounds,zonesById);
     var color=relationColor(edge.type);
     var selected=edge.id===selectedEdgeId;
     var focusRelevant=!!(focusSet && (graphExploreDepth===1?(edge.from===graphFocusNodeId||edge.to===graphFocusNodeId):(focusSet.has(edge.from)&&focusSet.has(edge.to))));
@@ -1856,7 +1865,7 @@ function renderGraph(){
 
     var media=nodeMedia(node);
     var smallSrc=characterMediaApi()?.thumbnailUrl?.(media.src)||media.src;
-    if(node.mediaMode==="character" && !media.src) queueGraphPortrait(node);
+    if(node.mediaMode==="character" && !media.src && graphSurfaceVisible()) queueGraphPortrait(node);
 
     var nodeVisual='';
     if(media.src){
@@ -3824,7 +3833,7 @@ document.addEventListener("terra-omega:visibility-changed",function(){
   updateNucleusPickerUi();renderGraph();renderInspector();
 });
 var portraitRenderFrame=0;
-document.addEventListener("terra-omega:auto-portrait-resolved",function(){
+function schedulePortraitRender(){
   if(portraitRenderFrame)return;
   portraitRenderFrame=requestAnimationFrame(function(){
     portraitRenderFrame=0;
@@ -3833,8 +3842,10 @@ document.addEventListener("terra-omega:auto-portrait-resolved",function(){
     renderGraph();
     if(selectedNodeId || selectedEdgeId) renderInspector();
   });
-});
+}
+document.addEventListener("terra-omega:auto-portrait-resolved",schedulePortraitRender);
 document.addEventListener("terra-omega:media-library-changed",function(){
+  graphPortraitAttempts=Object.create(null);
   renderGraph();
   renderInspector();
   var modal=document.getElementById("graphEditorModal");
@@ -3843,6 +3854,7 @@ document.addEventListener("terra-omega:media-library-changed",function(){
 document.addEventListener("terra-omega:auth-changed",function(){
   visibilityCapability=null;
   graphAuthEpoch++;
+  graphPortraitQueue.forEach(item=>delete graphPortraitPending[item.ref]);graphPortraitQueue=[];graphPortraitAttempts=Object.create(null);
   graphV3Capability=null;graphRevisionCapability=false;
   if(!canEdit()){
     closeQuickRelationModal();resetQuickRelationState();closeGraphEditor();
