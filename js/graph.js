@@ -297,12 +297,15 @@ function mergePrivateGraph(base){
 
 function publicGraphSnapshot(graph){
   graph=normalizeGraph(graph);
-  var masterIds=new Set(graph.nodes.filter(function(n){ return n.visibility==="master"; }).map(function(n){ return n.id; }));
+  var masterIds=new Set(graph.nodes.filter(function(n){
+    var data=window.TerraOmegaData||{},profile=data.characterOverrides?.[n.ref],meta=data.characterTaxonomy?.characters?.[n.ref];
+    return n.visibility==="master"||(n.kind==="character"&&(profile?.privateRuntime||normalizeVisibility(meta?.visibility)==="master"));
+  }).map(function(n){ return n.id; }));
   return {
     version:3,
     nuclei:clone(graph.nuclei),
     quadrants:clone(graph.quadrants),
-    nodes:graph.nodes.filter(function(n){ return n.visibility!=="master"; }),
+    nodes:graph.nodes.filter(function(n){ return !masterIds.has(n.id); }),
     edges:graph.edges.filter(function(e){
       return e.visibility!=="master" && !masterIds.has(e.from) && !masterIds.has(e.to);
     })
@@ -3091,6 +3094,9 @@ function deleteEditorCurrent(){
 
   var isNucleus=editorMode==="nuclei";
   var isNode=editorMode!=="edges" && !isNucleus;
+  if(isNode&&item.kind==="character"&&String(item.id).startsWith("registry-")&&registryNodeAllowed(item)){
+    showToast("Este nó acompanha o cadastro público de personagens. Edite a ficha ou suas relações, em vez de excluir a entidade automática.","info",5500);return;
+  }
   var message=isNucleus
     ? 'Excluir o núcleo "'+item.label+'"? As entidades não serão apagadas; apenas deixarão de pertencer a este núcleo.'
     : (isNode
@@ -3498,7 +3504,7 @@ document.addEventListener("terra-omega:runtime-data-loaded",function(){
 });
 document.addEventListener("terra-omega:characters-rendered",function(){
   // Local character deletions can precede the next backend refresh.
-  publishedGraph=(window.TerraOmegaData&&window.TerraOmegaData.graphOverride)||publishedGraph;
+  // Do not replace a newer graph returned by an explicit save with an older runtime snapshot.
   refreshGraphFromSources();
 });
 document.addEventListener("terra-omega:private-content-loaded",refreshGraphFromSources);
