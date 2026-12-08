@@ -355,7 +355,7 @@ var graphPathResult=null;
 var graphIndividualRoot="";
 var graphPerspectivePositions=new Map();
 var graphProjectionCache=null;
-function perspectiveKey(){return [graphPerspective,graphActiveNucleus,graphNucleusViewMode,graphPerspective==="individual"?graphIndividualRoot+":"+graphExploreDepth+":"+graphRelationFilter:"",graphSearch?"search:"+graphSearch.toLowerCase():"",graphCompactViewport()?"mobile":"desktop"].join("|");}
+function perspectiveKey(){return [graphPerspective,graphActiveNucleus,graphNucleusViewMode,graphPerspective==="individual"?graphIndividualRoot+":"+graphExploreDepth+":"+graphRelationFilter:"",graphSearch?"search:"+graphSearch.toLowerCase():"",graphPathRequest?"path:"+graphPathRequest.from+":"+graphPathRequest.to:"",graphCompactViewport()?"mobile":"desktop"].join("|");}
 function projectedView(graph){
   var mode=graphSearch.trim()||graphPathRequest||graphActiveNucleus!=="all"&&graphPerspective!=="individual"?"compact":graphPerspective;
   if(mode==="published")return graph;
@@ -412,7 +412,7 @@ function authorizedGraph(){
 function initialGraphNucleus(){var graph=authorizedGraph();return (graph.nuclei||[]).find(n=>graph.nodes.some(node=>(node.nuclei||[]).includes(n.id)))?.id||"all";}
 function viewGraph(){
   var base=authorizedGraph();
-  if(graphPathRequest){
+  if(graphPathRequest&&base.nodes.some(n=>n.id===graphPathRequest.from)&&base.nodes.some(n=>n.id===graphPathRequest.to)){
     var path=shortestGraphPath(base,graphPathRequest.from,graphPathRequest.to,"all");
     var pathIds=new Set(path?path.nodeIds:[graphPathRequest.from,graphPathRequest.to]);
     var edgeIds=new Set(path?path.edgeIds:[]);
@@ -2390,7 +2390,7 @@ function setGraphExploreDepth(value){
   return graphExploreDepth;
 }
 function clearGraphPath(){
-  graphPathRequest=null;graphPathResult=null;renderGraph();renderInspector();
+  graphPathRequest=null;graphPathResult=null;restorePerspectivePositions();updateNucleusPickerUi();renderGraph();renderInspector();fitGraphView(false);
 }
 function findGraphPath(from,to){
   var graph=authorizedGraph(),ids=new Set(graph.nodes.map(n=>n.id));
@@ -2399,7 +2399,7 @@ function findGraphPath(from,to){
   graphSearch="";graphEntityFilter="all";graphRelationFilter="all";
   ["graphSearch","graphEntityFilter","graphRelationFilter"].forEach((id,i)=>{var el=document.getElementById(id);if(el)el.value=i?"all":"";});
   setGraphPerspective("general");
-  graphPathRequest={from:from,to:to};renderGraph();renderInspector();
+  graphPathRequest={from:from,to:to};restorePerspectivePositions();updateNucleusPickerUi();renderGraph();renderInspector();fitGraphView(false);
   return graphPathResult?clone(graphPathResult):null;
 }
 function renderGraphExplorer(nodes,edges){
@@ -2643,7 +2643,7 @@ function setupGraphView(){
       if(lastCompactViewport!==graphCompactViewport()){
         lastCompactViewport=graphCompactViewport();graphProjectionCache=null;restorePerspectivePositions();renderGraph();
       }
-      if(graphActiveNucleus!=="all"||graphSearch.trim()||graphPerspective==="individual"){
+      if(graphActiveNucleus!=="all"||graphSearch.trim()||graphPathRequest||graphPerspective==="individual"){
         graphViewCenter={x:null,y:null};
         fitGraphView(false);
       }else{
