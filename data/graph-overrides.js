@@ -917,6 +917,162 @@ window.TerraOmegaData.graphOverride = {
       "nuclei": [
         "vanguard-bay"
       ]
+    },
+    {
+      "id": "registry-millie-reed-hezlbn",
+      "label": "Millie Reed",
+      "subtitle": "Bloody Mary",
+      "kind": "character",
+      "ref": "Millie Reed",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 1345,
+      "y": 820,
+      "color": "#a61b36",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "bloody-mary"
+      ]
+    },
+    {
+      "id": "registry-personagem-misteriosa-r06s2o",
+      "label": "Personagem Misteriosa",
+      "subtitle": "",
+      "kind": "character",
+      "ref": "Personagem Misteriosa",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 1590,
+      "y": 820,
+      "color": "#a61b36",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "bloody-mary"
+      ]
+    },
+    {
+      "id": "registry-george-gandenzio-toombs-1nzlh0p",
+      "label": "George Gandenzio Toombs",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "George Gandenzio Toombs",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 855,
+      "y": 1110,
+      "color": "#6976aa",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "downtown"
+      ]
+    },
+    {
+      "id": "registry-hank-philbin-18w3kr3",
+      "label": "Hank Philbin",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "Hank Philbin",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 1100,
+      "y": 1110,
+      "color": "#6976aa",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "downtown"
+      ]
+    },
+    {
+      "id": "registry-malik-barqi-aofjjq",
+      "label": "Malik Barqi",
+      "subtitle": "Não tem (Ainda)",
+      "kind": "character",
+      "ref": "Malik Barqi",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 855,
+      "y": 1690,
+      "color": "#9b6f2c",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "vanguard-bay"
+      ]
+    },
+    {
+      "id": "registry-misha-barqi-108y318",
+      "label": "Misha Barqi",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "Misha Barqi",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 1100,
+      "y": 1690,
+      "color": "#9b6f2c",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "vanguard-bay"
+      ]
     }
   ],
   "edges": [
@@ -1333,6 +1489,50 @@ window.TerraOmegaData.graphOverride = {
       "label": "ponto de encontro",
       "strength": 4,
       "directed": true,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-hank-philbin-tristan-queen",
+      "from": "registry-hank-philbin-18w3kr3",
+      "to": "tristan",
+      "type": "business",
+      "label": "trabalha para",
+      "note": "Vínculo profissional confirmado pelo Mestre; função não especificada.",
+      "directed": true,
+      "strength": 4,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-george-gandenzio-toombs-riot",
+      "from": "registry-george-gandenzio-toombs-1nzlh0p",
+      "to": "riot",
+      "type": "other",
+      "label": "respeita",
+      "note": "Respeito de George por Riot, sem presumir reciprocidade.",
+      "directed": true,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-personagem-misteriosa-millie-reed",
+      "from": "registry-personagem-misteriosa-r06s2o",
+      "to": "registry-millie-reed-hezlbn",
+      "type": "other",
+      "label": "conhece (unilateral)",
+      "note": "A personagem misteriosa conhece Millie; Millie não a conhece.",
+      "directed": true,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-misha-barqi-malik-barqi",
+      "from": "registry-misha-barqi-108y318",
+      "to": "registry-malik-barqi-aofjjq",
+      "type": "family",
+      "label": "irmãos",
+      "note": "Parentesco registrado na sessão Bem vindos a Vanguard Bay.",
+      "directed": false,
+      "strength": 5,
       "visibility": "public"
     }
   ]

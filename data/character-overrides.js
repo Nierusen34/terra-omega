@@ -772,7 +772,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Respeita Riot.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2368,7 +2368,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Irmão de Misha Barqi.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2382,7 +2382,7 @@ window.TerraOmegaData.characterOverrides = {
       "status": "Ativo"
     }
   },
-  "Misha Balik": {
+  "Misha Barqi": {
     "eyebrow": "A Irmã Medrosa",
     "sections": [
       {
@@ -2411,7 +2411,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Irmã de Malik Barqi.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2454,7 +2454,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Trabalha para Tristan Queen.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2497,7 +2497,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Conhece a Millie Reed</li></ul>",
+        "content": "<ul><li>Conhece Millie Reed, mas Millie não a conhece. Vínculo unilateral.</li></ul>",
         "visibility": "public",
         "position": 4
       }

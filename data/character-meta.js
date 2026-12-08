@@ -905,7 +905,7 @@ window.TerraOmegaData.characterTaxonomy = {
       "tags": [],
       "visibility": "public"
     },
-    "Misha Balik": {
+    "Misha Barqi": {
       "featured": false,
       "nuclei": [
         "vanguard-bay"
