@@ -341,6 +341,13 @@ function syncCharacterRegistry(graph,data){
     for(var i=0;i<name.length;i++)hash=Math.imul(hash^name.charCodeAt(i),16777619);
     return "registry-"+slugify(name).slice(0,45)+"-"+(hash>>>0).toString(36);
   }
+  // Only automatic memberships follow subsequent registry changes. Authored graph
+  // overrides retain their manually chosen memberships and layout.
+  graph.nodes.forEach(function(node){
+    if(node.kind==="character"&&String(node.id).startsWith("registry-")&&eligible(node.ref)){
+      node.nuclei=memberships(node.ref);
+    }
+  });
   var candidates=[...new Set(Object.keys(base).concat(Object.keys(overrides)))].filter(eligible);
   candidates.sort(function(a,b){
     var group=String(memberships(a)[0]||"~").localeCompare(String(memberships(b)[0]||"~"),"pt-BR");
@@ -349,14 +356,27 @@ function syncCharacterRegistry(graph,data){
   // Reserve a staging area below the existing layout; the next phase refines its composition.
   var maxY=Math.max(700,...graph.nodes.map(function(n){return Number(n.y)+Number(n.r||38);}),...graph.quadrants.map(function(q){return Number(q.y)+Number(q.h);}));
   var slot=0;
+  var occupied=graph.nodes.slice();
+  function nextPosition(){
+    // Use the reserved area where possible; never create coordinates outside the API limits.
+    var startY=Math.min(3900,maxY+120);
+    for(var tries=0;tries<10000;tries++){
+      var index=slot++,x=120+(index%7)*245,y=startY+Math.floor(index/7)*145;
+      if(y>4800){x=-4700+(index%38)*245;y=-4600+(Math.floor(index/38)%64)*145;}
+      if(y>4800)continue;
+      if(!occupied.some(function(node){return Math.abs(node.x-x)<225&&Math.abs(node.y-y)<130;}))return {x:x,y:y};
+    }
+    return {x:120,y:4800};
+  }
   candidates.forEach(function(name){
     if(refs.has(name))return;
     var root=stableId(name),id=root,suffix=2;
     while(ids.has(id))id=root+"-"+suffix++;
     var groups=memberships(name),primary=nuclei.get(groups[0]);
     var card=overrides[name]?.card||base[name]?.card||{};
-    graph.nodes.push({id:id,label:name,subtitle:String(card.codename||"")===name?"":String(card.codename||""),kind:"character",ref:name,route:"",icon:"",mediaMode:"character",mediaId:"",mediaUrl:"",mediaFraming:{fit:"cover",x:50,y:24,zoom:1},x:120+(slot%7)*245,y:maxY+120+Math.floor(slot/7)*145,color:primary?.color||KIND.character.color,r:38,visibility:"public",nuclei:groups});
-    refs.add(name);ids.add(id);slot++;
+    var pos=nextPosition();
+    var node={id:id,label:name,subtitle:String(card.codename||"")===name?"":String(card.codename||""),kind:"character",ref:name,route:"",icon:"",mediaMode:"character",mediaId:"",mediaUrl:"",mediaFraming:{fit:"cover",x:50,y:24,zoom:1},x:pos.x,y:pos.y,color:primary?.color||KIND.character.color,r:38,visibility:"public",nuclei:groups};
+    graph.nodes.push(node);occupied.push(node);refs.add(name);ids.add(id);
   });
   return graph;
 }
