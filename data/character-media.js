@@ -139,8 +139,8 @@ window.TerraOmegaData.characterMedia = {
       "card": {
         "fit": "cover",
         "x": 46,
-        "y": 14,
-        "zoom": 1.4
+        "y": 0,
+        "zoom": 2
       },
       "sheet": {
         "fit": "cover",
@@ -150,9 +150,9 @@ window.TerraOmegaData.characterMedia = {
       },
       "graph": {
         "fit": "cover",
-        "x": 50,
+        "x": 47,
         "y": 0,
-        "zoom": 1
+        "zoom": 1.8
       }
     }
   },
