@@ -2426,6 +2426,8 @@ function checkJluTensionAndRestrictions(){
 checkJluTensionAndRestrictions();
 const authTest=spawnSync(process.execPath,["scripts/test-editor-auth.mjs"],{encoding:"utf8"});
 if(authTest.status!==0)fail("Autenticação isolada: "+String(authTest.stderr||authTest.stdout).trim());else pass(authTest.stdout.trim());
+const graphSecurityTest=spawnSync(process.execPath,["scripts/test-graph-security.mjs"],{encoding:"utf8"});
+if(graphSecurityTest.status!==0)fail("Segurança do grafo: "+String(graphSecurityTest.stderr||graphSecurityTest.stdout).trim());else pass(graphSecurityTest.stdout.trim());
 const privacyTest=spawnSync(process.execPath,["scripts/test-privacy-boundaries.mjs"],{encoding:"utf8"});
 if(privacyTest.status!==0)fail("Privacidade isolada: "+String(privacyTest.stderr||privacyTest.stdout).trim());else pass(privacyTest.stdout.trim());
 const recoveryTest=spawnSync(process.execPath,["scripts/test-recovery.mjs"],{encoding:"utf8"});
