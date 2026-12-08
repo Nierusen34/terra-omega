@@ -65,9 +65,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Kendra Saunders": {
-    "src": "",
+    "src": "images/characters/kendra-saunders.jpg",
     "alt": "Kendra Saunders",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "dc-fandom",
