@@ -773,7 +773,7 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
   await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
   await expect(page.locator("#adminPanel details[data-admin-module]")).toHaveCount(0);
   await expect(page.locator('#adminPanel [data-admin-action="characters"]')).toBeVisible();
-  await expect(page.locator('#adminPanel [data-admin-action="history"]')).toBeVisible();
+  await expect(page.locator('#adminPanel [data-admin-module="history"]')).toBeVisible();
   await expect(page.locator('#adminPanel [data-admin-action="static-vault-migrate"]')).toHaveCount(0);
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.close());
 
@@ -1126,5 +1126,41 @@ test("grafo sincroniza cadastro público sem inventar relações nem expor ficha
     document.dispatchEvent(new CustomEvent("terra-omega:characters-rendered"));
   });
   await expect(page.locator('#graphSvg [data-node-id="'+id+'"]')).toHaveCount(0);
+  await expectNoPageErrors(errors);
+});
+
+
+test("Grafo 3.0 alterna perspectivas sem alterar coordenadas ou relações publicadas",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const initial=await page.evaluate(()=>window.TerraOmegaApp.graph.getData());
+  const select=page.locator("#graphPerspective");
+  await expect(select).toHaveValue("published");
+  await select.selectOption("nuclei");
+  await expect(page.locator("#graphCanvasTitle")).toHaveText("Mapa por núcleos");
+  const clustered=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
+  expect(clustered.nodes.length).toBe(initial.nodes.filter(n=>n.visibility==="public").length);
+  expect(clustered.quadrants.length).toBeGreaterThan(5);
+  expect(new Set(clustered.nodes.map(n=>n.x+","+n.y)).size).toBe(clustered.nodes.length);
+  await select.selectOption("general");
+  const general=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
+  expect(general.nodes.map(n=>n.id).sort()).toEqual(clustered.nodes.map(n=>n.id).sort());
+  expect(general.edges.map(e=>e.id).sort()).toEqual(clustered.edges.map(e=>e.id).sort());
+  expect(general.quadrants.some(q=>q.id==="isolated")).toBe(true);
+  await select.selectOption("individual");
+  await expect(page.locator("#graphIndividualRoot")).toBeVisible();
+  await page.locator("#graphIndividualRoot").selectOption("oliver");
+  const individual=await page.evaluate(()=>window.TerraOmegaApp.graph.getPerspectiveView());
+  expect(individual.nodes.find(n=>n.id==="oliver")).toMatchObject({x:0,y:0});
+  expect(individual.edges.length).toBeGreaterThan(0);
+  expect(individual.edges.every(e=>e.from==="oliver"||e.to==="oliver")).toBe(true);
+  expect(individual.nodes.length).toBe(new Set(["oliver",...individual.edges.flatMap(e=>[e.from,e.to])]).size);
+  await select.selectOption("published");
+  expect(await page.evaluate(()=>window.TerraOmegaApp.graph.getData())).toEqual(initial);
+  await expect(page.locator("#graphIndividualRoot")).toBeHidden();
+  const dimensions=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth}));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport+4);
   await expectNoPageErrors(errors);
 });
