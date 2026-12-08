@@ -152,7 +152,7 @@ function publicIndex(){
     });
   });
 
-  var graph=a.graph&&a.graph.getData?a.graph.getData():null;
+  var graph=a.graph&&a.graph.getAuthorizedData?a.graph.getAuthorizedData():null;
   (graph&&Array.isArray(graph.nodes)?graph.nodes:[]).forEach(function(node){
     if(node.visibility==="master"&&!authenticated())return;
     push(rows,{
