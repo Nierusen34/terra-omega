@@ -672,8 +672,8 @@ window.TerraOmegaData.characterMedia = {
       },
       "sheet": {
         "fit": "cover",
-        "x": 50,
-        "y": 50,
+        "x": 80,
+        "y": 0,
         "zoom": 1
       },
       "graph": {
