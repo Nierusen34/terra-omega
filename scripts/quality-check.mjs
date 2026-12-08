@@ -1104,7 +1104,10 @@ function checkModuleRegistry(){
   const direct=[...html.matchAll(/<script[^>]+src=["']([^"']+)["']/g)]
     .map(match=>normalizeScriptPath(match[1]))
     .filter(path=>path.startsWith("js/"));
-  const lazy=[...loader.matchAll(/["'](js\/[^"']+\.js(?:\?[^"']*)?)["']/g)]
+  // Count registrations, not call sites which legitimately refer to a module.
+  const registry=loader.match(/var\s+scripts\s*=\s*\[([\s\S]*?)\];/);
+  if(!registry)fail("Registro administrativo de módulos ausente");
+  const lazy=[...(registry?.[1]||"").matchAll(/["'](js\/[^"']+\.js(?:\?[^"']*)?)["']/g)]
     .map(match=>normalizeScriptPath(match[1]));
   const publicLazy=[...publicLoader.matchAll(/script\.src\s*=\s*["'](js\/[^"']+\.js(?:\?[^"']*)?)["']/g)]
     .map(match=>normalizeScriptPath(match[1]));

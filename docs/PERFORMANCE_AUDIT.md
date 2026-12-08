@@ -15,3 +15,10 @@ Principais componentes: CSS global 296.571 bytes; HTML 153.701; grafo 142.173; f
 - Carregar ferramentas individualmente após autenticação: mapear entradas externas e dependências de editor, mídia, privacidade e histórico.
 - Gerar miniaturas derivadas para cards e grafo, preservando originais. Não excluir possíveis órfãos sem verificar referências dinâmicas, dados privados e históricos.
 - Avaliar carregamento do grafo em sua reestruturação. Sem mudança canônica ou visual neste checkpoint.
+
+## Retratos — derivados WebP
+- Inventário de 62 imagens públicas em characters/library, 58 derivados válidos pelo nome SHA (17.430.815 bytes originais, 4.201.206 bytes derivados: redução potencial de 75,9% para essas 58). Quatro imagens ainda sem derivado no snapshot analisado.
+- Reutilizar derivados existentes; gerar apenas faltantes ou inválidos, máximo 640 px, qualidade 85, sem recortar nem reescrever originais. Preservar transparência. Workflow existente roda após mudanças em portraits/library ou no gerador.
+- Cards e nós já solicitam thumb=1; agora também miniaturas independentes no inspetor pequeno e editor visual do grafo. Abertura/ampliação continua com original. Fallback da API e fallback de erro no card preservam disponibilidade. URLs externas e imagens privadas não são convertidas/publicadas por esse pipeline.
+- Corrigida a validação do registro de módulos para contar entradas do array, não chamadas ao painel. A falha anterior de Preflight e trigger-vercel era falso positivo.
+- O benefício é sobre bytes de imagem enviados ao navegador, não tempo medido de navegação; a API ainda consulta o original para determinar o SHA. A geração precisa terminar antes do checkpoint para evitar disputa de HEAD.

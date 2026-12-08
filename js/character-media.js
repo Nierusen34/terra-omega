@@ -491,9 +491,9 @@ function bindPortraitErrorFallbacks(root){
   root=root || document;
   var images=[];
 
-  if(root.matches && root.matches('img') && root.closest && root.closest('.character-portrait.auto-source')) images.push(root);
+  if(root.matches && root.matches('img') && root.closest && root.closest('.character-portrait')) images.push(root);
   if(root.querySelectorAll){
-    root.querySelectorAll('.character-portrait.auto-source img').forEach(function(img){ images.push(img); });
+    root.querySelectorAll('.character-portrait img').forEach(function(img){ images.push(img); });
   }
 
   images.forEach(function(img){
@@ -501,7 +501,11 @@ function bindPortraitErrorFallbacks(root){
     img.setAttribute('data-portrait-error-bound','1');
     img.addEventListener('error',function(){
       var wrapper=img.closest('.character-portrait');
-      if(wrapper) loadPortraitFallback(wrapper,img);
+      var full=img.getAttribute('data-full-src'),current=img.getAttribute('data-src');
+      if(full&&current&&full!==current&&img.dataset.thumbnailFallback!=="1"){
+        img.dataset.thumbnailFallback="1";img.setAttribute("data-src",full);img.src=full;return;
+      }
+      if(wrapper&&wrapper.classList.contains("auto-source"))loadPortraitFallback(wrapper,img);
     });
   });
 }

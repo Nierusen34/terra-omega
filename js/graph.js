@@ -1313,9 +1313,10 @@ function inspectorPortrait(node,size){
   }
 
   if(media.src){
+    var displaySrc=size==="small"?(characterMediaApi()?.thumbnailUrl?.(media.src)||media.src):media.src;
     return '<div class="graph-inspector-portrait graph-inspector-independent">'+
       '<div class="graph-node-portrait-frame" style="'+escapeAttr(media.style)+'">'+
-        '<img src="'+escapeAttr(media.src)+'" alt="'+escapeAttr(node.label || "")+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+
+        '<img src="'+escapeAttr(displaySrc)+'" alt="'+escapeAttr(node.label || "")+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+
       '</div>'+
     '</div>';
   }
@@ -2591,7 +2592,7 @@ function layoutEditorNodeVisual(node){
   var visual="";
   if(media.src){
     visual='<circle cx="0" cy="0" r="'+r+'" fill="'+escapeAttr(node.color)+'" class="ge-layout-node-bg"/>'+
-      '<image href="'+escapeAttr(media.src)+'" x="'+(-r+3)+'" y="'+(-r+3)+'" width="'+((r-3)*2)+'" height="'+((r-3)*2)+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#ge-layout-clip-'+svgId(node.id)+')"/>'+
+      '<image href="'+escapeAttr(characterMediaApi()?.thumbnailUrl?.(media.src)||media.src)+'" x="'+(-r+3)+'" y="'+(-r+3)+'" width="'+((r-3)*2)+'" height="'+((r-3)*2)+'" preserveAspectRatio="xMidYMid slice" clip-path="url(#ge-layout-clip-'+svgId(node.id)+')"/>'+
       '<circle cx="0" cy="0" r="'+(r-1.5)+'" fill="none" class="ge-layout-node-ring"/>';
   }else{
     visual='<circle cx="0" cy="0" r="'+r+'" fill="'+escapeAttr(node.color)+'" class="ge-layout-node-bg"/>'+
