@@ -61,6 +61,9 @@ var graphNucleusViewMode="only";
 var graphNucleusMenuOpen=false;
 var visibilityCapability=null;
 var graphV3Capability=null;
+var graphRevisionCapability=false;
+var editorGraphRevision="";
+var editorRemovedPrivate=new Set();
 var GRAPH_SCALE_KEY="terraOmega_graph_scale_v1";
 var graphScale=1.3;
 var graphPortraitPending=Object.create(null);
@@ -571,7 +574,7 @@ function saveLocalGraph(){
 
 function storeLayoutBackup(graph){
   try{
-    var source=normalizeGraph(graph);
+    var source=publicGraphSnapshot(graph);
     var positions={};
     source.nodes.forEach(function(node){
       if(normalizeVisibility(node.visibility)==="master") return;
@@ -617,6 +620,7 @@ async function supportsGraphV3(){
   if(!b || !b.health) return false;
   try{
     var health=await b.health();
+    graphRevisionCapability=health?.graph_revision_v1===true;
     graphV3Capability=!!(
       health &&
       health.relations_graph_v3===true &&
@@ -629,6 +633,13 @@ async function supportsGraphV3(){
   return graphV3Capability;
 }
 
+async function fetchEditableGraph(){
+  if(!canEdit())throw Error("Sessão de editor encerrada.");
+  if(!graphRevisionCapability)return {graph:normalizeGraph(graphData),revision:""};
+  var result=await backend().request("/api/graph",{method:"GET"});
+  if(!canEdit()||!result?.revision||!result?.graph||!Array.isArray(result.graph.nodes)||!Array.isArray(result.graph.edges))throw Error("Não foi possível confirmar o grafo completo. Nenhum dado será salvo.");
+  return {graph:syncCharacterRegistry(normalizeGraph(result.graph),window.TerraOmegaData),revision:result.revision};
+}
 function routeForNode(node){
   if(!node) return "";
   if(node.route && node.route.charAt(0)==="/") return node.route;
@@ -895,11 +906,13 @@ async function saveQuickRelation(){
   var save=document.getElementById("graphQuickSave");
   if(save){save.disabled=true;save.textContent="Salvando…";}
   try{
-    var next=normalizeGraph(graphData);
+    var snapshot=await fetchEditableGraph();
+    var next=snapshot.graph;
+    if(!nodeById(edge.from,next)||!nodeById(edge.to,next)||existingQuickRelation(next,edge))throw Error("A rede mudou ou essa conexão já existe. Revise os dados antes de salvar.");
     next.edges.push(edge);
     var before=clone(graphData);
     var b=backend();
-    var result=await b.request("/api/graph",{method:"POST",body:{graph:next}});
+    var result=await b.request("/api/graph",{method:"POST",body:{graph:next,revision:snapshot.revision,removedPrivateIds:[]}});
     storeLayoutBackup(before);
     publishedGraph=result.publicGraph ? clone(result.publicGraph) : publishedGraph;
     graphData=syncCharacterRegistry(result.graph ? normalizeGraph(result.graph) : normalizeGraph(next),window.TerraOmegaData);
@@ -3391,9 +3404,12 @@ function deleteEditorCurrent(){
       });
       editorDraft.quadrants=(editorDraft.quadrants||[]).filter(function(q){return q.id!==item.id;});
     }else if(isNode){
+      if(item.visibility==="master")editorRemovedPrivate.add("node:"+item.id);
+      editorDraft.edges.filter(e=>(e.from===item.id||e.to===item.id)&&e.visibility==="master").forEach(e=>editorRemovedPrivate.add("edge:"+e.id));
       editorDraft.nodes=editorDraft.nodes.filter(function(node){ return node.id!==item.id; });
       editorDraft.edges=editorDraft.edges.filter(function(edge){ return edge.from!==item.id && edge.to!==item.id; });
     }else{
+      if(item.visibility==="master")editorRemovedPrivate.add("edge:"+item.id);
       editorDraft.edges=editorDraft.edges.filter(function(edge){ return edge.id!==item.id; });
     }
     editorSelectedId="";
@@ -3421,7 +3437,10 @@ async function openGraphEditor(mode,id){
     return;
   }
 
-  editorDraft=normalizeGraph(graphData);
+  try{
+    var snapshot=await fetchEditableGraph();
+    editorDraft=snapshot.graph;editorGraphRevision=snapshot.revision;editorRemovedPrivate=new Set();
+  }catch(error){showToast(error.message||"Não foi possível abrir a versão completa do grafo.","error",6500);return;}
   editorMode=mode==="edges"
     ? "edges"
     : (mode==="layout" ? "layout" : (mode==="nuclei" ? "nuclei" : "nodes"));
@@ -3576,7 +3595,7 @@ function closeGraphEditor(){
   var modal=document.getElementById("graphEditorModal");
   if(modal) modal.classList.remove("show");
   document.body.style.overflow="";
-  editorDraft=null;editorSelectedId="";editorSearch="";editorUndoStack=[];editorLayoutDrag=null;
+  editorDraft=null;editorGraphRevision="";editorRemovedPrivate=new Set();editorSelectedId="";editorSearch="";editorUndoStack=[];editorLayoutDrag=null;
 }
 
 function restoreEditorBackup(){
@@ -3660,7 +3679,9 @@ async function saveGraphEditor(){
 
   try{
     var graphBeforeSave=graphData ? clone(graphData) : null;
-    var result=await b.request("/api/graph",{method:"POST",body:{graph:editorDraft}});
+    if(!canEdit())throw Error("Sessão encerrada. Nenhuma alteração foi enviada.");
+    var removedPrivateIds=[...editorRemovedPrivate].filter(key=>{var colon=key.indexOf(":"),kind=key.slice(0,colon),id=key.slice(colon+1);return !(kind==="node"?editorDraft.nodes:editorDraft.edges).some(row=>row.id===id);});
+    var result=await b.request("/api/graph",{method:"POST",body:{graph:editorDraft,revision:editorGraphRevision,removedPrivateIds:removedPrivateIds}});
     if(graphBeforeSave) storeLayoutBackup(graphBeforeSave);
     publishedGraph=result.publicGraph ? clone(result.publicGraph) : publishedGraph;
     graphData=syncCharacterRegistry(result.graph ? normalizeGraph(result.graph) : normalizeGraph(editorDraft),window.TerraOmegaData);
@@ -3695,6 +3716,7 @@ async function saveGraphEditor(){
 
 function resetDraft(){
   if(!editorDraft) return;
+  if(editorDraft.nodes.some(n=>n.visibility==="master")||editorDraft.edges.some(e=>e.visibility==="master")){showToast("O grafo contém dados Mestre. Use a restauração de posições, sem substituir os dados protegidos.","warning",6500);return;}
   showConfirm(
     "Restaurar grafo padrão",
     "Substituir o rascunho atual pelo grafo padrão do Terra Omega? Nada será publicado até você clicar em Salvar alterações.",
@@ -3812,7 +3834,13 @@ document.addEventListener("terra-omega:media-library-changed",function(){
 });
 document.addEventListener("terra-omega:auth-changed",function(){
   visibilityCapability=null;
-  graphV3Capability=null;
+  graphV3Capability=null;graphRevisionCapability=false;
+  if(!canEdit()){
+    closeQuickRelationModal();resetQuickRelationState();closeGraphEditor();
+    graphPathRequest=null;graphPathResult=null;selectedNodeId="";selectedEdgeId="";graphFocusNodeId="";
+    graphPerspectivePositions.clear();graphViewPositions=Object.create(null);graphProjectionCache=null;
+    graphData=loadGraph();
+  }
   refreshGraphAccess();
   renderGraph();renderInspector();
 });
