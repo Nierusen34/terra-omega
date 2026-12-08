@@ -19,7 +19,7 @@ async function runtimePayload(){
   const head = await getHead();
   const entries = await Promise.all(
     Object.entries(RUNTIME_FILES).map(async ([key,[path,property]])=>{
-      const file = await readTextFile(path);
+      const file = await readTextFile(path,head);
       return [key,parseDataAssignment(file.content,property)];
     })
   );
@@ -107,6 +107,8 @@ export default async function handler(req,res){
     secure_master_sections:true,
     secure_master_relations:true,
     relations_graph_v3:true,
+    graph_revision_v1:true,
+    graph_limits:{nodes:600,edges:2400,nuclei:100,quadrants:100,memberships:100},
     relations_entity_editor:true,
     graph_nuclei_v1:true,
     portrait_framing:true,
