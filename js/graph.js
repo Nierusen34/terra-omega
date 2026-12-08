@@ -1617,13 +1617,16 @@ function setGraphScale(value,persist){
 function visibleNodes(){
   var view=viewGraph();
   if(!view) return [];
-  var relationIds=graphRelationFilter==="all"?null:new Set(view.edges.filter(e=>e.type===graphRelationFilter).flatMap(e=>[e.from,e.to]));
   var base=view.nodes.filter(function(node){
     if(!allowed(node.visibility)) return false;
-    if(relationIds&&!relationIds.has(node.id)&&!(graphPerspective==="individual"&&node.id===graphIndividualRoot))return false;
     if(graphEntityFilter!=="all" && node.kind!==graphEntityFilter) return false;
     return true;
   });
+  if(graphRelationFilter!=="all"){
+    var typeIds=new Set(base.map(n=>n.id));
+    var relationIds=new Set(view.edges.filter(e=>e.type===graphRelationFilter&&typeIds.has(e.from)&&typeIds.has(e.to)).flatMap(e=>[e.from,e.to]));
+    base=base.filter(n=>relationIds.has(n.id)||(graphPerspective==="individual"&&n.id===graphIndividualRoot));
+  }
 
   var needle=String(graphSearch || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   if(!needle) return base;
@@ -2377,7 +2380,7 @@ function setupGraphExplorer(){
       if(!btn)return;
       var id=btn.getAttribute("data-graph-explore-node"),node=nodeById(id);
       if(!registryNodeAllowed(node))return;
-      selectedNodeId=id;selectedEdgeId="";graphFocusNodeId=id;
+      selectedNodeId=id;selectedEdgeId="";graphFocusNodeId=graphPathResult?"":id;
       var display=graphDisplayNodeById(id)||node;graphViewCenter={x:display.x,y:display.y};
       renderGraph();renderInspector();
       var inspector=document.getElementById("graphInspector");if(inspector&&graphCompactViewport())inspector.scrollIntoView({block:"nearest",behavior:"smooth"});
