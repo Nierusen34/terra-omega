@@ -603,9 +603,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Rex Mason": {
-    "src": "",
+    "src": "images/characters/rex-mason.jpg",
     "alt": "Rex Mason",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "dc-fandom",
