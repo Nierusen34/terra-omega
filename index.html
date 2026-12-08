@@ -78,7 +78,7 @@
 <div class="legacy-admin-actions" hidden>
 <button id="editBtn">✏️ Editar</button>
 <button id="saveBtn">💾 Salvar rascunho</button>
-<button id="publishBtn">🚀 Publicar</button>
+<button id="publishBtn">🚀 Enviar textos ao GitHub</button>
 <button id="masterWorkspaceBtn" hidden>🗝️ Mestre</button>
 <button id="exportBtn">📤 Backup JSON</button>
 <button id="importBtn">📂 Importar</button>
@@ -164,7 +164,7 @@
         <button type="button" data-admin-action="organizations">🏢 Organizações</button>
         <button type="button" data-admin-action="comic-manager">📖 Quadrinhos</button>
         <button type="button" data-admin-action="graph">🔗 Grafo</button>
-        <button type="button" data-admin-action="publish">🚀 Publicar</button>
+        <button type="button" data-admin-action="checkpoint" disabled>🚀 Publicar checkpoint</button>
       </div>
 
       <section class="admin-dashboard" aria-labelledby="adminDashboardTitle">
@@ -189,6 +189,7 @@
             <span>Produção</span>
             <strong id="adminProductionState">Verificando…</strong>
             <small id="adminProductionNote">Comparando main com o SHA publicado.</small>
+            <button id="adminCheckpointDirect" type="button" data-admin-action="checkpoint" hidden disabled>🚀 Publicar checkpoint</button>
           </article>
           <article id="adminPrivacyCard" class="admin-continuity-card" data-state="unknown">
             <span>Privacidade</span>
@@ -232,23 +233,23 @@
   <summary class="admin-action">
     <span class="admin-action-icon" aria-hidden="true">✏️</span>
     <strong>Editor de conteúdo</strong>
-    <small>Editar textos, salvar rascunhos e publicar.</small>
+    <small>Editar textos, salvar rascunhos e enviar ao GitHub.</small>
     <span class="admin-module-chevron" aria-hidden="true">⌄</span>
   </summary>
   <div class="admin-module-tools" role="group" aria-label="Editor de conteúdo">
     <button type="button" class="admin-action" data-admin-action="edit">
             <span class="admin-action-icon">✏️</span>
-            <strong>Editar conteúdo</strong>
+            <strong>Editar textos do dossiê</strong>
             <small>Ativar/desativar edição dos textos do dossiê.</small>
           </button>
     <button type="button" class="admin-action" data-admin-action="draft">
             <span class="admin-action-icon">💾</span>
-            <strong>Salvar rascunho</strong>
+            <strong>Salvar rascunho local</strong>
             <small>Guardar alterações locais neste navegador.</small>
           </button>
-    <button type="button" class="admin-action primary" data-admin-action="publish">
+    <button type="button" class="admin-action primary" data-admin-action="publish" hidden>
             <span class="admin-action-icon">🚀</span>
-            <strong>Publicar alterações</strong>
+            <strong>Enviar alterações textuais ao GitHub</strong>
             <small id="adminPublishHint">Enviar alterações pendentes ao GitHub.</small>
           </button>
   </div>

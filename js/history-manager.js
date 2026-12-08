@@ -23,6 +23,7 @@ function readPending(){
 }
 function savePending(value){
   pendingCheckpoint=value;
+  document.dispatchEvent(new CustomEvent('terra-omega:checkpoint-changed'));
   try{if(value)sessionStorage.setItem(TRACK_KEY,JSON.stringify(value));else sessionStorage.removeItem(TRACK_KEY);}catch(error){}
 }
 pendingCheckpoint=readPending();
@@ -81,6 +82,7 @@ function setOperation(text,state){
 
 function setBusy(value){
   busy=!!value;
+  document.dispatchEvent(new CustomEvent('terra-omega:checkpoint-changed'));
   var deploy=el('historyDeployBtn');
   var refresh=el('historyRefreshBtn');
   if(refresh) refresh.disabled=busy;
@@ -444,6 +446,19 @@ async function performDeploy(expectedHead){
   }
 }
 
+async function requestDirectCheckpoint(){
+  if(busy || pendingCheckpoint || !backend()?.isAuthenticated()) return;
+  setBusy(true);
+  var latest;
+  try{latest=await load();}finally{setBusy(false);}
+  if(!latest){showToast('Não foi possível verificar a produção. Atualize a Central.','warning',5000);return;}
+  if(latest.sync?.state!=='development'){
+    showToast(latest.sync?.state==='synced'?'Produção já sincronizada.':'Estado de produção requer revisão em Histórico e Produção.','info',5000);
+    return;
+  }
+  requestDeploy();
+}
+
 function setKindFilter(value){
   kindFilter=value || 'all';
   renderHistory();
@@ -498,6 +513,8 @@ window.TerraOmegaApp.historyManager={
   close:close,
   load:load,
   render:render,
+  requestDirectCheckpoint:requestDirectCheckpoint,
+  isCheckpointPending:function(){return !!pendingCheckpoint || busy;},
   getOverview:function(){ return overview; }
 };
 

@@ -76,7 +76,19 @@ function setDashboardCard(id,state,title,note){
   if(noteNode) noteNode.textContent = note || '';
 }
 
+function renderCheckpointAction(){
+  var history=window.TerraOmegaApp && window.TerraOmegaApp.historyManager;
+  var pending=history && history.isCheckpointPending && history.isCheckpointPending();
+  var state=dashboardOverview && dashboardOverview.sync && dashboardOverview.sync.state;
+  var ready=isAuthenticated() && !dashboardBusy && state==='development' && !pending;
+  document.querySelectorAll('#adminPanel [data-admin-action="checkpoint"]').forEach(function(button){
+    button.disabled=!ready;
+    button.textContent=pending?'⏳ Checkpoint em andamento':state==='synced'?'✓ Produção sincronizada':'🚀 Publicar checkpoint';
+    if(button.id==='adminCheckpointDirect') button.hidden=!(state==='development'||pending);
+  });
+}
 function renderDashboard(){
+  renderCheckpointAction();
   var status = el('adminDashboardStatus');
   if(!status) return;
 
@@ -285,12 +297,14 @@ function refresh(){
     hint.textContent = pending
       ? pending + (pending === 1 ? ' alteração pendente para publicar.' : ' alterações pendentes para publicar.')
       : 'Nenhuma alteração de texto pendente.';
+    var textAction=hint.closest('[data-admin-action="publish"]');
+    if(textAction) textAction.hidden=!pending;
   }
 
   var editAction = document.querySelector('[data-admin-action="edit"] strong');
   var editor = window.TerraOmegaApp && window.TerraOmegaApp.editor;
   if(editAction && editor && editor.isEditing){
-    editAction.textContent = editor.isEditing() ? 'Encerrar edição' : 'Editar conteúdo';
+    editAction.textContent = editor.isEditing() ? 'Encerrar edição' : 'Editar textos do dossiê';
   }
 
   renderDashboard();
@@ -404,6 +418,16 @@ function handleAction(action){
     requireEditorAction(function(){
       if(app.editor && app.editor.save) app.editor.save();
       refresh();
+    });
+    return;
+  }
+
+  if(action === 'checkpoint'){
+    requireEditorAction(async function(){
+      if(app.historyManager && app.historyManager.requestDirectCheckpoint){
+        await app.historyManager.requestDirectCheckpoint();
+        loadDashboard();
+      }
     });
     return;
   }
@@ -697,6 +721,7 @@ function setup(){
     document.addEventListener(name,refresh);
   });
 
+  document.addEventListener('terra-omega:checkpoint-changed',function(){renderCheckpointAction();if(isAuthenticated() && el('adminPanel')?.classList.contains('show')) loadDashboard();});
   document.addEventListener('DOMContentLoaded',refresh);
   refresh();
 }

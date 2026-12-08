@@ -765,6 +765,8 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
   await expect(page.locator("#adminLoggedIn")).toBeVisible();
   await expect(page.locator(".admin-quick-actions button")).toHaveCount(7);
   await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(12);
+  await expect(page.locator("#adminPanel [data-admin-action=checkpoint]").first()).toBeDisabled();
+  await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
   const characterModule=page.locator('#adminPanel details[data-admin-module="character-management"]');
   const maintenanceModule=page.locator('#adminPanel details[data-admin-module="maintenance"]');
   await characterModule.locator("summary").click();
