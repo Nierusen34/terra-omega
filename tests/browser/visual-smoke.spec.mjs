@@ -1330,3 +1330,20 @@ test("Grafo preserva vínculos canônicos confirmados, direção e visibilidade"
   expect(report.hiddenRivalry).toBe(true);
   await expectNoPageErrors(errors);
 });
+
+test("Grafo por núcleo explica os vínculos nas linhas e permite voltar a todos",async({page})=>{
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  await page.locator("#graphNucleusMobileSelect").selectOption("queen");
+  const svg=page.locator("#graphSvg"),edge=svg.locator('[data-edge-id="oliver-tristan"]');
+  await expect(edge.locator(".graph-edge-label text")).toHaveText("pai");
+  await expect(edge.locator(".graph-edge-line")).toHaveAttribute("marker-end","url(#graph-arrow-family)");
+  await expect(svg.locator(".graph-node-kind").filter({hasText:/^Personagem$/})).toHaveCount(0);
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"] .graph-edge-label text')).toHaveText("amigos de infância");
+  await page.locator('#graphLegend [data-graph-legend="family"]').click();
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"]')).toHaveCount(0);
+  await expect(page.locator('#graphLegend [data-graph-legend="family"]')).toHaveAttribute("aria-pressed","true");
+  await page.locator('#graphLegend [data-graph-legend="all"]').click();
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"] .graph-edge-label text')).toHaveText("amigos de infância");
+});
