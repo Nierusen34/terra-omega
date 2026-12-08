@@ -339,7 +339,7 @@ export default async function handler(req,res){
 
     const privateGraph={
       version:3,
-      nuclei:graph.nuclei,
+      nuclei:[...graph.nuclei,...(state.privateGraph.nuclei||[]).filter(n=>!(state.publicGraph.nuclei||[]).some(p=>p.id===n.id)&&!graph.nuclei.some(p=>p.id===n.id)&&!["wayne","marciano","lobo"].includes(n.id))],
       nodes:graph.nodes.filter(node=>node.visibility==="master"),
       edges:graph.edges.filter(edge=>
         edge.visibility==="master" ||
