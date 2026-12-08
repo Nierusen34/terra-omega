@@ -2017,6 +2017,7 @@ function renderInspector(){
       '<div class="graph-inspector-actions">'+
         (route ? '<button type="button" id="graphInspectorOpen">Abrir entidade →</button>' : '')+
         '<button type="button" id="graphInspectorFocus">'+(graphFocusNodeId===node.id?'◎ Rede completa':'🎯 Focar conexões')+'</button>'+
+        '<button type="button" id="graphInspectorIndividual">Explorar rede individual</button>'+
         (canEdit() ? '<button type="button" id="graphInspectorConnect" class="primary">🔗 Conectar</button><button type="button" id="graphInspectorEdit">⚙️ Editar</button>' : '')+
       '</div>'+
       '<div class="graph-inspector-relations">'+
@@ -2039,6 +2040,8 @@ function renderInspector(){
     if(focus) focus.addEventListener("click",function(){
       setGraphFocus(node.id,graphFocusNodeId===node.id ? false : true);
     });
+    var individual=document.getElementById("graphInspectorIndividual");
+    if(individual) individual.addEventListener("click",function(){setGraphPerspective("individual",node.id);});
     var connect=document.getElementById("graphInspectorConnect");
     if(connect) connect.addEventListener("click",function(){ beginQuickPick(node.id,{draft:false}); });
     var edit=document.getElementById("graphInspectorEdit");
