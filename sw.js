@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.2.1-20261208-graph-canon-drag";
+const VERSION="terra-omega-pwa-v2.2.2-20261208-graph-labels-canon";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";

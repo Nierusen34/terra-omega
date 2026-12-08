@@ -1403,7 +1403,7 @@ function updateGraphViewEdgeDom(svg,nodeId){
     var geometry=curveForEdge(a,b,index);
     group.querySelectorAll("path").forEach(function(path){ path.setAttribute("d",geometry.d); });
     var label=group.querySelector(".graph-edge-label");
-    if(label) label.setAttribute("transform","translate("+geometry.mx+" "+geometry.my+")");
+    if(label) label.setAttribute("transform","translate("+(geometry.mx+Number(label.dataset.labelDx||0))+" "+(geometry.my+Number(label.dataset.labelDy||0))+")");
   });
 }
 
@@ -1749,6 +1749,45 @@ function cubicPoint(a,c1,c2,b,t){
   };
 }
 
+function graphLocalScope(){
+  return graphActiveNucleus!=="all"||!!graphSearch.trim()||!!graphPathRequest||graphPerspective==="individual";
+}
+function graphNodeCaption(node,linked){
+  if(!linked)return "Sem vínculos aqui";
+  if(node.kind!=="character")return (KIND[node.kind]||KIND.custom).label;
+  var data=window.TerraOmegaData||{};
+  var name=node.ref||node.label;
+  var value=String(data.characterOverrides?.[name]?.card?.codename||data.characters?.[name]?.card?.codename||"").trim();
+  if(!value||/^(nenhum|nenhuma|não tem|não possui|sem codinome|desconhecido|não definido)(\b|$)/i.test(value)||value.toLowerCase()===String(node.label).toLowerCase()||value.toLowerCase()===String(name).toLowerCase())return "";
+  return value.length>25?value.slice(0,24)+"…":value;
+}
+function graphEdgeCaption(edge){
+  return String(edge.label||RELATION[edge.type]?.label||"Vínculo").trim();
+}
+function graphEdgeLabelSize(label){
+  var short=label.length>24?label.slice(0,23)+"…":label;
+  return {text:short,width:Math.max(34,short.length*6.3+16),height:20};
+}
+function placeGraphEdgeLabel(geometry,size,nodes,occupied,bounds){
+  // Keep labels off portraits, names and previously placed labels.
+  var positions=[[0,0],[0,-17],[0,17],[-22,0],[22,0],[-25,-16],[25,-16],[-25,16],[25,16],[0,-34],[0,34],[-42,0],[42,0]];
+  var best=null,bestScore=Infinity;
+  for(var [dx,dy] of positions){
+    var x=geometry.mx+dx,y=geometry.my+dy;
+    var box={x1:x-size.width/2,y1:y-size.height/2,x2:x+size.width/2,y2:y+size.height/2};
+    var overlap=(a,b)=>Math.max(0,Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1))*Math.max(0,Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1));
+    var score=occupied.reduce((sum,b)=>sum+overlap(box,b)*4,0);
+    for(var n of nodes){
+      var r=Number(n.r)||38,half=Math.max(r,Math.min(100,String(n.label).length*4.2));
+      score+=overlap(box,{x1:n.x-half-3,x2:n.x+half+3,y1:n.y-r-3,y2:n.y+r+35})*10;
+    }
+    if(box.x1<bounds.x||box.x2>bounds.x+bounds.w||box.y1<bounds.y||box.y2>bounds.y+bounds.h)score+=100000;
+    score+=Math.hypot(dx,dy)*.1;
+    if(score<bestScore){bestScore=score;best={x,y,box,dx,dy};}
+  }
+  occupied.push(best.box);
+  return best;
+}
 function curveForEdge(a,b,index,source,canvasBounds,zoneById){
   var qa=zoneById?zoneById.get(a.id):graphQuadrantForNode(a,source),qb=zoneById?zoneById.get(b.id):graphQuadrantForNode(b,source);
   var cross=!!(qa && qb && qa.id!==qb.id);
@@ -1760,10 +1799,19 @@ function curveForEdge(a,b,index,source,canvasBounds,zoneById){
     var amount=Math.min(42,Math.max(12,length*.08))*sign;
     var mx=(a.x+b.x)/2 + (-dy/length)*amount;
     var my=(a.y+b.y)/2 + (dx/length)*amount;
-    return {
-      d:"M "+a.x+" "+a.y+" Q "+mx+" "+my+" "+b.x+" "+b.y,
-      mx:mx,my:my,cross:false
-    };
+    var start=a,end=b;
+    if(graphLocalScope()){
+      var inset=(node,toward)=>{
+        var vx=toward.x-node.x,vy=toward.y-node.y,len=Math.hypot(vx,vy)||1;
+        var distance=Math.min((Number(node.r)||38)+4,length*.3);
+        return {x:node.x+vx/len*distance,y:node.y+vy/len*distance};
+      };
+      var control={x:mx,y:my};
+      start=inset(a,control);end=inset(b,control);
+      return {d:"M "+start.x+" "+start.y+" Q "+mx+" "+my+" "+end.x+" "+end.y,
+        mx:(start.x+2*mx+end.x)/4,my:(start.y+2*my+end.y)/4,cross:false};
+    }
+    return {d:"M "+a.x+" "+a.y+" Q "+mx+" "+my+" "+b.x+" "+b.y,mx:mx,my:my,cross:false};
   }
 
   var bounds=canvasBounds||graphCanvasBounds();
@@ -1843,6 +1891,7 @@ function renderGraph(){
   var focusSet=graphFocusActive() ? graphConnectedIds(graphFocusNodeId,view,nodes) : null;
   graphPathResult=graphPathRequest?shortestGraphPath(authorizedGraph(),graphPathRequest.from,graphPathRequest.to,"all"):null;
   var pathNodes=new Set(graphPathResult?.nodeIds||[]),pathEdges=new Set(graphPathResult?.edgeIds||[]);
+  var localScope=graphLocalScope(),labelBoxes=[];
 
   html+='<rect x="'+bounds.x+'" y="'+bounds.y+'" width="'+bounds.w+'" height="'+bounds.h+'" class="graph-grid-bg" fill="url(#graph-grid)"/>';
 
@@ -1864,15 +1913,19 @@ function renderGraph(){
     var dash=(edge.type==="tension" || edge.type==="enemy" || edge.type==="rivalry" || edge.type==="clone") ? ' stroke-dasharray="7 5"' : "";
     var marker=edge.directed ? ' marker-end="url(#graph-arrow-'+escapeAttr(edge.type)+')"' : "";
     var edgeClass=(selected?' selected':'')+(geometry.cross?' cross-nucleus':'')+(focusSet?(focusRelevant?' focus-relevant':' focus-muted'):'')+(graphPathResult?(pathEdges.has(edge.id)?' path-relevant':' path-muted'):'');
-    var showLabel=!!(edge.label && (pathEdges.has(edge.id) || selected || focusRelevant || (graphPerspective==="published"&&!geometry.cross) || (graphPerspective==="individual")));
+    var caption=graphEdgeCaption(edge);
+    var showLabel=!!(caption&&(pathEdges.has(edge.id)||selected||focusRelevant||(localScope&&(!focusSet||focusRelevant))||(graphPerspective==="published"&&!geometry.cross)));
+    var size=graphEdgeLabelSize(caption);
+    var labelPos=showLabel&&localScope?placeGraphEdgeLabel(geometry,size,nodes,labelBoxes,bounds):{x:geometry.mx,y:geometry.my,dx:0,dy:0};
 
     html+='<g class="graph-edge-group'+edgeClass+'" data-edge-id="'+escapeAttr(edge.id)+'" data-edge-index="'+index+'">'+
+      '<title>'+escapeHtml((a.ref||a.label)+(edge.directed?" → ":" ↔ ")+(b.ref||b.label)+" · "+caption)+'</title>'+
       '<path class="graph-edge-hit" d="'+geometry.d+'" stroke="transparent" stroke-width="16" fill="none"/>'+
       '<path class="graph-edge-line" d="'+geometry.d+'" stroke="'+color+'" stroke-width="'+width+'" fill="none"'+dash+marker+' opacity="'+(selected?'1':'.75')+'"/>'+
       (showLabel
-        ? '<g class="graph-edge-label" transform="translate('+geometry.mx+' '+geometry.my+')">'+
-            '<rect x="'+(-Math.max(28,edge.label.length*4.4))+'" y="-11" width="'+(Math.max(56,edge.label.length*8.8))+'" height="22" rx="11"/>'+
-            '<text x="0" y="3" text-anchor="middle" fill="'+color+'">'+escapeHtml(edge.label)+'</text>'+
+        ? '<g class="graph-edge-label" data-label-dx="'+labelPos.dx+'" data-label-dy="'+labelPos.dy+'" transform="translate('+labelPos.x+' '+labelPos.y+')">'+
+            '<rect x="'+(-size.width/2)+'" y="-10" width="'+size.width+'" height="20" rx="8" style="stroke:'+color+'"/>'+
+            '<text x="0" y="4" text-anchor="middle">'+escapeHtml(size.text)+'</text>'+
           '</g>'
         : '')+
     '</g>';
@@ -1918,6 +1971,7 @@ function renderGraph(){
         '<text x="'+node.x+'" y="'+(node.y+3)+'" text-anchor="middle" class="graph-node-icon">'+escapeHtml(node.icon || kind.icon)+'</text>';
     }
 
+    var captionText=graphNodeCaption(node,linkedIds.has(node.id));
     var focusClass="";
     if(focusSet){
       if(node.id===graphFocusNodeId) focusClass=" focus-primary";
@@ -1938,7 +1992,7 @@ function renderGraph(){
       '<circle class="graph-node-drag-hit" cx="'+node.x+'" cy="'+node.y+'" r="'+Math.max(46,node.r+14)+'" fill="transparent" style="touch-action:none"/>'+
       '<title>'+escapeHtml(node.label)+'</title>'+
       '<text x="'+node.x+'" y="'+(node.y+node.r+18)+'" text-anchor="middle" class="graph-node-label">'+escapeHtml(String(node.label).length>23?String(node.label).slice(0,22)+"…":node.label)+'</text>'+
-      '<text x="'+node.x+'" y="'+(node.y+node.r+34)+'" text-anchor="middle" class="graph-node-kind">'+escapeHtml(linkedIds.has(node.id)?kind.label:"Sem vínculos aqui")+'</text>'+
+      (captionText?'<text x="'+node.x+'" y="'+(node.y+node.r+34)+'" text-anchor="middle" class="graph-node-kind">'+escapeHtml(captionText)+'</text>':"")+
       (normalizeVisibility(node.visibility)!=="public"
         ? '<text x="'+(node.x+node.r*.76)+'" y="'+(node.y-node.r*.7)+'" text-anchor="middle" class="graph-node-visibility">'+(node.visibility==="master"?"🔒":"⚠")+'</text>'
         : '')+
@@ -2014,7 +2068,7 @@ function updateGraphStats(nodes,edges){
   var visible=document.getElementById("graphVisibleCount");
   var view=viewGraph();
   if(entity) entity.textContent=String(view ? view.nodes.length : 0);
-  if(relation) relation.textContent=String(view ? view.edges.length : 0);
+  if(relation) relation.textContent=String((edges||[]).length);
   if(visible) visible.textContent=String((nodes || []).length);
 }
 
@@ -2023,7 +2077,7 @@ function renderLegend(){
   if(!root) return;
   var view=viewGraph();
   var used=new Set((view && view.edges || []).map(function(edge){ return edge.type; }));
-  root.innerHTML=Object.keys(RELATION).filter(function(type){ return used.has(type); }).map(function(type){
+  root.innerHTML='<button type="button" data-graph-legend="all" aria-pressed="'+(graphRelationFilter==="all"?'true':'false')+'">Todos os vínculos</button>'+Object.keys(RELATION).filter(function(type){ return used.has(type)||graphRelationFilter===type; }).map(function(type){
     return '<button type="button" data-graph-legend="'+escapeAttr(type)+'" aria-pressed="'+(graphRelationFilter===type?'true':'false')+'">'+
       '<span style="background:'+RELATION[type].color+'"></span>'+escapeHtml(RELATION[type].label)+'</button>';
   }).join("");
@@ -2037,7 +2091,7 @@ function renderLegend(){
       if(graphPerspective==="individual")restorePerspectivePositions();
       var select=document.getElementById("graphRelationFilter");
       if(select) select.value=graphRelationFilter;
-      renderGraph();
+      renderGraph();renderInspector();fitGraphView(false);
     });
   });
 }
@@ -2088,7 +2142,7 @@ function renderInspector(){
           var info=RELATION[edge.type] || RELATION.other;
           return '<button type="button" data-inspector-edge="'+escapeAttr(edge.id)+'">'+
             '<span class="graph-inspector-relation-dot" style="background:'+info.color+'"></span>'+
-            '<span><strong>'+escapeHtml(other ? other.label : "Entidade")+'</strong><small>'+escapeHtml(edge.label || info.label)+'</small></span>'+
+            '<span><strong>'+escapeHtml(other ? other.label : "Entidade")+'</strong><small>'+escapeHtml((edge.directed?(edge.from===node.id?"→ ":"← "):"↔ ")+(edge.label || info.label))+'</small></span>'+
           '</button>';
         }).join("") : '<p class="graph-inspector-none">Nenhuma conexão registrada.</p>')+
       '</div>'+

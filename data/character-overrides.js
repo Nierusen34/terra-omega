@@ -320,7 +320,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li><strong>Dinah Lance:</strong> Esposa. Reataram. Não consegue se afastar dela por muito tempo.</li><li><strong>Tristan Queen:</strong> Filho. Silêncio total por parte de Oliver desde 2022 — teimosia e orgulho. Não gosta que Tristan esteja em Vanguard Bay, mas reconhece que é melhor do que Gotham.</li><li><strong>Connor Hawke:</strong> Filho que assumiu o manto. Respeito mútuo.</li><li><strong>Kendra Saunders:</strong> Contato regular. Colegas e amigos.</li><li><strong>Jason Todd:</strong> Não aprova que ele tenha treinado Tristan.</li></ul>",
+        "content": "<ul><li><strong>Dinah Lance:</strong> Esposa. Reataram. Não consegue se afastar dela por muito tempo.</li><li><strong>Tristan Queen:</strong> Filho. Silêncio total por parte de Oliver desde 2022 — teimosia e orgulho. Não gosta que Tristan esteja em Vanguard Bay, mas reconhece que é melhor do que Gotham.</li><li><strong>Connor Hawke:</strong> Filho que assumiu o manto. Respeito mútuo.</li><li><strong>Kendra Saunders:</strong> Contato regular. Colegas e amigos.</li><li><strong>Jason Todd:</strong> Não aprova que ele tenha treinado Tristan.</li><li>Roy Harper: foi seu mentor.</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -735,7 +735,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li><strong>Connor Hawke:</strong> Amigo. Atuam juntos ocasionalmente.</li><li><strong>Mia Dearden (Speedy):</strong> Atuam juntos ocasionalmente.</li><li><strong>Lian Harper:</strong> Filha.</li><li><strong>Titãs (Dick Grayson):</strong> Atua com eles às vezes.</li></ul>",
+        "content": "<ul><li><strong>Connor Hawke:</strong> Amigo. Atuam juntos ocasionalmente.</li><li><strong>Mia Dearden (Speedy):</strong> Atuam juntos ocasionalmente.</li><li><strong>Lian Harper:</strong> Filha.</li><li><strong>Titãs (Dick Grayson):</strong> Atua com eles às vezes.</li><li>Oliver Queen: antigo mentor.</li></ul>",
         "visibility": "public",
         "position": 1
       }
@@ -898,6 +898,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Se enxerga como um &quot;rei-filósofo&quot;. Busca a imortalidade através de experimentos (Projeto Ascensão). Seus funcionários o idolatram como um líder de culto.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Camila Vargas: braço direito; relação exclusivamente profissional.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -991,6 +997,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Âncora confiável. Fonte de notícias mais assistida da cidade.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Não gosta muito de Sofia Navarro por ela ser um prodígio do jornalismo.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
       }
     ],
     "created": true,
@@ -1022,6 +1034,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Defende teorias sobre ecossistemas inteligentes. É tratado como pária, mas pode ser uma fonte valiosa de informações submarinas.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Dr. Ahron Nax: rival científico.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1053,6 +1071,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Lidera o melhor instituto de oceanografia da cidade e recebe dados secretos de Atlantes.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Dr. Kenji Tanaka: rival científico.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1152,6 +1176,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>A &quot;ação direta&quot; de Shaw. Leal à empresa, não necessariamente a ele.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Leland Shaw: relação exclusivamente profissional.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1220,6 +1250,18 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Agressivo e nada sutil. Despreza Leland Shaw e resolve problemas com brutalidade através da Stagg Security.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Pretende privatizar a Praia da Concha; Lucia Ortega lidera protestos contra a privatização.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Dra. Zara Kovač: subordinada; relação rígida de chefe e empregada.</li></ul>",
+        "visibility": "public",
+        "position": 4
       }
     ],
     "created": true,
@@ -1251,6 +1293,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Brilhante e assombrada. Lidera o antiético Projeto Meta-Quimera. Sua consciência pesa, mas a pressão de Donovan Mason a mantém na linha.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Donovan Mason: relação rígida de chefe e empregada.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1412,6 +1460,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Patrulha o bairro onde cresceu. Vê meta-humanos como a &quot;cavalaria&quot; de que a polícia precisa e admira heróis abertamente.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Flinch Archer: colega na delegacia, com visão ideológica bastante diferente da sua.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1443,6 +1497,18 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Matriarca não oficial de Coral Gate. Sabe exatamente em quem confiar.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Conhece Lucia Ortega. É amiga da Dra. Ana Cruz.</li></ul>",
+        "visibility": "public",
+        "position": 3
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Procura evitar envolvimento com criminosos, como Matheus Silva.</li></ul>",
+        "visibility": "spoiler",
+        "position": 4
       }
     ],
     "created": true,
@@ -1536,6 +1602,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Voluntária na clínica gratuita e principal fonte de cuidados para moradores sem seguro.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Mama Montoya: amiga.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1598,6 +1670,18 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Lidera protestos contra a privatização da Praia da Concha.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Conhece Mama Montoya; estudou na mesma turma que Dante Rodrigues e Brigitte Oliveira.</li></ul>",
+        "visibility": "public",
+        "position": 3
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Opõe-se à privatização da Praia da Concha, pretendida por Donovan Mason.</li></ul>",
+        "visibility": "spoiler",
+        "position": 4
       }
     ],
     "created": true,
@@ -1629,6 +1713,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Humilde e carismático. Usa a fama para ajudar crianças pobres.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Brigitte Oliveira: amiga desde a escola. Estudou na mesma turma que Brigitte e Lucia Ortega.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1660,6 +1750,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Lidera a célula do Leste Europeu em Downtown, focada em espionagem e contrabando de tecnologia da Intergangue.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Boris Borkov: rival.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
       }
     ],
     "created": true,
@@ -1691,6 +1787,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Velha guarda. Tem código de honra inabalável, mas odeia heróis que ignoram a lei. Pode ignorá-los ou caçá-los ativamente.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Juíza Mariana Sandoval: contato exclusivamente profissional. Trabalha na delegacia com o oficial Leo Martinez; possuem visões ideológicas bastante diferentes, devido à diferença de idade e ao otimismo natural de Leo.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1722,6 +1824,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Bastião de empatia em meio à corrupção judicial. Tem relação conturbada com meta-humanos, especialmente após descobrir que seu sobrinho Isaac, o Inerte, pode ser um deles.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Conhece Julia Reyes e Flinch Archer exclusivamente em razão de suas profissões.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1753,6 +1861,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Começou a carreira determinada a enfrentar a corrupção da cidade, mas se viu sobrecarregada pelas verdades e conexões escondidas da Cidade Dourada. É bastante precavida quando meta-humanos começam a aparecer por considerá-los um tipo de ameaça difícil de administrar.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Juíza Mariana Sandoval: contato exclusivamente profissional.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,
@@ -1815,6 +1929,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Controla o Dique com mão de ferro. Especializado em contrabando de armas de alta tecnologia e tráfico de meta-humanos.</p>",
         "visibility": "spoiler",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>General Markov: rival.</li></ul>",
+        "visibility": "spoiler",
+        "position": 3
       }
     ],
     "created": true,
@@ -1914,6 +2034,12 @@ window.TerraOmegaData.characterOverrides = {
         "content": "<p>Perfeccionista e dedicada. Alvo de boatos de ser atlante, que ela nega.</p>",
         "visibility": "public",
         "position": 2
+      },
+      {
+        "title": "🔗 Relações",
+        "content": "<ul><li>Dante Rodrigues: amigo desde a escola. Estudou na mesma turma que Dante e Lucia Ortega.</li></ul>",
+        "visibility": "public",
+        "position": 3
       }
     ],
     "created": true,

@@ -1330,3 +1330,39 @@ test("Grafo preserva vínculos canônicos confirmados, direção e visibilidade"
   expect(report.hiddenRivalry).toBe(true);
   await expectNoPageErrors(errors);
 });
+
+test("Grafo por núcleo explica os vínculos nas linhas e permite voltar a todos",async({page})=>{
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  await page.locator("#graphNucleusMobileSelect").selectOption("queen");
+  const svg=page.locator("#graphSvg"),edge=svg.locator('[data-edge-id="oliver-tristan"]');
+  await expect(edge.locator(".graph-edge-label text")).toHaveText("pai");
+  await expect(edge.locator(".graph-edge-line")).toHaveAttribute("marker-end","url(#graph-arrow-family)");
+  await expect(svg.locator(".graph-node-kind").filter({hasText:/^Personagem$/})).toHaveCount(0);
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"] .graph-edge-label text')).toHaveText("amigos de infância");
+  await page.locator('#graphLegend [data-graph-legend="family"]').click();
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"]')).toHaveCount(0);
+  await expect(page.locator('#graphLegend [data-graph-legend="family"]')).toHaveAttribute("aria-pressed","true");
+  await page.locator('#graphLegend [data-graph-legend="all"]').click();
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"] .graph-edge-label text')).toHaveText("amigos de infância");
+});
+
+test("Novas relações de Vanguard Bay preservam vínculos confirmados e isolamento intencional",async({page})=>{
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const check=await page.evaluate(()=>{
+    const app=window.TerraOmegaApp.graph,raw=app.getData(),safe=app.getAuthorizedData();
+    const lookup=name=>raw.nodes.find(n=>n.ref===name)?.id;
+    const edge=(a,b)=>raw.edges.find(e=>e.from===lookup(a)&&e.to===lookup(b));
+    const isolated=raw.nodes.filter(n=>n.kind==="character"&&!raw.edges.some(e=>e.from===n.id||e.to===n.id)).map(n=>n.ref).sort();
+    return {isolated,count:raw.edges.length,scientists:edge("Dr. Kenji Tanaka","Dr. Ahron Nax"),mentor:edge("Oliver Queen","Roy Harper"),school:edge("Lucia Ortega","Brigitte Oliveira"),dislike:edge("Marcos Jimenez","Sofia Navarro"),dislikeHidden:!safe.edges.some(e=>e.id===edge("Marcos Jimenez","Sofia Navarro")?.id)};
+  });
+  expect(check.isolated).toEqual(["Alden Mitchell","Pops Carter"]);
+  expect(check.count).toBeGreaterThanOrEqual(144);
+  expect(check.scientists).toMatchObject({type:"rivalry",directed:false});
+  expect(check.mentor).toMatchObject({type:"mentor",directed:true});
+  expect(check.school).toMatchObject({label:"ex-colegas de escola",type:"other"});
+  expect(check.dislike).toMatchObject({directed:true,visibility:"spoiler"});
+  expect(check.dislikeHidden).toBe(true);
+});
