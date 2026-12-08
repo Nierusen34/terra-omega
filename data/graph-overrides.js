@@ -2508,6 +2508,110 @@ window.TerraOmegaData.graphOverride = {
       "nuclei": [
         "ilha-solara"
       ]
+    },
+    {
+      "id": "registry-lucia-ortega-1r4rr9d",
+      "label": "Lucia Ortega",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "Lucia Ortega",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 120,
+      "y": 2958,
+      "color": "#338184",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "coral-gate"
+      ]
+    },
+    {
+      "id": "registry-juiza-mariana-sandoval-1pjmmyt",
+      "label": "Juíza Mariana Sandoval",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "Juíza Mariana Sandoval",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 610,
+      "y": 2958,
+      "color": "#6976aa",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "downtown"
+      ]
+    },
+    {
+      "id": "registry-dr-kenji-tanaka-3x3ghm",
+      "label": "Dr. Kenji Tanaka",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "Dr. Kenji Tanaka",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 1100,
+      "y": 2958,
+      "color": "#b58534",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "ilha-solara"
+      ]
+    },
+    {
+      "id": "registry-brigitte-oliveira-p5tm9u",
+      "label": "Brigitte Oliveira",
+      "subtitle": "Nenhum",
+      "kind": "character",
+      "ref": "Brigitte Oliveira",
+      "route": "",
+      "icon": "",
+      "mediaMode": "character",
+      "mediaId": "",
+      "mediaUrl": "",
+      "mediaFraming": {
+        "fit": "cover",
+        "x": 50,
+        "y": 24,
+        "zoom": 1
+      },
+      "x": 1345,
+      "y": 2958,
+      "color": "#517154",
+      "r": 38,
+      "visibility": "public",
+      "nuclei": [
+        "o-dique"
+      ]
     }
   ],
   "edges": [
@@ -3904,6 +4008,182 @@ window.TerraOmegaData.graphOverride = {
       "visibility": "public",
       "strength": 3,
       "id": "canon-osias-osi-rivers-leland-shaw"
+    },
+    {
+      "id": "canon-dr-kenji-tanaka-dr-ahron-nax",
+      "from": "registry-dr-kenji-tanaka-3x3ghm",
+      "to": "registry-dr-ahron-nax-j7f5ek",
+      "type": "rivalry",
+      "label": "rivais científicos",
+      "note": "Conhecem-se e são rivais no campo científico.",
+      "directed": false,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-lucia-ortega-mama-montoya",
+      "from": "registry-lucia-ortega-1r4rr9d",
+      "to": "registry-mama-montoya-1bnpj84",
+      "type": "other",
+      "label": "conhecidas",
+      "note": "Lucia conhece Mama Montoya; a natureza exata do vínculo não foi definida.",
+      "directed": false,
+      "strength": 2,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-lucia-ortega-donovan-mason",
+      "from": "registry-lucia-ortega-1r4rr9d",
+      "to": "vb-donovan",
+      "type": "tension",
+      "label": "oposição à privatização",
+      "note": "Lucia lidera protestos contra a privatização da Praia da Concha, pretendida por Donovan Mason.",
+      "directed": true,
+      "strength": 3,
+      "visibility": "spoiler"
+    },
+    {
+      "id": "canon-juiza-mariana-sandoval-julia-reyes",
+      "from": "registry-juiza-mariana-sandoval-1pjmmyt",
+      "to": "registry-julia-reyes-h9xygm",
+      "type": "business",
+      "label": "contato profissional",
+      "note": "Conhecem-se exclusivamente por causa de suas profissões.",
+      "directed": false,
+      "strength": 2,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-juiza-mariana-sandoval-flinch-archer",
+      "from": "registry-juiza-mariana-sandoval-1pjmmyt",
+      "to": "registry-flinch-archer-ofctya",
+      "type": "business",
+      "label": "contato profissional",
+      "note": "Conhecem-se exclusivamente por causa de suas profissões.",
+      "directed": false,
+      "strength": 2,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-brigitte-oliveira-dante-rodrigues",
+      "from": "registry-brigitte-oliveira-p5tm9u",
+      "to": "registry-dante-rodrigues-146c3yj",
+      "type": "ally",
+      "label": "amigos de escola",
+      "note": "São amigos desde a época escolar, quando estudavam na mesma turma que Lucia Ortega.",
+      "directed": false,
+      "strength": 4,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-oliver-queen-roy-harper",
+      "from": "oliver",
+      "to": "registry-roy-harper-4s1dah",
+      "type": "mentor",
+      "label": "antigo mentor",
+      "note": "Oliver foi mentor de Roy. Não implica uma mentoria atualmente ativa.",
+      "directed": true,
+      "strength": 4,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-marcos-jimenez-sofia-navarro",
+      "from": "registry-marcos-jimenez-1oqgx4m",
+      "to": "registry-sofia-navarro-1ff6tos",
+      "type": "tension",
+      "label": "antipatia profissional",
+      "note": "Marcos não gosta muito de Sofia por ela ser um prodígio do jornalismo. Não presume reciprocidade.",
+      "directed": true,
+      "strength": 3,
+      "visibility": "spoiler"
+    },
+    {
+      "id": "canon-camila-vargas-leland-shaw",
+      "from": "vb-camila",
+      "to": "vb-leland",
+      "type": "business",
+      "label": "vínculo profissional",
+      "note": "A relação é exclusivamente profissional; Camila é braço direito de Shaw.",
+      "directed": true,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-donovan-mason-dra-zara-kovac",
+      "from": "vb-donovan",
+      "to": "registry-dra-zara-kovac-1rfdefe",
+      "type": "command",
+      "label": "chefia rígida",
+      "note": "Relação rígida de chefe e empregada.",
+      "directed": true,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-mama-montoya-matheus-silva",
+      "from": "registry-mama-montoya-1bnpj84",
+      "to": "vb-matheus",
+      "type": "tension",
+      "label": "evita envolvimento",
+      "note": "Mama Montoya procura não se envolver com Matheus e outros criminosos. Não implica hostilidade recíproca.",
+      "directed": true,
+      "strength": 2,
+      "visibility": "spoiler"
+    },
+    {
+      "id": "canon-flinch-archer-oficial-leo-martinez",
+      "from": "registry-flinch-archer-ofctya",
+      "to": "registry-oficial-leo-martinez-1r1d5eu",
+      "type": "business",
+      "label": "colegas / divergência",
+      "note": "Trabalham na delegacia e possuem visões ideológicas muito diferentes, relacionadas à diferença de idade e ao otimismo natural de Leo.",
+      "directed": false,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-boris-borkov-general-markov",
+      "from": "vb-boris",
+      "to": "vb-general",
+      "type": "rivalry",
+      "label": "rivais",
+      "note": "Rivalidade confirmada pelo Mestre, sem detalhes adicionais sobre conflitos específicos.",
+      "directed": false,
+      "strength": 3,
+      "visibility": "spoiler"
+    },
+    {
+      "id": "canon-dra-ana-cruz-mama-montoya",
+      "from": "registry-dra-ana-cruz-uqsvdo",
+      "to": "registry-mama-montoya-1bnpj84",
+      "type": "ally",
+      "label": "amigas",
+      "note": "Amizade confirmada pelo Mestre.",
+      "directed": false,
+      "strength": 4,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-dante-rodrigues-lucia-ortega",
+      "from": "registry-dante-rodrigues-146c3yj",
+      "to": "registry-lucia-ortega-1r4rr9d",
+      "type": "other",
+      "label": "ex-colegas de escola",
+      "note": "Estudaram na mesma sala que Brigitte Oliveira.",
+      "directed": false,
+      "strength": 3,
+      "visibility": "public"
+    },
+    {
+      "id": "canon-lucia-ortega-brigitte-oliveira",
+      "from": "registry-lucia-ortega-1r4rr9d",
+      "to": "registry-brigitte-oliveira-p5tm9u",
+      "type": "other",
+      "label": "ex-colegas de escola",
+      "note": "Estudaram na mesma sala que Dante Rodrigues; não presume amizade atual.",
+      "directed": false,
+      "strength": 3,
+      "visibility": "public"
     }
   ]
 };
