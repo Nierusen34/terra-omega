@@ -573,9 +573,9 @@ window.TerraOmegaData.characterMedia = {
     "credit": ""
   },
   "Michael Carter": {
-    "src": "",
+    "src": "images/characters/michael-carter.jpg",
     "alt": "Michael Carter",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "dc-fandom",
