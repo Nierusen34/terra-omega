@@ -1091,3 +1091,40 @@ test("JLU: ficha e catálogo reabrem offline após carregamento inicial",async({
     await expect(page.locator("#jluReferenceDialog [data-ref-results]")).toContainText("Hidrocinese");
   }finally{await page.context().setOffline(false);}
 });
+
+
+test("grafo sincroniza cadastro público sem inventar relações nem expor fichas restritas",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  const initial=await page.evaluate(()=>{
+    const app=window.TerraOmegaApp,data=window.TerraOmegaData,g=app.graph.getData();
+    const publicNames=Object.entries(data.characterOverrides||{}).filter(([name,p])=>p?.created&&!p.deleted&&!p.privateRuntime&&(!data.characterTaxonomy.characters[name]?.visibility||data.characterTaxonomy.characters[name].visibility==="public")).map(([name])=>name);
+    return {covered:publicNames.every(name=>g.nodes.some(n=>n.kind==="character"&&n.ref===name)),edges:g.edges.map(e=>e.id),unique:new Set(g.nodes.map(n=>n.id)).size===g.nodes.length};
+  });
+  expect(initial.covered).toBe(true);expect(initial.unique).toBe(true);
+  const id=await page.evaluate(()=>{
+    const d=window.TerraOmegaData,a=window.TerraOmegaApp;
+    for(const [name,level] of [["Teste Grafo Público","public"],["Teste Grafo Mestre","master"],["Teste Grafo Spoiler","spoiler"]]){
+      d.characterOverrides[name]={created:true,card:{codename:""},sections:[],privateRuntime:level==="master"};
+      d.characterTaxonomy.characters[name]={visibility:level,nuclei:["bloody-mary"]};
+    }
+    document.dispatchEvent(new CustomEvent("terra-omega:characters-rendered"));
+    a.graph.setNucleus("bloody-mary");
+    return a.graph.getData().nodes.find(n=>n.ref==="Teste Grafo Público")?.id;
+  });
+  expect(id).toBeTruthy();
+  await expect(page.locator('#graphSvg [data-node-id="'+id+'"]')).toHaveCount(1);
+  const after=await page.evaluate(()=>{
+    const g=window.TerraOmegaApp.graph.getData();
+    return {edges:g.edges.map(e=>e.id),restricted:g.nodes.some(n=>["Teste Grafo Mestre","Teste Grafo Spoiler"].includes(n.ref))};
+  });
+  expect(after.edges).toEqual(initial.edges);expect(after.restricted).toBe(false);
+  await page.evaluate(()=>{
+    window.TerraOmegaData.characterOverrides["Teste Grafo Público"]={deleted:true};
+    document.dispatchEvent(new CustomEvent("terra-omega:characters-rendered"));
+  });
+  await expect(page.locator('#graphSvg [data-node-id="'+id+'"]')).toHaveCount(0);
+  await expectNoPageErrors(errors);
+});
