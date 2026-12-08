@@ -1215,3 +1215,45 @@ test("Grafo 3.0 explora caminhos, profundidade, lista e limites de visibilidade"
   await expect(page.locator("#graphInspector")).toContainText("OLIVER");
   await expectNoPageErrors(errors);
 });
+
+
+test("Grafo 3.0 carrega revisão autenticada, preserva rascunho em conflito e encerra editor no logout",async({page})=>{
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!window.TerraOmegaApp.runtimeData.isLoading())).toBe(true);
+  await page.evaluate(async()=>{
+    const app=window.TerraOmegaApp;
+    await app.adminLoader.load();
+    let authenticated=true;
+    app.backend.isConfigured=()=>true;
+    app.backend.isAuthenticated=()=>authenticated;
+    app.backend.health=async()=>({ok:true,relations_graph_v3:true,graph_nuclei_v1:true,relations_entity_editor:true,media_library_v1:true,graph_independent_media:true,visibility_system:"public-spoiler-master",secure_master_relations:true,graph_revision_v1:true});
+    const base=app.graph.getData();
+    window.__graphRevisionCalls=[];
+    app.backend.request=async(path,options)=>{
+      if(path==="/api/graph"){
+        window.__graphRevisionCalls.push({method:options.method,body:options.body});
+        if(options.method==="GET")return {ok:true,graph:base,revision:"synthetic-revision-1"};
+        throw Object.assign(new Error("O grafo mudou. Seu rascunho não foi salvo."),{status:409});
+      }
+      if(String(path).startsWith("/api/master"))return {content:{characters:{},graph:{nodes:[],edges:[]}}};
+      return {ok:true};
+    };
+    window.__graphLogout=()=>{authenticated=false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));};
+    document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));
+    await app.graph.openLayout();
+  });
+  await expect(page.locator("#graphEditorModal")).toHaveClass(/show/);
+  await page.locator("#graphEditorAdd").click();
+  const count=await page.locator("#graphLayoutSvg [data-layout-node-id]").count();
+  await page.locator("#graphSaveBtn").click();
+  await expect.poll(()=>page.evaluate(()=>window.__graphRevisionCalls.some(r=>r.method==="POST"))).toBe(true);
+  const sent=await page.evaluate(()=>window.__graphRevisionCalls.find(r=>r.method==="POST").body);
+  expect(sent.revision).toBe("synthetic-revision-1");
+  expect(sent.graph.nodes.length).toBe(count);
+  expect(sent.removedPrivateIds).toEqual([]);
+  await expect(page.locator("#graphEditorModal")).toHaveClass(/show/);
+  await expect(page.locator("#graphLayoutSvg [data-layout-node-id]")).toHaveCount(count);
+  await page.evaluate(()=>window.__graphLogout());
+  await expect(page.locator("#graphEditorModal")).not.toHaveClass(/show/);
+});
