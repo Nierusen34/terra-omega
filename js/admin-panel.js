@@ -83,9 +83,14 @@ function renderCheckpointAction(){
   var ready=isAuthenticated() && !dashboardBusy && state==='development' && !pending;
   document.querySelectorAll('#adminPanel [data-admin-action="checkpoint"]').forEach(function(button){
     button.disabled=!ready;
-    button.textContent=pending?'⏳ Checkpoint em andamento':state==='synced'?'✓ Produção sincronizada':'🚀 Publicar checkpoint';
-    if(button.id==='adminCheckpointDirect') button.hidden=!(state==='development'||pending);
+    button.textContent=pending?'⏳ Checkpoint em andamento':'🚀 Publicar checkpoint';
   });
+  var status=el('adminCheckpointStatus');
+  if(status){
+    var count=Number(dashboardOverview?.sync?.ahead_by || 0);
+    status.textContent=pending?'Checkpoint em andamento.':dashboardBusy?'Verificando sincronização…':state==='synced'?'✓ Produção sincronizada.':state==='development'?count+' commit'+(count===1?'':'s')+' aguardando publicação.':state==='diverged'?'Divergência detectada. Consulte Histórico e Produção.':'Estado de produção indisponível. Atualize a Central.';
+    status.setAttribute('data-state',pending||dashboardBusy?'working':state==='synced'?'success':state==='development'?'warning':'idle');
+  }
 }
 function renderDashboard(){
   renderCheckpointAction();

@@ -8889,5 +8889,7 @@ button,
 
 /* Distinção entre edição textual e checkpoint de produção */
 #adminPanel [hidden]{display:none!important}
-#adminCheckpointDirect{margin-top:8px;padding:8px 10px;width:100%;border:1px solid var(--accent);background:var(--paper3);color:var(--ink);cursor:pointer;font-family:var(--font-body);font-size:11px;text-align:left}
-#adminCheckpointDirect:disabled,.admin-quick-actions button:disabled{opacity:.65;cursor:default}
+.admin-checkpoint-block{margin:12px 18px 2px}
+.admin-checkpoint-block #adminCheckpointStatus{font-size:11px}
+.admin-checkpoint-block #adminCheckpointStatus[data-state="success"]{color:#88b477}
+.admin-checkpoint-block #adminCheckpointStatus[data-state="warning"]{color:var(--accent2)}
