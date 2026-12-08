@@ -880,7 +880,7 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
   await page.locator("#sessionModeAddLog").click();
   await expect(page.locator("#sessionModeLog .session-mode-log-item")).toHaveCount(1);
 
-  const stored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("terraZ_session_mode_v1")||"null"));
+  const stored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("terraOmega_session_mode_v1")||"null"));
   expect(stored.title).toBe("Sessão de teste");
   expect(stored.log).toHaveLength(1);
   await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
@@ -888,11 +888,15 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
   await page.evaluate(()=>window.TerraOmegaApp.tableMode.open());
   await expect(page.locator("#tableModePanel")).toHaveClass(/show/);
   await expect(page.locator("#tableModeSessionView")).toHaveClass(/active/);
+  await expect(page.locator("#tableModePanel .table-mode-tabs button")).toHaveCount(5);
+  await page.locator("#tableModeLogInput").fill("Nota ainda não registrada");
+  await page.locator('[data-table-area="scenes"]').click();
   await page.locator('[data-table-tab="clues"]').click();
   await expect(page.locator("#tableModeCluesView")).toHaveClass(/active/);
   await expect(page.locator("#tableModeCluesView")).toContainText("Pista do Dique");
   await page.locator('[data-clue-status="revealed"]').first().click();
 
+  await page.locator('[data-table-area="characters"]').click();
   await page.locator('[data-table-tab="npcs"]').click();
   await expect(page.locator("#tableModeNpcsView")).toContainText("Senhorita C");
   await page.locator('[data-table-npc="npc1"]').click();
@@ -900,7 +904,13 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
   await page.locator('[data-table-tab="maps"]').click();
   await expect(page.locator(".table-mode-map-stage img")).toBeVisible();
 
-  const tableStored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("terraZ_session_mode_v1")||"null"));
+  await page.locator('[data-table-area="session"]').click();
+  await expect(page.locator("#tableModeLogInput")).toHaveValue("Nota ainda não registrada");
+  await page.locator("#tableModeAddLog").click();
+  await expect(page.locator("#tableModeSessionView")).toContainText("Nota ainda não registrada");
+  await expect(page.locator("#tableModeSessionView").getByRole("button",{name:"Consultar cópia protegida"})).toBeVisible();
+  await page.locator('[data-table-area="maps"]').click();
+  const tableStored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("terraOmega_session_mode_v1")||"null"));
   expect(tableStored.clues).toContain("c1");
   expect(tableStored.npcs).toContain("npc1");
   expect(tableStored.table.tab).toBe("maps");

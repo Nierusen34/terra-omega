@@ -14,6 +14,9 @@ var state=null;
 var activeTab="session";
 var mapKey="city";
 var timer=null;
+var storageFailed=false;
+var TABLE_TABS=["session","combat","scenes","goals","clues","characters","npcs","maps"];
+function areaFor(tab){return ["goals","clues"].includes(tab)?"scenes":tab==="npcs"?"characters":tab;}
 
 function el(id){return document.getElementById(id);}
 function app(){return window.TerraOmegaApp||{};}
@@ -42,7 +45,7 @@ function ensure(value){
   if(!s.table||typeof s.table!=="object")s.table={};
   if(!s.table.clues||typeof s.table.clues!=="object")s.table.clues={};
   if(!s.table.goals||typeof s.table.goals!=="object")s.table.goals={};
-  if(!s.table.tab)s.table.tab="session";
+  if(!TABLE_TABS.includes(s.table.tab))s.table.tab="session";
   if(!s.table.map)s.table.map="city";
   return s;
 }
@@ -54,7 +57,7 @@ function save(){
   state=ensure(state);
   state.table.tab=activeTab;
   state.table.map=mapKey;
-  try{sessionStorage.setItem(KEY,JSON.stringify(state));}catch(error){console.warn("Terra Omega table mode:",error);}
+  try{sessionStorage.setItem(KEY,JSON.stringify(state));storageFailed=false;}catch(error){storageFailed=true;console.warn("Terra Omega table mode:",error);}
   updateHeader();
 }
 function master(){
@@ -103,12 +106,21 @@ function updateHeader(){
     net.textContent=online()?"● Online":"● Offline";
     net.dataset.state=online()?"online":"offline";
   }
+  var draft=el("tableModeDraftStatus");
+  if(draft){draft.textContent=storageFailed?"⚠ Falha ao salvar localmente":"✓ Rascunho desta aba";draft.dataset.state=storageFailed?"offline":"online";}
 }
 function setTab(tab){
-  activeTab=tab||"session";
-  document.querySelectorAll("[data-table-tab]").forEach(function(btn){
-    btn.classList.toggle("active",btn.getAttribute("data-table-tab")===activeTab);
+  if(!authenticated()||!state)return;
+  var previous=activeTab;
+  activeTab=TABLE_TABS.includes(tab)?tab:"session";
+  var area=areaFor(activeTab);
+  document.querySelectorAll("#tableModePanel [data-table-tab],#tableModePanel [data-table-subtab]").forEach(function(btn){
+    var selected=btn.hasAttribute("data-table-area")?btn.dataset.tableArea===area:(btn.dataset.tableTab||btn.dataset.tableSubtab)===activeTab;
+    btn.classList.toggle("active",selected);
+    if(selected)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current");
   });
+  document.querySelectorAll("#tableModePanel [data-table-subarea]").forEach(function(nav){nav.hidden=nav.dataset.tableSubarea!==area;});
+  if(previous!==activeTab){var body=document.querySelector("#tableModePanel .table-mode-body");if(body)body.scrollTop=0;}
   document.querySelectorAll("[data-table-view]").forEach(function(view){
     view.classList.toggle("active",view.getAttribute("data-table-view")===activeTab);
   });
@@ -125,10 +137,24 @@ function setTab(tab){
 function logItem(row){
   return '<article class="table-mode-log-item"><div><strong>'+escapeHtml(row.type||"Nota")+'</strong><span>'+escapeHtml(fmtTime(row.at))+'</span></div><p>'+escapeHtml(row.text||"")+'</p></article>';
 }
+function sessionOverview(){
+  var scene=state.table.scene||{}, combat=state.table.combat||{};
+  var people=Array.isArray(combat.people)?combat.people:[], current=people.find(function(p){return p.id===combat.active;});
+  var clocks=Array.isArray(scene.clocks)?scene.clocks:[];
+  var completed=(master().goals||[]).filter(function(g){return goalState(g)==="completed";}).length;
+  var sceneLabel=scene.title||scene.kind||"Nenhuma cena definida";
+  var tension=scene.tension===undefined||scene.tension===""?"Não definida":String(scene.tension);
+  return '<div class="table-mode-overview">'+
+    '<button type="button" data-table-jump="scenes"><small>Cena atual · Tensão</small><strong>'+escapeHtml(sceneLabel)+'</strong><span>'+escapeHtml(tension)+' · '+clocks.length+' relógio(s)</span></button>'+
+    '<button type="button" data-table-jump="combat"><small>Combate</small><strong>'+escapeHtml(current?current.name:people.length?"Participantes preparados":"Sem participantes")+'</strong><span>'+escapeHtml(people.length?"Rodada "+(combat.round||1)+" · "+people.length+" participante(s)":"Abrir iniciativa")+'</span></button>'+
+    '<button type="button" data-table-jump="characters"><small>Elenco</small><strong>'+state.characters.length+' personagem(ns)</strong><span>'+state.npcs.length+' NPC(s) em cena</span></button>'+
+    '<button type="button" data-table-jump="goals"><small>Objetivos</small><strong>'+completed+' concluído(s)</strong><span>Consultar objetivos e pistas</span></button>'+
+  '</div>';
+}
 function renderSession(){
   var root=el("tableModeSessionView");if(!root)return;
   var recent=state.log.slice().reverse().slice(0,12);
-  root.innerHTML=
+  root.innerHTML=sessionOverview()+
     '<div class="table-mode-session-grid">'+
       '<section class="table-mode-live-card table-mode-live-primary">'+
         '<div class="table-mode-section-title"><strong>⚡ Registro ao vivo</strong><span>'+state.log.length+' notas</span></div>'+
@@ -155,12 +181,23 @@ function renderSession(){
     '</section>';
 
   var add=el("tableModeAddLog"),input=el("tableModeLogInput");
+  var type=el("tableModeLogType");
+  var draft=state.table.noteDraft||{};
+  if(input){input.value=typeof draft.text==="string"?draft.text:"";input.addEventListener("input",rememberNote);}
+  if(type){if(draft.type&&Array.from(type.options).some(function(o){return o.value===draft.type;}))type.value=draft.type;type.addEventListener("change",rememberNote);}
+  root.querySelectorAll("[data-table-jump]").forEach(function(btn){btn.addEventListener("click",function(){setTab(btn.dataset.tableJump);});});
   if(add)add.addEventListener("click",addLog);
   if(input)input.addEventListener("keydown",function(event){
     if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();addLog();}
   });
   var location=el("tableModeLocationInput");
   if(location)location.addEventListener("input",function(){state.location=location.value;save();});
+}
+function rememberNote(){
+  if(!state||!authenticated())return;
+  var input=el("tableModeLogInput"),type=el("tableModeLogType");
+  if(input)state.table.noteDraft={text:input.value,type:type?type.value:"Nota"};
+  save();
 }
 function addLog(){
   var input=el("tableModeLogInput"),type=el("tableModeLogType");
@@ -172,8 +209,14 @@ function addLog(){
     text:value,
     at:new Date().toISOString()
   });
-  save();renderSession();
-  var freshInput=el("tableModeLogInput");if(freshInput)freshInput.focus();
+  state.table.noteDraft={text:"",type:type?type.value:"Nota"};
+  save();
+  if(input){input.value="";input.focus();}
+  var root=el("tableModeSessionView");
+  var count=root?.querySelector(".table-mode-live-primary .table-mode-section-title span");
+  if(count)count.textContent=state.log.length+" notas";
+  var list=root?.querySelector(".table-mode-log-list");
+  if(list)list.innerHTML=state.log.slice().reverse().slice(0,12).map(logItem).join("");
 }
 function npcRelations(name){
   var p=privateApi();
@@ -606,8 +649,8 @@ function setup(){
   var closeBtn=el("tableModeClose");if(closeBtn)closeBtn.addEventListener("click",close);
   var session=el("tableModeOpenSession");if(session)session.addEventListener("click",openSessionMode);
   var finishBtn=el("tableModeFinish");if(finishBtn)finishBtn.addEventListener("click",finish);
-  document.querySelectorAll("[data-table-tab]").forEach(function(btn){
-    btn.addEventListener("click",function(){setTab(btn.getAttribute("data-table-tab"));});
+  document.querySelectorAll("#tableModePanel [data-table-tab],#tableModePanel [data-table-subtab]").forEach(function(btn){
+    btn.addEventListener("click",function(){setTab(btn.dataset.tableTab||btn.dataset.tableSubtab);});
   });
   var viewer=el("tableModeMapViewer");
   if(viewer)viewer.addEventListener("click",function(event){if(event.target===viewer||event.target.closest("[data-table-map-close]"))viewer.classList.remove("show");});

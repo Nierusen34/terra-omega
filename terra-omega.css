@@ -5675,7 +5675,7 @@ body.pwa-offline #backupExportPublicJson{
 .table-mode-network[data-state="offline"]{color:#ffbd69}
 .table-mode-tabs{
   display:grid;
-  grid-template-columns:repeat(6,minmax(0,1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   gap:1px;
   overflow-x:auto;
   background:rgba(255,255,255,.1);
@@ -5760,7 +5760,7 @@ body.pwa-offline #backupExportPublicJson{
   .table-mode-head{align-items:flex-start}
   .table-mode-brand h3{font-size:19px}
   .table-mode-head-actions{max-width:52%}
-  .table-mode-tabs{grid-template-columns:repeat(6,minmax(105px,1fr))}
+  .table-mode-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
   .table-mode-session-grid{grid-template-columns:1fr}
   .table-mode-card-grid{grid-template-columns:1fr}
 }
@@ -8893,3 +8893,15 @@ button,
 .admin-checkpoint-block #adminCheckpointStatus{font-size:11px}
 .admin-checkpoint-block #adminCheckpointStatus[data-state="success"]{color:#88b477}
 .admin-checkpoint-block #adminCheckpointStatus[data-state="warning"]{color:var(--accent2)}
+
+/* Modo Mesa · navegação por áreas e resumo ao vivo */
+.table-mode-subnav{display:flex;gap:6px;flex-wrap:wrap;max-width:1280px;margin:0 auto 12px}
+.table-mode-subnav[hidden]{display:none!important}
+.table-mode-subnav button,.table-mode-overview button{border:1px solid rgba(255,255,255,.15);border-radius:9px;background:#171027;color:#f7f1ff;min-height:44px;padding:10px 12px;text-align:left;font:600 12px/1.35 Inter,system-ui,sans-serif;cursor:pointer}
+.table-mode-subnav button.active{border-color:#ff2aa7;background:#28163d}
+.table-mode-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.table-mode-overview button{display:flex;min-width:0;flex-direction:column;gap:5px;min-height:84px;overflow-wrap:anywhere}
+.table-mode-overview button:hover,.table-mode-overview button:focus-visible{border-color:#7cecff}
+.table-mode-overview button small,.table-mode-overview button span{font-size:11px;color:#b9aec7}
+.table-mode-overview button strong{font-size:14px;color:#fff}
+@media(max-width:700px){.table-mode-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.table-mode-tabs button{white-space:normal;padding:7px 3px;font-size:11px;min-width:0}.table-mode-head-actions{gap:5px}}

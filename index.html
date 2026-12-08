@@ -826,7 +826,7 @@
   <div class="table-mode-shell">
     <header class="table-mode-head">
       <div class="table-mode-brand">
-        <div class="table-mode-eyebrow">TERRA OMEGA v2.1 · ETAPA 15</div>
+        <div class="table-mode-eyebrow">TERRA OMEGA · UNIVERSO OBLÍVIO</div>
         <h3 id="tableModeTitle">🎲 Modo Mesa</h3>
         <div>
           <strong id="tableModeSessionTitle">Sessão em andamento</strong>
@@ -835,6 +835,7 @@
       </div>
       <div class="table-mode-head-actions">
         <span id="tableModeNetwork" class="table-mode-network" data-state="online">● Online</span>
+        <span id="tableModeDraftStatus" class="table-mode-network" role="status">Rascunho desta aba</span>
         <button id="tableModeOpenSession" type="button">🎬 Modo Sessão</button>
         <button id="tableModeFinish" type="button" class="primary">📓 Encerrar Mesa</button>
         <button id="tableModeClose" type="button" aria-label="Fechar">✕</button>
@@ -842,17 +843,23 @@
     </header>
 
     <nav class="table-mode-tabs" aria-label="Áreas do Modo Mesa">
-      <button type="button" data-table-tab="session">⚡ Sessão</button>
-      <button type="button" data-table-tab="npcs">👤 NPCs</button>
-      <button type="button" data-table-tab="clues">🧩 Pistas</button>
-      <button type="button" data-table-tab="goals">🎯 Objetivos</button>
-      <button type="button" data-table-tab="characters">🦸 Personagens</button>
-      <button type="button" data-table-tab="combat">⚔ Combate</button>
-      <button type="button" data-table-tab="scenes">⏱ Cenas</button>
-      <button type="button" data-table-tab="maps">🗺️ Mapas</button>
+      <button type="button" data-table-tab="session" data-table-area="session">⚡ Mesa</button>
+      <button type="button" data-table-tab="combat" data-table-area="combat">⚔ Combate</button>
+      <button type="button" data-table-tab="scenes" data-table-area="scenes">⏱ Cenas</button>
+      <button type="button" data-table-tab="characters" data-table-area="characters">🦸 Elenco</button>
+      <button type="button" data-table-tab="maps" data-table-area="maps">🗺️ Consulta</button>
     </nav>
 
     <main class="table-mode-body">
+      <nav class="table-mode-subnav" data-table-subarea="scenes" aria-label="Ferramentas narrativas" hidden>
+        <button type="button" data-table-subtab="scenes"> Cena e Tensão</button>
+        <button type="button" data-table-tab="goals">🎯 Objetivos</button>
+        <button type="button" data-table-tab="clues">🧩 Pistas</button>
+      </nav>
+      <nav class="table-mode-subnav" data-table-subarea="characters" aria-label="Elenco da mesa" hidden>
+        <button type="button" data-table-subtab="characters">🦸 Personagens</button>
+        <button type="button" data-table-tab="npcs">👤 NPCs</button>
+      </nav>
       <section id="tableModeSessionView" class="table-mode-view" data-table-view="session"></section>
       <section id="tableModeNpcsView" class="table-mode-view" data-table-view="npcs"></section>
       <section id="tableModeCluesView" class="table-mode-view" data-table-view="clues"></section>
