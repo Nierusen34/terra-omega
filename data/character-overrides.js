@@ -2497,7 +2497,7 @@ window.TerraOmegaData.characterOverrides = {
       },
       {
         "title": "🔗 Relações",
-        "content": "<ul><li>Adicione uma relação importante.</li></ul>",
+        "content": "<ul><li>Conhece a Millie Reed</li></ul>",
         "visibility": "public",
         "position": 4
       }
@@ -2508,7 +2508,7 @@ window.TerraOmegaData.characterOverrides = {
       "codename": "",
       "age": "",
       "origin": "",
-      "status": ""
+      "status": "Ativo"
     }
   }
 };

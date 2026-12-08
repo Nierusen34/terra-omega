@@ -930,7 +930,7 @@ window.TerraOmegaData.characterTaxonomy = {
     "Personagem Misteriosa": {
       "featured": false,
       "nuclei": [
-        "vanguard-bay"
+        "bloody-mary"
       ],
       "type": "npc",
       "status": "active",
