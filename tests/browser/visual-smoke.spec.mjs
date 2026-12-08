@@ -1164,3 +1164,54 @@ test("Grafo 3.0 alterna perspectivas sem alterar coordenadas ou relações publi
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport+4);
   await expectNoPageErrors(errors);
 });
+
+
+test("Grafo 3.0 explora caminhos, profundidade, lista e limites de visibilidade",async({page})=>{
+  const errors=watchRuntimeErrors(page);
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#graphSvg")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
+  await page.locator("#graphExplorer > summary").click();
+  await expect(page.locator("#graphEntityList button").first()).toBeVisible();
+  const fixture=await page.evaluate(()=>{
+    const d=window.TerraOmegaData,g=window.TerraOmegaApp.graph.getData();
+    const isolated=g.nodes.find(n=>n.visibility==="public"&&!g.edges.some(e=>e.from===n.id||e.to===n.id));
+    if(!isolated)throw Error("Fixture exige entidade isolada");
+    d.graphOverride=JSON.parse(JSON.stringify(g));
+    d.graphOverride.edges.push({id:"test-hidden-shortcut",from:"oliver",to:isolated.id,type:"ally",label:"Vínculo fictício de teste",visibility:"spoiler",directed:true,strength:3});
+    document.dispatchEvent(new CustomEvent("terra-omega:runtime-data-loaded"));
+    return {isolated:isolated.id};
+  });
+  const from=page.locator("#graphPathFrom"),to=page.locator("#graphPathTo");
+  await from.selectOption("oliver");
+  await to.selectOption("jason");
+  await page.locator("#graphPathFind").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("2 vínculo(s)");
+  await expect(page.locator("#graphSvg .graph-edge-group.path-relevant")).toHaveCount(2);
+  await expect(page.locator("#graphPathResult button")).toHaveCount(3);
+  await page.locator("#graphPathClear").click();
+  await expect(page.locator("#graphSvg .path-relevant")).toHaveCount(0);
+  await to.selectOption(fixture.isolated);
+  await page.locator("#graphPathFind").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("Nenhum caminho registrado");
+  await page.locator("#spoilerToggle").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("1 vínculo(s)");
+  await expect(page.locator("#graphSvg .graph-edge-group.path-relevant")).toHaveCount(1);
+  await page.locator("#spoilerToggle").click();
+  await expect(page.locator("#graphPathStatus")).toContainText("Nenhum caminho registrado");
+  await expect(page.locator("#graphSvg [data-edge-id=test-hidden-shortcut]")).toHaveCount(0);
+  await page.locator("#graphPerspective").selectOption("individual");
+  await page.locator("#graphIndividualRoot").selectOption("oliver");
+  await page.locator("#graphExploreDepth").selectOption("1");
+  const direct=await page.locator("#graphSvg [data-node-id]").count();
+  await page.locator("#graphExploreDepth").selectOption("2");
+  expect(await page.locator("#graphSvg [data-node-id]").count()).toBeGreaterThan(direct);
+  await page.locator("#graphExploreDepth").selectOption("3");
+  expect(await page.locator("#graphSvg [data-node-id]").count()).toBeGreaterThan(direct);
+  await page.locator("#graphPerspective").selectOption("general");
+  await page.locator("#graphSearch").fill("Oliver");
+  const list=page.locator("#graphEntityList [data-graph-explore-node=oliver]");
+  await expect(list).toBeVisible();await list.click();
+  await expect(page.locator("#graphInspector")).toContainText("OLIVER");
+  await expectNoPageErrors(errors);
+});
