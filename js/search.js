@@ -581,7 +581,7 @@ function findExistingDcCharacter(title){
 
 function findExistingDcGraphNode(title,characterName){
   var graph=window.TerraOmegaApp && window.TerraOmegaApp.graph;
-  var data=graph && graph.getData ? graph.getData() : {nodes:[]};
+  var data=graph && graph.getAuthorizedData ? graph.getAuthorizedData() : {nodes:[]};
   var keys=[title,dcImportDisplayName(title),characterName].map(dcImportKey).filter(Boolean);
   return (data.nodes || []).find(function(node){
     return [node.ref,node.label,node.subtitle].map(dcImportKey).filter(Boolean)
