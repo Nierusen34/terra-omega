@@ -129,7 +129,7 @@
     <div class="admin-head">
       <div>
         <div class="admin-eyebrow">TERRA OMEGA · CONTROLE DO MESTRE</div>
-        <h3 id="adminPanelTitle">⚙️ Administração</h3>
+        <h3 id="adminPanelTitle">⚙️ Central Administrativa</h3>
       </div>
       <button id="adminCloseBtn" type="button">✕</button>
     </div>
@@ -225,128 +225,178 @@
         </div>
       </section>
 
-      <div class="admin-section">
-        <div class="admin-section-title">Conteúdo</div>
-        <div class="admin-grid">
-          <button class="admin-action" data-admin-action="edit">
+      <section class="admin-section admin-module-section">
+        <h4 class="admin-section-title">Conteúdo e editorial</h4>
+        <div class="admin-grid admin-module-grid">
+          <details class="admin-module" data-admin-module="content">
+  <summary class="admin-action">
+    <span class="admin-action-icon" aria-hidden="true">✏️</span>
+    <strong>Editor de conteúdo</strong>
+    <small>Editar textos, salvar rascunhos e publicar.</small>
+    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="admin-module-tools" role="group" aria-label="Editor de conteúdo">
+    <button type="button" class="admin-action" data-admin-action="edit">
             <span class="admin-action-icon">✏️</span>
             <strong>Editar conteúdo</strong>
             <small>Ativar/desativar edição dos textos do dossiê.</small>
           </button>
-          <button class="admin-action" data-admin-action="draft">
+    <button type="button" class="admin-action" data-admin-action="draft">
             <span class="admin-action-icon">💾</span>
             <strong>Salvar rascunho</strong>
             <small>Guardar alterações locais neste navegador.</small>
           </button>
-          <button class="admin-action primary" data-admin-action="publish">
+    <button type="button" class="admin-action primary" data-admin-action="publish">
             <span class="admin-action-icon">🚀</span>
             <strong>Publicar alterações</strong>
             <small id="adminPublishHint">Enviar alterações pendentes ao GitHub.</small>
           </button>
-          <button class="admin-action private" data-admin-action="master">
-            <span class="admin-action-icon">🗝️</span>
-            <strong>Conteúdo Mestre</strong>
-            <small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
-          </button>
-          <button class="admin-action" data-admin-action="visibility">
+  </div>
+</details>
+          <button type="button" data-admin-module="visibility" class="admin-action" data-admin-action="visibility">
             <span class="admin-action-icon">👁️</span>
             <strong>Visibilidade e acesso</strong>
             <small>Revisar o que está Público, Spoiler ou Mestre em toda a campanha.</small>
           </button>
-          <button class="admin-action" data-admin-action="media-library">
+          <button type="button" data-admin-module="media-library" class="admin-action" data-admin-action="media-library">
             <span class="admin-action-icon">🖼️</span>
             <strong>Biblioteca de Mídia</strong>
             <small>Gerenciar imagens reutilizáveis, retratos e ativos usados no grafo.</small>
           </button>
-          <button class="admin-action" data-admin-action="comic-manager">
+          <button type="button" data-admin-module="comic-manager" class="admin-action" data-admin-action="comic-manager">
             <span class="admin-action-icon">📖</span>
             <strong>Editor de Quadrinhos</strong>
             <small>Criar edições, subir, substituir, reordenar e remover páginas.</small>
           </button>
         </div>
-      </div>
+      </section>
 
-      <div class="admin-section">
-        <div class="admin-section-title">Campanha</div>
-        <div class="admin-grid">
-          <button class="admin-action" data-admin-action="new-character">
+      <section class="admin-section admin-module-section">
+        <h4 class="admin-section-title">Universo e campanha</h4>
+        <div class="admin-grid admin-module-grid">
+          <details class="admin-module" data-admin-module="character-management">
+  <summary class="admin-action">
+    <span class="admin-action-icon" aria-hidden="true">👤</span>
+    <strong>Personagens</strong>
+    <small>Criar, consultar e organizar fichas.</small>
+    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="admin-module-tools" role="group" aria-label="Personagens">
+    <button type="button" class="admin-action" data-admin-action="new-character">
             <span class="admin-action-icon">👤</span>
             <strong>Novo personagem</strong>
             <small>Criar NPC ou personagem com ficha estruturada.</small>
           </button>
-          <button class="admin-action" data-admin-action="new-session">
-            <span class="admin-action-icon">📓</span>
-            <strong>Registrar sessão</strong>
-            <small>Adicionar uma nova entrada ao Diário da Campanha.</small>
-          </button>
-          <button class="admin-action" data-admin-action="organizations">
-            <span class="admin-action-icon">🏢</span>
-            <strong>Organizações</strong>
-            <small>Criar, editar e excluir facções, empresas, instituições e veículos de mídia.</small>
-          </button>
-          <button class="admin-action" data-admin-action="graph">
-            <span class="admin-action-icon">🔗</span>
-            <strong>Relações / Grafo</strong>
-            <small>Editar conexões entre personagens.</small>
-          </button>
-          <button class="admin-action" data-admin-action="characters">
+    <button type="button" class="admin-action" data-admin-action="characters">
             <span class="admin-action-icon">🗂️</span>
             <strong>Ir para personagens</strong>
             <small>Abrir a área de personagens e seus filtros.</small>
           </button>
-          <button class="admin-action" data-admin-action="taxonomy">
-            <span class="admin-action-icon">🏷️</span>
-            <strong>Taxonomias</strong>
-            <small>Gerenciar núcleos, tipos, status e tags do universo.</small>
-          </button>
-          <button class="admin-action" data-admin-action="bulk-edit">
+    <button type="button" class="admin-action" data-admin-action="bulk-edit">
             <span class="admin-action-icon">🧰</span>
             <strong>Edição em lote</strong>
             <small>Organizar vários personagens em uma única operação.</small>
           </button>
-          <button class="admin-action private" data-admin-action="master-quick">
-            <span class="admin-action-icon">🎲</span>
-            <strong>Sala do Mestre</strong>
-            <small>Objetivos, pistas, NPCs, revelações e últimos acontecimentos.</small>
+  </div>
+</details>
+          <button type="button" data-admin-module="organizations" class="admin-action" data-admin-action="organizations">
+            <span class="admin-action-icon">🏢</span>
+            <strong>Organizações</strong>
+            <small>Criar, editar e excluir facções, empresas, instituições e veículos de mídia.</small>
           </button>
-          <button class="admin-action private" data-admin-action="session-mode">
+          <button type="button" data-admin-module="graph" class="admin-action" data-admin-action="graph">
+            <span class="admin-action-icon">🔗</span>
+            <strong>Relações / Grafo</strong>
+            <small>Editar conexões entre personagens.</small>
+          </button>
+          <button type="button" data-admin-module="taxonomy" class="admin-action" data-admin-action="taxonomy">
+            <span class="admin-action-icon">🏷️</span>
+            <strong>Taxonomias</strong>
+            <small>Gerenciar núcleos, tipos, status e tags do universo.</small>
+          </button>
+          <details class="admin-module" data-admin-module="session-management">
+  <summary class="admin-action">
+    <span class="admin-action-icon" aria-hidden="true">📓</span>
+    <strong>Sessões</strong>
+    <small>Preparar e registrar as sessões da campanha.</small>
+    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="admin-module-tools" role="group" aria-label="Sessões">
+    <button type="button" class="admin-action" data-admin-action="new-session">
+            <span class="admin-action-icon">📓</span>
+            <strong>Registrar sessão</strong>
+            <small>Adicionar uma nova entrada ao Diário da Campanha.</small>
+          </button>
+    <button type="button" class="admin-action private" data-admin-action="session-mode">
             <span class="admin-action-icon">🎬</span>
             <strong>Modo Sessão</strong>
             <small>Preparar e finalizar o rascunho estruturado da sessão.</small>
           </button>
-          <button class="admin-action private" data-admin-action="table-mode">
+  </div>
+</details>
+          <button type="button" data-admin-module="table-mode" class="admin-action private" data-admin-action="table-mode">
             <span class="admin-action-icon">🎲</span>
             <strong>Modo Mesa</strong>
             <small>Painel ao vivo otimizado para celular, tablet e PWA durante a partida.</small>
           </button>
-          <button class="admin-action private" data-admin-action="static-vault-migrate">
+        </div>
+      </section>
+
+      <section class="admin-section admin-module-section">
+        <h4 class="admin-section-title">Mestre e administração</h4>
+        <div class="admin-grid admin-module-grid">
+          <details class="admin-module private" data-admin-module="master-center">
+  <summary class="admin-action private">
+    <span class="admin-action-icon" aria-hidden="true">🗝️</span>
+    <strong>Central do Mestre</strong>
+    <small>Planejamento, objetivos, pistas e conteúdo privado.</small>
+    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="admin-module-tools" role="group" aria-label="Central do Mestre">
+    <button type="button" class="admin-action private" data-admin-action="master-quick">
+            <span class="admin-action-icon">🎲</span>
+            <strong>Sala do Mestre</strong>
+            <small>Objetivos, pistas, NPCs, revelações e últimos acontecimentos.</small>
+          </button>
+    <button type="button" class="admin-action private" data-admin-action="master">
+            <span class="admin-action-icon">🗝️</span>
+            <strong>Conteúdo Mestre</strong>
+            <small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
+          </button>
+  </div>
+</details>
+          <details class="admin-module" data-admin-module="maintenance">
+  <summary class="admin-action">
+    <span class="admin-action-icon" aria-hidden="true">🛠️</span>
+    <strong>Manutenção e segurança</strong>
+    <small>Diagnóstico, produção, backups e proteção de dados.</small>
+    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="admin-module-tools" role="group" aria-label="Manutenção e segurança">
+    <button type="button" class="admin-action integrity-action" data-admin-action="integrity">
+            🩺 <strong>Verificar Terra Omega</strong>
+            <small>Diagnosticar personagens, mídia, sessões, relações e estrutura.</small>
+          </button>
+    <button type="button" class="admin-action history-action" data-admin-action="history">
+            🕘 <strong>Histórico e Produção</strong>
+            <small>Revisar alterações, restaurar conteúdo e publicar checkpoints seguros.</small>
+          </button>
+    <button type="button" class="admin-action" data-admin-action="backup-export">🧳 <strong>Backup e Exportação</strong><small>Snapshot completo criptografado e dossiês portáteis.</small></button>
+    <button type="button" class="admin-action" data-admin-action="import">📂 <strong>Importar rascunho local</strong></button>
+    <button type="button" class="admin-action danger" data-admin-action="reset">🔄 <strong>Resetar rascunho local</strong></button>
+    <button type="button" class="admin-action private" data-admin-action="static-vault-migrate">
             <span class="admin-action-icon">🔐</span><strong>Proteger blocos restritos</strong>
             <small>Converter seis blocos de spoiler em conteúdo exclusivo do Mestre, preservando o texto.</small>
           </button>
-          <button class="admin-action private" data-admin-action="privacy-migrate">
+    <button type="button" class="admin-action private" data-admin-action="privacy-migrate">
             <span class="admin-action-icon">🔐</span>
             <strong>Privacidade real</strong>
             <small>Mover fichas “Somente editor” para o armazenamento criptografado.</small>
           </button>
+  </div>
+</details>
         </div>
-      </div>
-
-      <div class="admin-section">
-        <div class="admin-section-title">Backup e manutenção</div>
-        <div class="admin-grid compact">
-          <button class="admin-action integrity-action" data-admin-action="integrity">
-            🩺 <strong>Verificar Terra Omega</strong>
-            <small>Diagnosticar personagens, mídia, sessões, relações e estrutura.</small>
-          </button>
-          <button class="admin-action history-action" data-admin-action="history">
-            🕘 <strong>Histórico e Produção</strong>
-            <small>Revisar alterações, restaurar conteúdo e publicar checkpoints seguros.</small>
-          </button>
-          <button class="admin-action" data-admin-action="backup-export">🧳 <strong>Backup e Exportação</strong><small>Snapshot completo criptografado e dossiês portáteis.</small></button>
-          <button class="admin-action" data-admin-action="import">📂 <strong>Importar rascunho local</strong></button>
-          <button class="admin-action danger" data-admin-action="reset">🔄 <strong>Resetar rascunho local</strong></button>
-        </div>
-      </div>
+      </section>
     </div>
   </div>
 </div>

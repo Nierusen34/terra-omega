@@ -660,6 +660,14 @@ function setup(){
   }
 
   if(panel){
+    panel.querySelectorAll('details[data-admin-module]').forEach(function(module){
+      module.addEventListener('toggle',function(){
+        if(!module.open) return;
+        panel.querySelectorAll('details[data-admin-module][open]').forEach(function(other){
+          if(other !== module) other.open = false;
+        });
+      });
+    });
     panel.addEventListener('click',function(event){
       if(event.target === panel){
         close();
