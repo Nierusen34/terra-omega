@@ -952,7 +952,7 @@ function checkGraph(data){
      !graphRuntime.includes("setGraphNucleus") ||
      !graphRuntime.includes("setGraphNucleusMode") ||
      !graphRuntime.includes("graphViewportAspect") ||
-     !graphRuntime.includes("enquadramento automático centralizado") ||
+     !graphRuntime.includes('mode==="compact"') || !graphRuntime.includes("compactScope") ||
      !graphRuntime.includes("nucleusChecklist") ||
      !graphRuntime.includes('addEventListener("pointerdown"') ||
      !graphRuntime.includes("smartArrangeGraph")){
