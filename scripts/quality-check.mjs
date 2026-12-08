@@ -1561,6 +1561,25 @@ function checkGraphRegistrySync(data){
     }
     if(JSON.stringify(synced)!==before)throw Error("Perspectiva modificou grafo autoral");
     pass("Grafo 3.0: perspectivas determinísticas, coordenadas distintas, relações preservadas e layout autoral imutável");
+    const demo={nodes:["a","b","c","d","e","hidden"].map(id=>({id,label:id,kind:"custom",r:38,visibility:id==="hidden"?"master":"public"})),edges:[
+      {id:"ab",from:"a",to:"b",type:"family",directed:true,visibility:"public"},
+      {id:"bc",from:"b",to:"c",type:"mentor",visibility:"public"},
+      {id:"cd",from:"c",to:"d",type:"family",visibility:"public"},
+      {id:"ah",from:"a",to:"hidden",type:"family",visibility:"master"},
+      {id:"hd",from:"hidden",to:"d",type:"family",visibility:"public"},
+      {id:"ad",from:"a",to:"d",type:"family",visibility:"spoiler"}
+    ],nuclei:[],quadrants:[]};
+    const authStart=source.indexOf("function authorizedGraph(){"),authEnd=source.indexOf("function viewGraph(){",authStart);
+    ctx.graphData=demo;ctx.window.TerraOmegaData={};
+    vm.runInContext(source.slice(authStart,authEnd),ctx);
+    const safe=ctx.authorizedGraph(),path=ctx.shortestGraphPath(safe,"a","d","all");
+    if(path?.hops!==3||JSON.stringify(path.nodeIds)!==JSON.stringify(["a","b","c","d"])||JSON.stringify(path.edgeIds)!==JSON.stringify(["ab","bc","cd"]))throw Error("Menor caminho incorreto ou vínculo restrito usado");
+    if(ctx.shortestGraphPath(safe,"a","e","all")!==null||ctx.shortestGraphPath(safe,"a","hidden","all")!==null||ctx.shortestGraphPath(safe,"a","d","family")!==null)throw Error("Caminho inexistente/restrito não respeitado");
+    if(ctx.shortestGraphPath(safe,"d","a","all")?.hops!==3)throw Error("Travessia narrativa bilateral falhou");
+    const levels=[1,2,3].map(depth=>ctx.projectGraphLayout(safe,"individual","a","all",depth,"all").nodes.length);
+    if(JSON.stringify(levels)!==JSON.stringify([2,3,4]))throw Error("Profundidade do grafo incorreta");
+    if(ctx.projectGraphLayout(safe,"individual","a","all",3,"family").nodes.length!==2)throw Error("Profundidade ignorou filtro de relação");
+    pass("Grafo 3.0: menor caminho, profundidade 1–3, filtros e exclusão de atalhos restritos validados");
   }catch(error){fail("Sincronização do grafo: "+error.message);}
 }
 
