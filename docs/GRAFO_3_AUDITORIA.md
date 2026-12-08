@@ -30,3 +30,16 @@ Base: snapshot público do grafo em data/graph-overrides.js e fallback data/rela
 - Revisão automatizada de cobertura, IDs estáveis, idempotência, visibilidade e mudança de núcleo em scripts/quality-check.mjs; teste adicional de navegador em tests/browser/visual-smoke.spec.mjs. A validação integral do PR e a revisão semântica dos relacionamentos permanecem necessárias antes de publicar.
 - Decisão: excluir diretamente um nó automático vinculado a ficha pública ativa não é permitido; a ficha é a fonte de existência. Relações continuam editáveis. O limite de publicação legado da API ainda é de 180 nós e 500 relações; a ampliação e a proteção contra truncamento serão tratadas antes de liberar crescimento adicional.
 - Próxima fase: organização visual e exploração da rede expandida, com testes de desktop/mobile/PWA e preservação de posições. Revisar relações descritas nas fichas explicitamente, distinguindo informações públicas, spoilers e segredos, antes de criar novos vínculos.
+
+
+## Etapa 3 — perspectivas visuais
+- Layout publicado preservado como padrão. Projeções por núcleos, rede geral e individual são exclusivamente visuais; posições autorais, retratos e vínculos permanecem intactos.
+- Testes isolados: 86 entidades, 39 relações, 13 agrupamentos por núcleo e 8 componentes/grupos na rede geral. Navegador desktop/mobile: 62/62 aprovados no commit e3814ce (workflow 47975961609), Quality Gate aprovado.
+
+## Etapa 4 — exploração
+- Painel recolhível de exploração, com seletores de profundidade 1–3, origem/destino, caminho mais curto e lista navegável de entidades filtradas.
+- BFS sobre o grafo autorizado: percorre vínculos nos dois sentidos, preservando a direção original na sequência exibida. Busca de caminho usa a rede completa autorizada, muda para Rede geral e limpa os filtros; nenhum vínculo é inferido. A profundidade e a visualização individual obedecem ao filtro de tipo de relação.
+- Caminho recalculado ao mudar a visibilidade; origem/destino não autorizados removidos. Filtros de busca, núcleo, tipo de entidade e relação combinados, com limpeza do destaque de caminho quando o escopo muda. A lista usa a mesma seleção visível do mapa.
+- Validação isolada dos dados reais: Oliver → Tristan → Jason → Bruce (3 vínculos); perspectiva individual de Oliver: 6/10/11 entidades e 5/13/14 relações nos graus 1/2/3; Oliver a vb-shaw sem caminho registrado. Nenhuma mutação dos dados originais.
+- Quality Gate ampliado com fixture de conexões públicas, Spoiler e Mestre; teste de navegador adicional cobre caminho, destaque, lista, graus e mudança de visibilidade. A execução integrada precisa ser confirmada antes da publicação.
+- Não foram alterados os arquivos de dados canônicos, cofre Mestre ou produção. Próxima etapa: administração e segurança (limites de API, truncamento, persistência, permissões e revisão de continuidade).
