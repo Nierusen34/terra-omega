@@ -1580,6 +1580,16 @@ function checkGraphRegistrySync(data){
     if(JSON.stringify(levels)!==JSON.stringify([2,3,4]))throw Error("Profundidade do grafo incorreta");
     if(ctx.projectGraphLayout(safe,"individual","a","all",3,"family").nodes.length!==2)throw Error("Profundidade ignorou filtro de relação");
     pass("Grafo 3.0: menor caminho, profundidade 1–3, filtros e exclusão de atalhos restritos validados");
+    const large={nodes:Array.from({length:600},(_,i)=>({id:"n"+i,label:"Entidade "+i,r:38,nuclei:["n"+(i%13)]})),edges:Array.from({length:2400},(_,i)=>({id:"e"+i,from:"n"+(i%600),to:"n"+((i%600+1+Math.floor(i/600))%600),type:"ally"})),quadrants:[],nuclei:Array.from({length:13},(_,i)=>({id:"n"+i,label:"Núcleo "+i,color:"#777777"}))};
+    const beforeLarge=JSON.stringify(large);
+    for(const mode of ["nuclei","general","individual"]){
+      const v=ctx.projectGraphLayout(large,mode,"n0","all",3,"all");
+      const ids=new Set(v.nodes.map(n=>n.id));
+      if(v.nodes.some(n=>!Number.isFinite(n.x)||!Number.isFinite(n.y))||new Set(v.nodes.map(n=>n.x+","+n.y)).size!==v.nodes.length||v.edges.some(e=>!ids.has(e.from)||!ids.has(e.to)))throw Error("Geometria inválida em rede ampliada: "+mode);
+      if(mode!=="individual"&&(v.nodes.length!==600||v.edges.length!==2400))throw Error("Perda de entidades em rede ampliada");
+    }
+    if(JSON.stringify(large)!==beforeLarge)throw Error("Rede ampliada modificada");
+    pass("Grafo 3.0: projeções de 600 entidades e 2400 relações sem perdas ou coordenadas duplicadas");
   }catch(error){fail("Sincronização do grafo: "+error.message);}
 }
 
@@ -2361,7 +2371,7 @@ function checkCampaignHub(){
  const visible=rows([{id:"a",realDate:"2026-01-01",visibility:"public"},{id:"b",realDate:"2026-02-01",visibility:"master"},{id:"c",realDate:"2026-03-01",visibility:"spoiler"},{id:"d",realDate:"2026-04-01"},{id:"e",realDate:"2026-05-01",visibility:"public"}]);
  if(visible.map(x=>x.id).join("")!=="ea"||!src.includes("publicCampaignRows(publicSessions)")||!src.includes("epoch!==privateSessionEpoch"))fail("Central da campanha: privacidade/ordenação");
  else pass("Central da campanha: somente sessões explicitamente públicas");
- if(!g.includes("displayNodes.get(edge.from)")||!g.includes("visibleEdges(nodeIds,displayNodes)"))fail("Grafo: índice de nós não aplicado");
+ if(!g.includes("displayNodes.get(edge.from)")||!g.includes("visibleEdges(nodeIds,displayNodes,view)")||!g.includes("curveForEdge(a,b,index,view,bounds,zonesById)"))fail("Grafo: índice de nós não aplicado");
  else pass("Grafo: acesso indexado a nós durante renderização");
 }
 checkCampaignHub();
