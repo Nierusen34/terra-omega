@@ -129,7 +129,6 @@ export default async function handler(req,res){
     wiki_translation_fallback:"bergamot-wasm",
     wiki_translation_cloud:false,
     wiki_translation_account_required:false,
-    table_mode_v1:true,
     image_optimization:"webp-v1",
     secure_master_timeline:true,
     timeline_event_editor:true,

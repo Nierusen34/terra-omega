@@ -78,7 +78,7 @@ async function apiSmoke(){
   const denied=await fetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
   if(denied.status!==401)throw new Error("Publicação anônima JLU não retornou 401");
   // Read-only anonymous probes: never submit data or print private response bodies.
-  for(const path of ["api/master","api/master?action=template","api/master?action=table-draft","api/publish","api/session"]){
+  for(const path of ["api/master","api/master?action=template","api/publish","api/session"]){
     for(const authorization of [null,"Bearer invalid.token"]){
       const headers={"cache-control":"no-cache"};if(authorization)headers.authorization=authorization;
       const r=await fetch(root+path,{headers,redirect:"manual"});

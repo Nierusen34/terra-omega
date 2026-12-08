@@ -23,7 +23,11 @@ function empty(){
 function loadDraft(){
   try{
     var parsed=JSON.parse(sessionStorage.getItem(KEY)||"null");
-    if(parsed&&parsed.version===1)return parsed;
+    if(parsed&&parsed.version===1){
+      // Preserve the independent session notes from legacy shared drafts.
+      if(!parsed.noteDraft&&parsed.table?.noteDraft)parsed.noteDraft=parsed.table.noteDraft;
+      return parsed;
+    }
   }catch(e){}
   return empty();
 }
@@ -46,7 +50,6 @@ function characterNames(){
 function toggle(list,key){
   var index=list.indexOf(key);
   if(index>=0)list.splice(index,1);else list.push(key);
-  if(list===state.goals||list===state.clues){state.table=state.table||{};var isGoal=list===state.goals;var field=isGoal?"goals":"clues";state.table[field]=state.table[field]||{};state.table[field][key]=index>=0?(isGoal?"pending":"hidden"):(isGoal?"worked":"revealed");}
   saveDraft();render();
 }
 function renderStatus(){
@@ -106,7 +109,7 @@ function render(){
     function(x){return x.title||"Objetivo";},function(x){return x.owner||"";});
   renderChecks("sessionModeClues",(m.clues||[]).filter(function(x){return x.status==="hidden"||x.status==="discovered";}),state.clues,"clues",
     function(x){return x.title||"Pista";},function(x){return x.status==="hidden"?"Oculta":"Descoberta";});
-  var note=state.table?.noteDraft,ni=el("sessionModeLogInput"),nt=el("sessionModeLogType");if(ni)ni.value=note?.text||"";if(nt&&note?.type&&Array.from(nt.options).some(o=>o.value===note.type))nt.value=note.type;
+  var note=state.noteDraft,ni=el("sessionModeLogInput"),nt=el("sessionModeLogType");if(ni)ni.value=note?.text||"";if(nt&&note?.type&&Array.from(nt.options).some(o=>o.value===note.type))nt.value=note.type;
   renderLog();renderStatus();
 }
 function bindFields(){
@@ -121,7 +124,7 @@ function addLog(){
   var value=input?input.value.trim():"";if(!value)return;
   state.log.push({id:"log-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),type:type?type.value:"Nota",text:value,at:new Date().toISOString()});
   if(input)input.value="";
-  state.table=state.table||{};state.table.noteDraft={text:"",type:type?type.value:"Nota"};
+  state.noteDraft={text:"",type:type?type.value:"Nota"};
   saveDraft();renderLog();
 }
 function buildSessionDraft(){
@@ -129,7 +132,7 @@ function buildSessionDraft(){
   var goalMap=new Map((m.goals||[]).map(function(x){return [String(x.id||""),x];}));
   var clueMap=new Map((m.clues||[]).map(function(x){return [String(x.id||""),x];}));
   var npcMap=new Map((m.npcStates||[]).map(function(x){return [String(x.id||x.name||""),x];}));
-  var pending=state.table?.noteDraft;
+  var pending=state.noteDraft;
   var log=state.log.map(function(row){return "["+(row.type||"Nota")+"] "+row.text;});
   if(pending?.text?.trim())log.push("["+(pending.type||"Nota")+" · não registrado] "+pending.text.trim());
   var sections=[];
@@ -137,6 +140,7 @@ function buildSessionDraft(){
   if(state.goals.length)sections.push("Objetivos trabalhados: "+state.goals.map(function(id){var x=goalMap.get(id);return x&&x.title||id;}).join("; "));
   if(state.clues.length)sections.push("Pistas usadas: "+state.clues.map(function(id){var x=clueMap.get(id);return x&&x.title||id;}).join("; "));
   if(log.length)sections.push(log.join("\n"));
+  // Legacy draft compatibility: retain previous narrative records for private review.
   var currentScene=state.table?.scene||state.table?.sceneEditDraft?{...state.table?.scene,...state.table?.sceneEditDraft}:null;
   var sceneList=[...(Array.isArray(state.table?.sceneHistory)?state.table.sceneHistory:[]),...(currentScene?[currentScene]:[])].filter(x=>x.title||x.clocks?.length||x.tension!==""&&x.tension!=null);
   if(sceneList.length)sections.push("Cenas (registro privado para revisão):\n"+sceneList.map(x=>[x.title||"Cena sem título",x.kind,x.tension!==""&&x.tension!=null?"Tensão "+x.tension:"",...(Array.isArray(x.clocks)?x.clocks.map(c=>c.name+" "+c.filled+"/"+c.size):[])].filter(Boolean).join(" · ")).join("\n"));
@@ -155,7 +159,7 @@ function buildSessionDraft(){
 function finish(){
   if(!authenticated())return;
   state=loadDraft();
-  if(!state.log.length&&!state.characters.length&&!state.title&&!state.location&&!state.worldDate&&!state.npcs.length&&!state.goals.length&&!state.clues.length&&!state.table?.noteDraft?.text?.trim()&&!state.table?.sceneHistory?.length&&!state.table?.sceneEditDraft?.title&&!state.table?.scene?.title&&!state.table?.scene?.clocks?.length&&!(state.table?.scene?.tension!==""&&state.table?.scene?.tension!=null)&&!(state.table?.sceneEditDraft?.tension!==""&&state.table?.sceneEditDraft?.tension!=null)){
+  if(!state.log.length&&!state.characters.length&&!state.title&&!state.location&&!state.worldDate&&!state.npcs.length&&!state.goals.length&&!state.clues.length&&!state.noteDraft?.text?.trim()&&!state.table?.sceneHistory?.length&&!state.table?.sceneEditDraft?.title&&!state.table?.scene?.title&&!state.table?.scene?.clocks?.length&&!(state.table?.scene?.tension!==""&&state.table?.scene?.tension!=null)&&!(state.table?.sceneEditDraft?.tension!==""&&state.table?.sceneEditDraft?.tension!=null)){
     showToast("O Modo Sessão ainda está vazio.","warning",4000);return;
   }
   showConfirm("Concluir Modo Sessão","Preparar o formulário do Diário com o rascunho atual? Nada será publicado até você revisar e salvar a sessão.",function(){
@@ -178,7 +182,7 @@ async function open(){
 }
 function close(){
   var panel=el("sessionModePanel");if(panel)panel.classList.remove("show");
-  var keep=!!document.querySelector("#adminPanel.show,#masterQuickPanel.show,#masterWorkspacePanel.show,#sessionEditorPanel.show,#tableModePanel.show");
+  var keep=!!document.querySelector("#adminPanel.show,#masterQuickPanel.show,#masterWorkspacePanel.show,#sessionEditorPanel.show");
   document.body.style.overflow=keep?"hidden":"";
 }
 function requestClear(){
@@ -189,7 +193,7 @@ function setup(){
   var closeBtn=el("sessionModeClose");if(closeBtn)closeBtn.addEventListener("click",close);
   var add=el("sessionModeAddLog");if(add)add.addEventListener("click",addLog);
   var input=el("sessionModeLogInput");
-  function remember(){if(!state||!authenticated()||!input)return;state.table=state.table||{};state.table.noteDraft={text:input.value,type:el("sessionModeLogType")?.value||"Nota"};saveDraft();}
+  function remember(){if(!state||!authenticated()||!input)return;state.noteDraft={text:input.value,type:el("sessionModeLogType")?.value||"Nota"};saveDraft();}
   if(input)input.addEventListener("input",remember);
   el("sessionModeLogType")?.addEventListener("change",remember);
   if(input)input.addEventListener("keydown",function(event){if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();addLog();}});

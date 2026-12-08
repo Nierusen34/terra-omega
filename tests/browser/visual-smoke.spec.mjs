@@ -746,7 +746,7 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
       command_palette_v2:true,
       session_mode_v1:true,
       backup_export_v2:true,
-      table_mode_v1:true
+
     });
     window.TerraOmegaApp.backend.request=async(path)=>{
       if(String(path).startsWith("/api/master")){
@@ -763,8 +763,8 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
 
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
   await expect(page.locator("#adminLoggedIn")).toBeVisible();
-  await expect(page.locator(".admin-quick-actions button")).toHaveCount(6);
-  await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(12);
+  await expect(page.locator(".admin-quick-actions button")).toHaveCount(5);
+  await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(11);
   await expect(page.locator("#adminPanel [data-admin-action=checkpoint]")).toHaveCount(1);
   await expect(page.locator("#adminCheckpointDirect")).toBeVisible();
   await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
@@ -885,36 +885,16 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
   expect(stored.log).toHaveLength(1);
   await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
 
-  await page.evaluate(()=>window.TerraOmegaApp.tableMode.open());
-  await expect(page.locator("#tableModePanel")).toHaveClass(/show/);
-  await expect(page.locator("#tableModeSessionView")).toHaveClass(/active/);
-  await expect(page.locator("#tableModePanel .table-mode-tabs button")).toHaveCount(5);
-  await page.locator("#tableModeLogInput").fill("Nota ainda não registrada");
-  await page.locator('[data-table-area="scenes"]').click();
-  await page.locator('[data-table-tab="clues"]').click();
-  await expect(page.locator("#tableModeCluesView")).toHaveClass(/active/);
-  await expect(page.locator("#tableModeCluesView")).toContainText("Pista do Dique");
-  await page.locator('[data-clue-status="revealed"]').first().click();
-
-  await page.locator('[data-table-area="characters"]').click();
-  await page.locator('[data-table-tab="npcs"]').click();
-  await expect(page.locator("#tableModeNpcsView")).toContainText("Senhorita C");
-  await page.locator('[data-table-npc="npc1"]').click();
-
-  await page.locator('[data-table-tab="maps"]').click();
-  await expect(page.locator(".table-mode-map-stage img")).toBeVisible();
-
-  await page.locator('[data-table-area="session"]').click();
-  await expect(page.locator("#tableModeLogInput")).toHaveValue("Nota ainda não registrada");
-  await page.locator("#tableModeAddLog").click();
-  await expect(page.locator("#tableModeSessionView")).toContainText("Nota ainda não registrada");
-  await expect(page.locator("#tableModeSessionView").getByRole("button",{name:"Consultar cópia protegida"})).toBeVisible();
-  await page.locator('[data-table-area="maps"]').click();
-  const tableStored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("terraOmega_session_mode_v1")||"null"));
-  expect(tableStored.clues).toContain("c1");
-  expect(tableStored.npcs).toContain("npc1");
-  expect(tableStored.table.tab).toBe("maps");
-  await page.evaluate(()=>window.TerraOmegaApp.tableMode.close());
+  await expect(page.locator("#tableModePanel")).toHaveCount(0);
+  await expect(page.locator('[data-admin-action="table-mode"]')).toHaveCount(0);
+  expect(await page.evaluate(()=>typeof window.TerraOmegaApp.tableMode)).toBe("undefined");
+  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.open());
+  await expect(page.locator("#sessionModeTitleInput")).toHaveValue("Sessão de teste");
+  await page.locator("#sessionModeLogInput").fill("Nota ainda não registrada");
+  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
+  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.open());
+  await expect(page.locator("#sessionModeLogInput")).toHaveValue("Nota ainda não registrada");
+  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
 
   await page.evaluate(()=>window.TerraOmegaApp.backupExport.open());
   await expect(page.locator("#backupExportPanel")).toHaveClass(/show/);

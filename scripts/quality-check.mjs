@@ -1374,43 +1374,11 @@ function checkPwa(){
 }
 
 function checkPhase15(){
-  const html=read("index.html");
-  const table=read("js/table-mode.js");
-  const loader=read("js/admin-loader.js");
-  const panel=read("js/admin-panel.js");
-  const session=read("js/session-mode.js");
-  const health=read("api/health.js");
-  const nav=read("js/navigation.js");
-  const bootstrap=read("terra-omega.js");
-  const pkg=JSON.parse(read("package.json"));
-
-  for(const id of [
-    "tableModePanel","tableModeSessionView","tableModeNpcsView","tableModeCluesView",
-    "tableModeGoalsView","tableModeCharactersView","tableModeMapsView","tableModeFinish"
-  ]){
-    if(!html.includes('id="'+id+'"')) fail("Etapa 15 · interface ausente: "+id);
-  }
-  if(!loader.includes('"js/table-mode.js"')) fail("Etapa 15 · Modo Mesa ausente do lazy loader.");
-  if(!panel.includes("action === 'table-mode'")) fail("Etapa 15 · Administração não abre Modo Mesa.");
-  if(!session.includes("finish:finish")) fail("Etapa 15 · Modo Sessão não expõe encerramento integrado.");
-
-  for(const token of [
-    'KEY="terraOmega_session_mode_v1"',
-    'data-table-tab',
-    'sessionStorage.setItem(KEY',
-    'getPrivateGraph',
-    'tableModeMapViewer',
-    'navigator.onLine'
-  ]){
-    if(!table.includes(token)) fail("Etapa 15 · runtime incompleto: "+token);
-  }
-
-  if(!health.includes("table_mode_v1:true")) fail("Etapa 15 · backend não anuncia table_mode_v1.");
-  if(pkg.version!=="2.1.0") fail("Terra Omega não foi promovido para package version 2.1.0.");
-  if(!html.includes("v2.1") || !nav.includes("v2.1") || !bootstrap.includes("Universo Oblívio · Terra Omega · v2.1")) fail("Identidade visual ainda não anuncia v2.1 em todos os pontos de entrada.");
-  if(!exists("docs/PHASE_15.md")) fail("docs/PHASE_15.md ausente.");
-
-  pass("Etapa 15 · Modo Mesa e Universo Oblívio / Terra Omega v2.1 validados");
+  const html=read("index.html"),loader=read("js/admin-loader.js"),panel=read("js/admin-panel.js"),session=read("js/session-mode.js"),health=read("api/health.js");
+  if(exists("js/table-mode.js")||exists("api/_lib/table-draft.js")||html.includes('id="tableModePanel"')||loader.includes("js/table-mode.js")||panel.includes("action === 'table-mode'")||health.includes("table_mode_v1:true"))fail("Ferramenta removida ainda ativa");
+  if(!html.includes('id="sessionModePanel"')||!session.includes("finish:finish")||!loader.includes('"js/session-mode.js"'))fail("Modo Sessão independente ausente");
+  if(JSON.parse(read("package.json")).version!=="2.1.0")fail("Versão Terra Omega divergente");
+  pass("Modo Sessão preservado; remoção das ferramentas de mesa verificada");
 }
 
 function checkEncryptedFiles(){
@@ -1820,7 +1788,7 @@ function checkJluSuperpowersThree(){
 }
 checkJluSuperpowersThree();
 function checkJluSuperpowersFour(){
- const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
  const specs=[
  ["Força De Aceleração",12,["Passiva|null","1 Ação|6","1 Ação|1","1 Ação|1","Passiva|null","1 Ação|2","1 Ação|2","1 Ação de Movimento|4","1 Ação|4","Reação|4","1 Ação|6","Reação|8","3 Ações|8","2 Ações|8"]],
  ["Forma Gigante",5,["1 Ação|2","Passiva|null","1 Ação|4","1 Ação|6","Passiva|null"]],
@@ -1835,12 +1803,8 @@ function checkJluSuperpowersFour(){
  for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
  }
  if(!s("Força De Aceleração","Usando a Força de Aceleração")?.ruleNote||s("Forma Gigante","Gigantificação")?.costLabel!=="2 Determinação + 1 ao final de cada Turno (3 na primeira Rodada)"||s("Geocinese","Sentido Sísmico")?.costLabel!=="Passiva; alternativa: 2 Ações + 4 Determinação"||s("Duplicação","Absorção de Memória")?.costLabel!=="Sem custo de Determinação (p. 71)")ok=false;
- const i=table.indexOf("function sheetInitiative("),j=table.indexOf("function sheetParticipant(",i);
- const init=new Function("whole",table.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
- for(let g=1;g<=5;g++){const a=init({"Powers Line 1":"Força de Aceleração Grau "+g,"Attribute Total 3":String(3*g+3)});if(a.value!==13+3*g||!a.notes.includes("+"+3*g+" Agilidade já incorporada")||!a.notes.includes("Não somado novamente"))ok=false;}
- if(!init({"Powers Line 1":"Força de Aceleração"}).notes.includes("confirme Grau"))ok=false;
  if(count!==44||!source.includes("Regra geral do Poder — não é habilidade independente")||!source.includes("Gigantificação ativa"))ok=false;
- if(!ok)fail("JLU: Superpoderes pp. 103–110");else pass("JLU: 5 Superpoderes, 44 habilidades, regra geral, custos e 5 Graus de Força de Aceleração no Modo Mesa");
+ if(!ok)fail("JLU: Superpoderes pp. 103–110");else pass("JLU: 5 Superpoderes, 44 habilidades, regra geral, custos e Força de Aceleração");
 }
 checkJluSuperpowersFour();
 function checkJluSuperpowersFive(){
@@ -1870,7 +1834,7 @@ function checkJluSuperpowersFive(){
 }
 checkJluSuperpowersFive();
 function checkJluSuperpowersSix(){
- const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
  const specs=[
  ["A Matriz Nuclear",15,["1 Ação|1","1 Ação|1","1 Ação|2","1 Ação|1","1 Ação|4","1 Ação|4","Reação|6","Passiva|null","3 Ações|8"]],
  ["O Verde",5,["Passiva|null","1 Ação|1","1 Ação|1","1 Ação|2","3 Ações|4","1 Ação|4","Passiva|null","3 Ações|8","3 Ações|8"]],
@@ -1889,20 +1853,17 @@ function checkJluSuperpowersSix(){
  const norm=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const grade=x=>Number(norm(x).match(/\b(?:grau|g)\s*([1-5])\b/)?.[1])||null;
  const passive=new Function("refNorm","refGrade",source.slice(source.indexOf("function permanentBonuses("),source.indexOf("function recalc("))+";return permanentBonuses;")(norm,grade);
- const i=table.indexOf("function sheetInitiative("),j=table.indexOf("function sheetParticipant(",i);
- const init=new Function("whole",table.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
  for(let g=1;g<=5;g++){
  const f={"Powers Line 1":"Manipulação Cronal Grau "+g,"Powers Line 2":"Manipulação Cronal Grau "+g,"Attribute Total 3":"6","Attribute Total 5":"3",Archetype:"O Gênio"};
- if(passive(f).cronalInitiative!==g||init(f).value!==13+g||!init(f).notes.includes("Percepção Acelerada"))ok=false;
- if(init({...f,"Powers Line 3.0":"Velocidade Sobre-Humana G1"}).value!==18+g||init({...f,"Powers Line 3.0":"Velocidade Sobre-Humana G1","Powers Line 3.1":"Força de Aceleração G1"}).value!==13+g)ok=false;
+ if(passive(f).cronalInitiative!==g)ok=false;
  }
- if(init({"Powers Line 1":"Manipulação Cronal","Attribute Total 3":"6"}).value!==16||!source.includes("(bonus.speedConflict?0:bonus.initiative)+bonus.cronalInitiative"))ok=false;
+ if(!source.includes("(bonus.speedConflict?0:bonus.initiative)+bonus.cronalInitiative"))ok=false;
  if(count!==55||!source.includes("Restrição Orgânica: transmutação direta")||!source.includes("Conexão Natural: em contato com natureza"))ok=false;
  if(!ok)fail("JLU: Superpoderes pp. 119–127");else pass("JLU: 6 Superpoderes, 55 habilidades, benefícios condicionais e Iniciativa Cronal nos 5 Graus");
 }
 checkJluSuperpowersSix();
 function checkJluSuperpowersSeven(){
- const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
  const specs=[
  ["Metamorfose Corporal",4,["Passiva|null","1 Ação|1","Livre|2","1 Ação|2","1 Ação|4","Reação|4","Reação|6","3 Ações|6","2 Ações|8"]],
  ["Superforça",3,["Passiva|null","1 Ação|1","1 Ação|2","1 Ação|4","1 Ação|2","1 Ação|6","1 Ação|8"]],
@@ -1919,15 +1880,6 @@ function checkJluSuperpowersSeven(){
  for(let i=0;i<actual.length;i++){const s=actual[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
  }
  if(s("Metamorfose Corporal","Dispersão Gasosa")?.costLabel!=="6 Determinação; manutenção 1 por Rodada"||s("Resistência Aprimorada","Titã Indomável")?.resolve!==0||!s("Precognição","Futuro Possível")?.costLabel?.includes("Condição"))ok=false;
- const i=table.indexOf("function sheetInitiative("),j=table.indexOf("function sheetParticipant(",i);
- const init=new Function("whole",table.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
- for(let g=1;g<=5;g++){
- const f={"Powers Line 1":"Velocidade Sobre-Humana Grau "+g,"Powers Line 2":"Voo Grau "+g,"Powers Line 3.0":"Portais Grau "+g,"Attribute Total 3":"6"};
- const a=init(f);
- if(a.value!==21||!a.notes.includes("Velocidade Sobre-Humana G"+g)||!a.notes.includes("Pouso de Super-Herói +"+g)||!a.notes.includes("Chegar com Estilo +"+g))ok=false;
- if(init({...f,"Powers Line 1":""}).value!==16)ok=false;
- if(init({...f,"Powers Line 3.1":"Força de Aceleração Grau 1"}).value!==16)ok=false;
- }
  if(count!==55||!source.includes("redação ambígua sobre +2 fixo ou +2 por Grau")||!source.includes("interpretação atual em revisão"))ok=false;
  if(!ok)fail("JLU: Superpoderes pp. 127–134");else pass("JLU: 7 Superpoderes, 55 habilidades, custos especiais, movimento e iniciativa situacional");
 }
@@ -1994,7 +1946,7 @@ function checkJluSuperpowersNine(){
 }
 checkJluSuperpowersNine();
 function checkJluSuperpowersTen(){
- const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js"),table=read("js/table-mode.js");
+ const cat=JSON.parse(read("data/jlu-reference-index.json")),source=read("js/jlu-sheet.js");
  const specs=[
  ["Projeção Espiritual",5,["Passiva|null","1 Ação|1","1 Ação|2","Passiva|null","2 Ações|4","Passiva (enquanto Usurpar estiver ativo)|null","2 Ações|6","1 Ação|6","3 Ações|8","Ação Livre|0"]],
  ["Regeneração",6,["Passiva|null","Passiva|null","1 Ação|3","Passiva|null","Passiva|null"]],
@@ -2009,16 +1961,8 @@ function checkJluSuperpowersTen(){
  if(entry.sections.length!==meta.length)ok=false;
  for(let i=0;i<entry.sections.length;i++){const s=entry.sections[i];count++;if(s.activation+"|"+s.resolve!==meta[i]||!entry.builtInEffects[s.name]?.text||!entry.builtInEffects[s.name]?.ranges?.length)ok=false;}
  }
- const i=table.indexOf("function regenerationNote("),j=table.indexOf("function sheetParticipant(",i);
- const note=new Function(table.slice(i,j)+";return regenerationNote;")();
- for(let g=1;g<=5;g++){
- const f={"Powers Line 1":"Regeneração Grau "+g,"Resolve Total":"20"};
- const v=note(f);
- if(!v.includes("recupere "+(g+1)+" DET no início de cada Rodada")||!v.includes("aplique manualmente")||(g>=4)!==v.includes("Status negativos"))ok=false;
- }
- if(note({"Powers Line 1":"Regeneração Grau III"}).includes("recupere 4 DET")===false||note({"Powers Line 1":"Regeneração"}).includes("confirme Grau")===false||note({"Powers Line 1":"Regeneração Grau 2","Powers Line 2":"Regeneração Grau 2"}).includes("duplicadas")===false||note({"Powers Line 1":"O Verde Grau 4"})!=="")ok=false;
  const proj=e("Projeção Espiritual");
- if(s(proj.name,"Espírito Errante")?.resolve!==0||!s(proj.name,"Domínio Absoluto")?.costLabel?.includes("em caso de falha")||!s(proj.name,"Usurpar")?.costLabel?.includes("Elo Espiritual ativo")||e("Toxinas").end!==153||count!==40||!source.includes("não a cada Turno")||!table.includes("[initiative.notes,regenerationNote(f),note]"))ok=false;
+ if(s(proj.name,"Espírito Errante")?.resolve!==0||!s(proj.name,"Domínio Absoluto")?.costLabel?.includes("em caso de falha")||!s(proj.name,"Usurpar")?.costLabel?.includes("Elo Espiritual ativo")||e("Toxinas").end!==153||count!==40||!source.includes("não a cada Turno"))ok=false;
  if(!ok)fail("JLU: Superpoderes pp. 147–153");else pass("JLU: 6 Superpoderes, 40 habilidades, requisitos de possessão e recuperação por Rodada nos 5 Graus");
 }
 checkJluSuperpowersTen();
@@ -2284,35 +2228,6 @@ function checkConsolidatedHardening(){
 }
 checkConsolidatedHardening();
 
-function checkJluTableTools(){
- const s=read("js/table-mode.js"),h=read("index.html");
- const start=s.indexOf("function whole("),end=s.indexOf("function element(",start);
- const {orderedPeople,advanceCombat,clockDelta}=new Function(s.slice(start,end)+";return {orderedPeople,advanceCombat,clockDelta};")();
- const c={round:1,active:"",people:[{id:"a",initiative:10,tie:2},{id:"b",initiative:15,tie:1},{id:"c",initiative:10,tie:5}]};
- if(orderedPeople(c).map(x=>x.id).join("")!=="bca")fail("JLU: ordenação de iniciativa");
- advanceCombat(c);advanceCombat(c);advanceCombat(c);advanceCombat(c);
- if(c.round!==2||c.active!=="b"||clockDelta("Fracasso")!==1||clockDelta("Corte Editorial")!==2||clockDelta("Sucesso")!==0)fail("JLU: rodadas ou relógio");
- else pass("JLU: iniciativa, desempate registrado, rodada e relógio do juízo final");
- if(!h.includes('id="tableModeCombatView"')||!h.includes('id="tableModeScenesView"')||!s.includes("if(!authenticated())return;"))fail("JLU: ferramentas de mesa não integradas");
-}
-checkJluTableTools();
-
-function checkJluSessionImport(){
- const s=read("js/table-mode.js");
- const start=s.indexOf("function sheetInitiative("),end=s.indexOf("const THREAT_TIERS",start);
- const participant=new Function("whole","id",s.slice(start,end)+";return sheetParticipant;")((v,min,max,fallback=0)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.trunc(Number(v)))):fallback,()=>"synthetic");
- const sheet={title:"Teste",fields:{Tier:"C","Resolve Total":"40","Resolve Pool":"17",Tired:"Yes",Wounded:"Yes",Defeated:"Off","Attribute Total 3":"3","Defense Total":"18","Damage Reduction":"2","Attack Total":"4","Damage Total":"1d6 + 3"}};
- const original=JSON.stringify(sheet),fresh=participant(sheet),resume=participant(sheet,true);
- let ok=fresh.resolve===40&&fresh.max===40&&fresh.condition===""&&resume.resolve===17&&resume.max===40&&resume.condition==="Cansado, Ferido"&&resume.initiative===13&&resume.defense===18&&resume.rd===2&&resume.attack===4&&resume.damage==="1d6 + 3"&&JSON.stringify(sheet)===original;
- for(const [pool,expected] of [["0",0],["99",40],["",40],["invalid",40],["-1",40],["1.5",40]]){
-  const copy={...sheet,fields:{...sheet.fields,"Resolve Pool":pool}};
-  if(participant(copy,true).resolve!==expected)ok=false;
- }
- if(participant({...sheet,fields:{...sheet.fields,Defeated:"Yes"}},true).condition!=="Cansado, Ferido, Derrotado")ok=false;
- if(!s.includes('importMode.value==="Continuar sessão"')||!s.includes("sheetParticipant(data.sheet,continuing)"))ok=false;
- if(ok)pass("JLU: nova sessão e continuação, DET zero, condições, limites e cópia independente");else fail("JLU: importação de estado de sessão");
-}
-checkJluSessionImport();
 
 
 function checkJluPublicLibrary(){
@@ -2322,17 +2237,6 @@ function checkJluPublicLibrary(){
 }
 checkJluPublicLibrary();
 
-function checkThreatAndDraftVault(){
- const s=read("js/table-mode.js"),a=read("api/master.js"),v=read("api/_lib/table-draft.js");
- const start=s.indexOf("const THREAT_TIERS="),end=s.indexOf("function renderDraftVault(",start);
- const calc=new Function("whole",s.slice(start,end)+";return threatBaseline;")((n,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(n)))));
- const baseline=calc("E",[],4,"Próxima"),group=calc("B",["Grupo","Vilão"],4,"Zona inteira"),minion=calc("D",["Capanga"],4,"Próxima");
- if(baseline.resolve!==5||baseline.defense!==12||group.resolve!==200||group.conditions!==6||minion.conditions!==0||calc("S",[],1,"Próxima").die!=="1d12")fail("JLU: tabela oficial de ameaças");
- else pass("JLU: tabela de ameaças p. 299 e arquétipos p. 302–304");
- if(!a.includes('if(action==="table-draft")return await tableDraft(req,res);')||a.indexOf("if(!requireEditor(req,res))")>a.indexOf('if(action==="table-draft")')||!v.includes("aes-256-gcm")||!v.includes("expectedRevision")||!s.includes("function renderDraftVault("))fail("Cofre privado: proteção ou revisão ausente");
- else pass("Cofre de rascunhos: autenticação, criptografia e controle de revisão");
-}
-checkThreatAndDraftVault();
 
 function checkCampaignHub(){
  const src=read("js/sessions.js"),g=read("js/graph.js");
@@ -2372,24 +2276,20 @@ function checkStaticVaultAndLogin(){
 checkStaticVaultAndLogin();
 
 function checkJluPassiveReviewAndThumbs(){
- const s=read("js/jlu-sheet.js"),t=read("js/table-mode.js"),m=read("js/character-media.js"),a=read("api/media.js");
+ const s=read("js/jlu-sheet.js"),m=read("js/character-media.js"),a=read("api/media.js");
  const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const grade=x=>Number(norm(x).match(/\b(?:grau|g)\s*([1-5])\b/)?.[1])||null;
  const f={"Powers Line 1":"Força de Aceleração G2","Powers Line 3.0":"Velocidade Sobre-Humana G1","Attribute Total 3":"6","Attribute Total 5":"3",Archetype:"O Gênio"};
  const passive=new Function("refNorm","refGrade",s.slice(s.indexOf("function permanentBonuses("),s.indexOf("function recalc("))+";return permanentBonuses;")(norm,grade);
  const b=passive(f);
  if(b.agilityAdvisory!==6||!b.speedConflict)fail("JLU: poderes de velocidade");
- const i=t.indexOf("function sheetInitiative("),j=t.indexOf("function sheetParticipant(",i);
- const init=new Function("whole",t.slice(i,j)+";return sheetInitiative;")((v,min,max)=>Math.min(max,Math.max(min,Number(v)||0)));
- if(init(f).value!==13||init({...f,"Powers Line 1":""}).value!==18||init({...f,"Powers Line 1":"","Powers Line 3.0":"",Archetype:"O Novato"}).value!==16)fail("JLU: iniciativa na mesa");
- else pass("JLU: iniciativa, Força de Aceleração e incompatibilidade de poderes");
  if(!m.includes('u.searchParams.set("thumb","1")')||!a.includes('readBinaryFile("images/thumbnails/"+file.sha+".webp")')||!a.includes("return res.status(200).send(file.buffer)")||!read("scripts/build-portrait-thumbnails.py").includes("git"))fail("Miniaturas: derivação ou fallback ausente");
  else pass("Miniaturas por SHA da imagem original, com fallback");
 }
 checkJluPassiveReviewAndThumbs();
 
 function checkJluTensionAndRestrictions(){
- const s=read("js/jlu-sheet.js"),t=read("js/table-mode.js"),cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
+ const s=read("js/jlu-sheet.js"),cat=JSON.parse(read("data/jlu-reference-index.json")).entries;
  const norm=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
  const e=n=>cat.find(x=>norm(x.name)===norm(n));
  const start=s.indexOf("function powerKit("),end=s.indexOf("function refMatch(",start);
@@ -2406,15 +2306,6 @@ function checkJluTensionAndRestrictions(){
     cost({...god,fields:{...god.fields,Tier:"B"}},"Powers Line 1",e("Pirocinese"),e("Novo Deus"))!==20||
     !s.includes('&&auto&&!powerPurchaseReview(s,entry'))fail("JLU: restrição de Velocista ou exceção de Novo Deus");
  else pass("JLU: Kit Velocista, Ascensão Divina e preservação dos custos em revisão (pp. 58–59)");
- const a=t.indexOf("const TENSION_DIFFICULTIES="),b=t.indexOf("function renderTensionReference(",a);
- const calc=new Function(t.slice(a,b)+";return tensionReference;")();
- const expected={D:[12,15,18,21,26],C:[15,18,21,24,28],B:[18,21,24,27,31],A:[21,25,29,33,36],S:[45,48,50,55,60]};
- for(const [tier,values] of Object.entries(expected))for(let i=0;i<values.length;i++){
-  const r=calc(tier,["Rotineiro","Desafiador","Difícil","Heroico","Impossível"][i],"40");
-  if(r.value!==values[i]||r.minimum!==(i===4&&tier!=="S"))fail("JLU: tabela de Tensão "+tier+" "+i);
- }
- if(calc("S","Heroico","")!==null||calc("S","Heroico","-1")!==null||calc("E","Rotineiro","0")!==null)fail("JLU: Tensão inválida");
- else pass("JLU: 25 referências de Tensão verificadas (p. 211)");
 }
 checkJluTensionAndRestrictions();
 const authTest=spawnSync(process.execPath,["scripts/test-editor-auth.mjs"],{encoding:"utf8"});

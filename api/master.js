@@ -1,5 +1,4 @@
 import { readStaticVault, migrateStaticBlocks } from "./_lib/static-vault.js";
-import { tableDraft } from "./_lib/table-draft.js";
 import { applyCors } from "./_lib/cors.js";
 import { requireEditor } from "./_lib/auth.js";
 import { getHead, readTextFile, commitFiles } from "./_lib/github.js";
@@ -173,7 +172,6 @@ export default async function handler(req,res){
 
   try {
     const action=String((req.query || {}).action || "").toLowerCase();
-    if(action==="table-draft")return await tableDraft(req,res);
     if(action==="migrate-static-blocks")return await migrateStaticBlocks(req,res);
 
     if(req.method === "GET" && action === "template"){

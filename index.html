@@ -158,7 +158,6 @@
 
       <div class="admin-quick-actions" aria-label="Ações frequentes">
         <span>Uso frequente</span>
-        <button type="button" data-admin-action="table-mode">🎲 Modo Mesa</button>
         <button type="button" data-admin-action="new-character">＋ Personagem</button>
         <button type="button" data-admin-action="new-session">＋ Sessão</button>
         <button type="button" data-admin-action="organizations">🏢 Organizações</button>
@@ -342,11 +341,6 @@
           </button>
   </div>
 </details>
-          <button type="button" data-admin-module="table-mode" class="admin-action private" data-admin-action="table-mode">
-            <span class="admin-action-icon">🎲</span>
-            <strong>Modo Mesa</strong>
-            <small>Painel ao vivo otimizado para celular, tablet e PWA durante a partida.</small>
-          </button>
         </div>
       </section>
 
@@ -727,7 +721,6 @@
     <div class="master-quick-toolbar">
       <input id="masterQuickSearch" type="search" placeholder="Buscar pista, objetivo, NPC, revelação ou nota..." autocomplete="off">
       <button id="masterQuickWorkspace" type="button">🗝️ Abrir conteúdo Mestre</button>
-      <button id="masterQuickTableMode" type="button">🎲 Modo Mesa</button>
       <button id="masterQuickSessionMode" type="button">🎬 Modo Sessão</button>
       <button id="masterQuickNewSession" type="button">📓 Registrar sessão</button>
     </div>
@@ -821,62 +814,6 @@
   </div>
 </div>
 
-
-<div id="tableModePanel" class="table-mode-panel" role="dialog" aria-modal="true" aria-labelledby="tableModeTitle">
-  <div class="table-mode-shell">
-    <header class="table-mode-head">
-      <div class="table-mode-brand">
-        <div class="table-mode-eyebrow">TERRA OMEGA · UNIVERSO OBLÍVIO</div>
-        <h3 id="tableModeTitle">🎲 Modo Mesa</h3>
-        <div>
-          <strong id="tableModeSessionTitle">Sessão em andamento</strong>
-          <span id="tableModeSessionMeta">Rascunho temporário</span>
-        </div>
-      </div>
-      <div class="table-mode-head-actions">
-        <span id="tableModeNetwork" class="table-mode-network" data-state="online">● Online</span>
-        <span id="tableModeDraftStatus" class="table-mode-network" role="status">Rascunho desta aba</span>
-        <button id="tableModeSaveProtected" type="button" title="Salvar cópia criptografada para recuperação em outro dispositivo">💾 Salvar mesa</button>
-        <button id="tableModeOpenSession" type="button">🎬 Modo Sessão</button>
-        <button id="tableModeFinish" type="button" class="primary">📓 Encerrar Mesa</button>
-        <button id="tableModeClose" type="button" aria-label="Fechar">✕</button>
-      </div>
-    </header>
-
-    <nav class="table-mode-tabs" aria-label="Áreas do Modo Mesa">
-      <button type="button" data-table-tab="session" data-table-area="session">⚡ Mesa</button>
-      <button type="button" data-table-tab="combat" data-table-area="combat">⚔ Combate</button>
-      <button type="button" data-table-tab="scenes" data-table-area="scenes">⏱ Cenas</button>
-      <button type="button" data-table-tab="characters" data-table-area="characters">🦸 Elenco</button>
-      <button type="button" data-table-tab="maps" data-table-area="maps">🗺️ Consulta</button>
-    </nav>
-
-    <main class="table-mode-body">
-      <nav class="table-mode-subnav" data-table-subarea="scenes" aria-label="Ferramentas narrativas" hidden>
-        <button type="button" data-table-subtab="scenes"> Cena e Tensão</button>
-        <button type="button" data-table-tab="goals">🎯 Objetivos</button>
-        <button type="button" data-table-tab="clues">🧩 Pistas</button>
-      </nav>
-      <nav class="table-mode-subnav" data-table-subarea="characters" aria-label="Elenco da mesa" hidden>
-        <button type="button" data-table-subtab="characters">🦸 Personagens</button>
-        <button type="button" data-table-tab="npcs">👤 NPCs</button>
-      </nav>
-      <section id="tableModeSessionView" class="table-mode-view" data-table-view="session"></section>
-      <section id="tableModeNpcsView" class="table-mode-view" data-table-view="npcs"></section>
-      <section id="tableModeCluesView" class="table-mode-view" data-table-view="clues"></section>
-      <section id="tableModeGoalsView" class="table-mode-view" data-table-view="goals"></section>
-      <section id="tableModeCharactersView" class="table-mode-view" data-table-view="characters"></section>
-      <section id="tableModeCombatView" class="table-mode-view" data-table-view="combat"></section>
-      <section id="tableModeScenesView" class="table-mode-view" data-table-view="scenes"></section>
-      <section id="tableModeMapsView" class="table-mode-view" data-table-view="maps"></section>
-    </main>
-  </div>
-
-  <div id="tableModeMapViewer" class="table-mode-map-viewer">
-    <button type="button" data-table-map-close aria-label="Fechar mapa">✕</button>
-    <img id="tableModeMapFull" alt="">
-  </div>
-</div>
 
 <div id="backupExportPanel" class="backup-export-panel" role="dialog" aria-modal="true" aria-labelledby="backupExportTitle">
   <div class="backup-export-card">
@@ -1848,9 +1785,9 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
 <div class="changelog">
 <button class="changelog-toggle" onclick="toggleChangelog()">📜 Histórico de Versões</button>
 <div class="changelog-content" id="changelogContent">
-<div class="changelog-item"><span class="version">v2.1</span><span class="date">Dezembro de 2026</span><p><strong>Atualização JLU:</strong> ficha digital revisada, biblioteca de 227 registros, custos e benefícios de Origem, descontos de Traços, Tier S, importação para Modo Mesa e melhorias de persistência. Auditorias automatizadas em desktop e mobile aprovadas no checkpoint anterior.</p></div>
+<div class="changelog-item"><span class="version">v2.1</span><span class="date">Dezembro de 2026</span><p><strong>Atualização JLU:</strong> ficha digital revisada, biblioteca de 227 registros, custos e benefícios de Origem, descontos de Traços, Tier S, melhorias de persistência. Auditorias automatizadas em desktop e mobile aprovadas no checkpoint anterior.</p></div>
 <div class="changelog-item"><span class="version">v2.0</span><span class="date">Janeiro de 2027</span><p><strong>Marco 2.0:</strong> Terra Omega e Universo Oblívio consolidados como identidade oficial do projeto, com refinamentos visuais e infraestrutura pós-migração revisada.</p></div>
-<div class="changelog-item"><span class="version">v1.4.0</span><span class="date">Janeiro de 2027</span><p><strong>Novidades:</strong> PWA instalável com consulta pública offline, Central de Comandos, Modo Sessão, Backup e Exportação, Sala do Mestre avançada e novo Modo Mesa otimizado para celular e tablet durante partidas.</p></div>
+<div class="changelog-item"><span class="version">v1.4.0</span><span class="date">Janeiro de 2027</span><p><strong>Novidades:</strong> PWA instalável com consulta pública offline, Central de Comandos, Modo Sessão, Backup e Exportação, e Sala do Mestre avançada.</p></div>
 <div class="changelog-item"><span class="version">v1.3.2</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0597" data-legacy-edit-id="e_596"><strong>Correções:</strong> Botão de busca reposicionado no celular (não conflita mais com o menu); botões flutuantes reorganizados; toques em mobile agora funcionam em todos os elementos; grafo do localStorage renovado (v2) para carregar o defaultGraph atualizado com Damian e as conexões corrigidas.</p></div>
 <div class="changelog-item"><span class="version">v1.3.1</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0598" data-legacy-edit-id="e_597"><strong>Correções:</strong> Grafo de relações refeito com ligações corretas (Damian adicionado, Riot↔Kendra↔Lobo ajustado); novo Editor de Grafo interativo.</p></div>
 <div class="changelog-item"><span class="version">v1.3</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0599" data-legacy-edit-id="e_598"><strong>Novidades:</strong> Modo Apresentação (tela cheia); Grafo de Relacionamentos; Linha do Tempo interativa.</p></div>
