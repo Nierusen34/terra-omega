@@ -157,9 +157,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "J'onn J'onzz": {
-    "src": "",
+    "src": "images/characters/jonn-jonzz.jpg",
     "alt": "J'onn J'onzz",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "dc-fandom",
