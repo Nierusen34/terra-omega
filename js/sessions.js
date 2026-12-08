@@ -168,7 +168,8 @@ function render(){
     });
   });
 
-  if(window.TerraOmegaApp.visibility) window.TerraOmegaApp.visibility.apply();
+  // Refresh session visibility without dismissing the administration during login.
+  if(window.TerraOmegaApp.visibility) window.TerraOmegaApp.visibility.apply({closeSensitive:false});
   document.dispatchEvent(new CustomEvent('terra-omega:sessions-rendered'));
 }
 
