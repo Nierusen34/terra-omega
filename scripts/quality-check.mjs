@@ -770,6 +770,25 @@ function checkGraph(data){
   }
   if(!nuclei.length) fail("Grafo sem núcleos dinâmicos cadastrados");
 
+  // Canonical graph coverage audit: report divergence without blocking a new character's registration.
+  const taxonomy=data.characterTaxonomy||{};
+  const canonicalNuclei=Array.isArray(taxonomy.nuclei)?taxonomy.nuclei:[];
+  const missingNuclei=canonicalNuclei.filter(n=>!nucleusIds.has(n.id));
+  if(missingNuclei.length) warn("Núcleos do cadastro ausentes do grafo: "+missingNuclei.length);
+  else pass("Grafo contém os "+canonicalNuclei.length+" núcleos da taxonomia canônica");
+  const registry=taxonomy.characters||{};
+  const publicProfiles=Object.entries(data.characterOverrides||{}).filter(([name,p])=>p&&p.created&&!p.deleted&&(!registry[name]?.visibility||registry[name].visibility==="public"));
+  const characterNodes=new Map(nodes.filter(n=>n.kind==="character").map(n=>[n.ref,n]));
+  const uncovered=publicProfiles.filter(([name])=>!characterNodes.has(name));
+  const divergent=publicProfiles.filter(([name])=>{
+    const node=characterNodes.get(name);
+    return node&&Array.isArray(registry[name]?.nuclei)&&JSON.stringify([...new Set(node.nuclei||[])].sort())!==JSON.stringify([...new Set(registry[name].nuclei)].sort());
+  });
+  if(uncovered.length) warn("Fichas públicas ainda sem nó no grafo: "+uncovered.length+"/"+publicProfiles.length);
+  else pass("Todas as fichas públicas estão representadas no grafo");
+  if(divergent.length) warn("Nós de personagens com núcleos divergentes do cadastro: "+divergent.length);
+  else pass("Núcleos dos personagens representados conferem com o cadastro");
+
   const ids=new Set();
   const edgeIds=new Set();
   const allowedKinds=new Set(["character","team","faction","organization","location","event","custom"]);
