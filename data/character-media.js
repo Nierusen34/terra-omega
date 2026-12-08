@@ -1261,7 +1261,7 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "Personagem Misteriosa": {
-    "src": "",
+    "src": "images/characters/personagem-misteriosa.jpg",
     "alt": "Personagem Misteriosa",
     "source": "local",
     "credit": ""
