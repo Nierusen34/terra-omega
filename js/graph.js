@@ -227,6 +227,9 @@ function graphNucleus(id,source){
 
 function viewGraph(){
   var base=graphData || {version:3,nuclei:[],quadrants:[],nodes:[],edges:[]};
+  var permitted=base.nodes.filter(registryNodeAllowed);
+  var permittedIds=new Set(permitted.map(function(node){return node.id;}));
+  base={...base,nodes:permitted,edges:base.edges.filter(function(edge){return allowed(edge.visibility)&&permittedIds.has(edge.from)&&permittedIds.has(edge.to);})};
   if(graphActiveNucleus==="all" || !graphNucleus(graphActiveNucleus,base)) return base;
 
   var primaryIds=new Set((base.nodes||[]).filter(function(node){
@@ -306,6 +309,68 @@ function publicGraphSnapshot(graph){
   };
 }
 
+// The canonical public registry is the source for automatic nodes, never for inferred edges.
+// Keep authored nodes, their IDs, media, geometry and links untouched.
+function syncCharacterRegistry(graph,data){
+  data=data||{};
+  var taxonomy=data.characterTaxonomy||{};
+  var meta=taxonomy.characters||{};
+  var overrides=data.characterOverrides||{};
+  var base=data.characters||{};
+  var alias={wayne:"gotham",marciano:"martian",lobo:"lobo-cadmus"};
+  var nuclei=new Map((graph.nuclei||[]).map(function(n){return [n.id,n];}));
+  (taxonomy.nuclei||[]).forEach(function(n){
+    if(!n||!n.id||!n.label||nuclei.has(n.id))return;
+    var item={id:n.id,label:n.label,color:/^#[0-9a-f]{6}$/i.test(n.color||"")?n.color:"#6f6862"};
+    graph.nuclei.push(item);nuclei.set(item.id,item);
+  });
+  var refs=new Set(graph.nodes.filter(function(n){return n.kind==="character"&&n.ref;}).map(function(n){return n.ref;}));
+  var ids=new Set(graph.nodes.map(function(n){return n.id;}));
+  function memberships(name){
+    return [...new Set((Array.isArray(meta[name]?.nuclei)?meta[name].nuclei:[]).map(function(id){return nuclei.has(id)?id:(alias[id]||id);}).filter(function(id){return nuclei.has(id);}))].slice(0,20);
+  }
+  function eligible(name){
+    var p=overrides[name]||{};
+    return !p.deleted&&!p.privateRuntime&&(Object.hasOwn(base,name)||p.created===true)&&normalizeVisibility(meta[name]?.visibility)==="public";
+  }
+  function stableId(name){
+    var hash=2166136261;
+    for(var i=0;i<name.length;i++)hash=Math.imul(hash^name.charCodeAt(i),16777619);
+    return "registry-"+slugify(name).slice(0,45)+"-"+(hash>>>0).toString(36);
+  }
+  var candidates=[...new Set(Object.keys(base).concat(Object.keys(overrides)))].filter(eligible);
+  candidates.sort(function(a,b){
+    var group=String(memberships(a)[0]||"~").localeCompare(String(memberships(b)[0]||"~"),"pt-BR");
+    return group||a.localeCompare(b,"pt-BR");
+  });
+  // Reserve a staging area below the existing layout; the next phase refines its composition.
+  var maxY=Math.max(700,...graph.nodes.map(function(n){return Number(n.y)+Number(n.r||38);}),...graph.quadrants.map(function(q){return Number(q.y)+Number(q.h);}));
+  var slot=0;
+  candidates.forEach(function(name){
+    if(refs.has(name))return;
+    var root=stableId(name),id=root,suffix=2;
+    while(ids.has(id))id=root+"-"+suffix++;
+    var groups=memberships(name),primary=nuclei.get(groups[0]);
+    var card=overrides[name]?.card||base[name]?.card||{};
+    graph.nodes.push({id:id,label:name,subtitle:String(card.codename||"")===name?"":String(card.codename||""),kind:"character",ref:name,route:"",icon:"",mediaMode:"character",mediaId:"",mediaUrl:"",mediaFraming:{fit:"cover",x:50,y:24,zoom:1},x:120+(slot%7)*245,y:maxY+120+Math.floor(slot/7)*145,color:primary?.color||KIND.character.color,r:38,visibility:"public",nuclei:groups});
+    refs.add(name);ids.add(id);slot++;
+  });
+  return graph;
+}
+
+// A profile's access restriction is a lower bound on graph visibility. Tombstones
+// and orphaned auto-nodes are not exposed, but authored data is retained for review.
+function registryNodeAllowed(node){
+  if(!node||!allowed(node.visibility))return false;
+  if(node.kind!=="character"||!node.ref)return true;
+  var data=window.TerraOmegaData||{},overrides=data.characterOverrides||{},base=data.characters||{};
+  var p=overrides[node.ref],meta=data.characterTaxonomy?.characters?.[node.ref];
+  if(p?.deleted)return false;
+  if(String(node.id).startsWith("registry-")&&!Object.hasOwn(base,node.ref)&&!p?.created)return false;
+  if(p?.privateRuntime&&!allowed("master"))return false;
+  return allowed(meta?.visibility||"public");
+}
+
 function loadGraph(){
   var base=publishedGraph && Array.isArray(publishedGraph.nodes) ? publishedGraph : defaultGraph;
   if(!publishedGraph){
@@ -315,7 +380,7 @@ function loadGraph(){
       if(saved) base=JSON.parse(saved);
     }catch(error){ console.error(error); }
   }
-  return mergePrivateGraph(base);
+  return mergePrivateGraph(syncCharacterRegistry(normalizeGraph(base),window.TerraOmegaData));
 }
 
 function saveLocalGraph(){
@@ -420,7 +485,7 @@ function quickRelationNode(id){
 function quickRelationOptions(selectedId){
   var graph=quickRelationGraph() || {nodes:[]};
   return (graph.nodes || []).filter(function(node){
-    return node.id!==quickRelationState.sourceId && (quickRelationState.draft || allowed(node.visibility));
+    return node.id!==quickRelationState.sourceId && (quickRelationState.draft || registryNodeAllowed(node));
   }).sort(function(a,b){
     return String(a.label).localeCompare(String(b.label),"pt-BR");
   }).map(function(node){
@@ -658,7 +723,7 @@ async function saveQuickRelation(){
     var result=await b.request("/api/graph",{method:"POST",body:{graph:next}});
     storeLayoutBackup(before);
     publishedGraph=result.publicGraph ? clone(result.publicGraph) : publishedGraph;
-    graphData=result.graph ? normalizeGraph(result.graph) : normalizeGraph(next);
+    graphData=syncCharacterRegistry(result.graph ? normalizeGraph(result.graph) : normalizeGraph(next),window.TerraOmegaData);
 
     var pc=privateContent();
     if(pc && pc.reload){
@@ -1743,7 +1808,7 @@ function renderInspector(){
 
   if(selectedNodeId){
     var node=nodeById(selectedNodeId);
-    if(!node){ selectedNodeId=""; root.innerHTML=inspectorEmpty(); return; }
+    if(!registryNodeAllowed(node)){ selectedNodeId=""; root.innerHTML=inspectorEmpty(); return; }
     var kind=KIND[node.kind] || KIND.custom;
     var route=routeForNode(node);
     var view=viewGraph();
@@ -1803,8 +1868,9 @@ function renderInspector(){
 
   if(selectedEdgeId){
     var edge=edgeById(selectedEdgeId);
-    if(!edge){ selectedEdgeId=""; root.innerHTML=inspectorEmpty(); return; }
+    if(!edge||!allowed(edge.visibility)){ selectedEdgeId=""; root.innerHTML=inspectorEmpty(); return; }
     var from=nodeById(edge.from),to=nodeById(edge.to);
+    if(!registryNodeAllowed(from)||!registryNodeAllowed(to)){selectedEdgeId="";root.innerHTML=inspectorEmpty();return;}
     var relation=RELATION[edge.type] || RELATION.other;
 
     root.innerHTML='<div class="graph-inspector-card relation">'+
@@ -1926,7 +1992,7 @@ function renderNucleusOptions(){
   '</button>';
   nuclei.forEach(function(item){
     var count=(graphData.nodes||[]).filter(function(node){
-      return allowed(node.visibility)&&Array.isArray(node.nuclei)&&node.nuclei.includes(item.id);
+      return registryNodeAllowed(node)&&Array.isArray(node.nuclei)&&node.nuclei.includes(item.id);
     }).length;
     html+='<button type="button" class="graph-nucleus-option'+(graphActiveNucleus===item.id?" active":"")+'" data-graph-nucleus="'+escapeAttr(item.id)+'">'+
       '<span class="graph-nucleus-dot" style="background:'+escapeAttr(item.color)+'"></span>'+
@@ -3313,7 +3379,7 @@ async function saveGraphEditor(){
     var result=await b.request("/api/graph",{method:"POST",body:{graph:editorDraft}});
     if(graphBeforeSave) storeLayoutBackup(graphBeforeSave);
     publishedGraph=result.publicGraph ? clone(result.publicGraph) : publishedGraph;
-    graphData=result.graph ? normalizeGraph(result.graph) : normalizeGraph(editorDraft);
+    graphData=syncCharacterRegistry(result.graph ? normalizeGraph(result.graph) : normalizeGraph(editorDraft),window.TerraOmegaData);
 
     var pc=privateContent();
     if(pc && pc.reload){
@@ -3350,7 +3416,7 @@ function resetDraft(){
     "Substituir o rascunho atual pelo grafo padrão do Terra Omega? Nada será publicado até você clicar em Salvar alterações.",
     function(){
       pushEditorUndo();
-      editorDraft=normalizeGraph(defaultGraph);
+      editorDraft=syncCharacterRegistry(normalizeGraph(defaultGraph),window.TerraOmegaData);
       editorSelectedId="";
       renderEditorList();renderEditorDetail();
       showToast("Padrão carregado no rascunho.","info");
@@ -3410,10 +3476,12 @@ function refreshGraphFromSources(){
   var modal=document.getElementById("graphEditorModal");
   if(modal && modal.classList.contains("show")) return;
   graphData=loadGraph();
-  graphViewPositions=Object.create(null);
+  // Keep local view positions for surviving IDs during registry refreshes.
+  var surviving=new Set(graphData.nodes.filter(registryNodeAllowed).map(function(node){return node.id;}));
+  Object.keys(graphViewPositions).forEach(function(id){if(!surviving.has(id))delete graphViewPositions[id];});
   graphViewDrag=null;
-  graphViewCenter={x:null,y:null};
-  graphFocusNodeId="";
+  if(!surviving.has(graphFocusNodeId))graphFocusNodeId="";
+  if(!surviving.has(selectedNodeId))selectedNodeId="";
   if(graphActiveNucleus!=="all" && !graphNucleus(graphActiveNucleus,graphData)) graphActiveNucleus="all";
   saveLocalGraph();
   updateNucleusPickerUi();
@@ -3426,6 +3494,11 @@ function refreshGraphFromSources(){
 
 document.addEventListener("terra-omega:runtime-data-loaded",function(){
   publishedGraph=(window.TerraOmegaData && window.TerraOmegaData.graphOverride) || publishedGraph;
+  refreshGraphFromSources();
+});
+document.addEventListener("terra-omega:characters-rendered",function(){
+  // Local character deletions can precede the next backend refresh.
+  publishedGraph=(window.TerraOmegaData&&window.TerraOmegaData.graphOverride)||publishedGraph;
   refreshGraphFromSources();
 });
 document.addEventListener("terra-omega:private-content-loaded",refreshGraphFromSources);
@@ -3479,7 +3552,7 @@ function focusCharacterInGraph(name,options){
   options=options || {};
   var key=slugify(name);
   var node=(graphData && graphData.nodes || []).find(function(row){
-    return row.kind==="character" && (
+    return registryNodeAllowed(row)&&row.kind==="character" && (
       slugify(row.ref)===key ||
       slugify(row.label)===key ||
       slugify(row.subtitle)===key
@@ -3507,6 +3580,7 @@ function focusEntityInGraph(kind,value){
   var wanted=slugify(value);
   if(!wanted) return false;
   var node=(graphData && graphData.nodes || []).find(function(row){
+    if(!registryNodeAllowed(row))return false;
     if(kind && row.kind!==kind && !(kind==="organization" && row.kind==="faction")) return false;
     return slugify(row.id)===wanted ||
       slugify(row.ref)===wanted ||
@@ -3568,7 +3642,7 @@ window.TerraOmegaApp.graph={
   },
   focusNode:function(id){
     var node=(graphData && graphData.nodes || []).find(function(row){return row.id===id;});
-    if(!node) return false;
+    if(!registryNodeAllowed(node)) return false;
     revealNodeNucleus(node,{fit:false});
     selectedNodeId=id;selectedEdgeId="";graphFocusNodeId=id;
     graphViewCenter={x:Number(node.x)||500,y:Number(node.y)||360};
