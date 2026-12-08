@@ -8920,3 +8920,14 @@ button,
 .table-jlu-disclosure>div{padding:0 10px 10px}.table-jlu-disclosure .table-jlu-card{margin:0;box-shadow:none}
 .table-jlu-reference{border-top:1px solid rgba(255,255,255,.12);margin-top:8px}.table-jlu-reference ul{padding-left:24px;color:#e4dbea;font-size:12px;line-height:1.5}
 .table-jlu-disclosure>div>button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:var(--paper2);cursor:pointer}
+
+/* Modo Mesa · narrativa, cenas e consulta rápida */
+.table-narrative-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.table-narrative-filter input,.table-narrative-filter select{min-height:44px;padding:8px 10px;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:#171027;color:#fff;font:12px Inter,system-ui,sans-serif}
+.table-narrative-filter input{flex:1 1 160px;min-width:0}.table-narrative-filter span{color:#b9aec7;font-size:11px}
+.table-mode-entity[hidden]{display:none!important}
+.table-narrative-clock-strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.table-narrative-clock-strip button{flex:1 1 130px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:9px 12px;background:#20152e;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:9px;text-align:left;font:12px Inter,system-ui,sans-serif;cursor:pointer}
+.table-narrative-clock-strip button span{color:#ffbd69;white-space:nowrap}
+.table-scene-clock[data-complete="true"]{border-color:#ff7cca}.table-scene-clock[data-complete="true"]>strong{display:block;color:#ffbd69;font-size:12px;margin-top:8px}
+.table-jlu-card .table-scene-carry{display:flex;gap:8px;align-items:center;padding:8px 0;font-size:13px}

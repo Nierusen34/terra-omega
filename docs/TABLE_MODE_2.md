@@ -15,3 +15,8 @@ Cinco áreas: Mesa, Combate, Cenas (cena, objetivos, pistas), Elenco (personagen
 - Ordem de iniciativa antes dos formulários; turno atual, próximo participante, ajustes de DET ±1/±5 e desfazer uma mutação de combate (memória desta abertura, não modifica ficha). Campos detalhados e criação em módulos recolhíveis.
 - Importação mantém uma referência limitada aos atributos, poderes, traços, conhecimentos, limitações, bloqueio/esquiva, sem alterar a ficha compartilhada. Rolagem de referência d20/d6/d8/d12 com modificador manual e seleção simples de vantagem/desvantagem no d20; o Editor resolve exceções e resultados.
 - Testes de navegador atualizados para a navegação e controles; homologação e produção continuam na etapa final.
+
+## Fase 4 — narrativa e cenas
+- Livro básico pp. 211 e 222–224: Tensão escolhida pelo Editor; relógios de 2/4/6/8 segmentos e avanço pelo resultado final (inclusive Quase!). Nenhuma alteração nas funções de cálculo.
+- Cena editável, campos preservados no rascunho, arquivamento local com histórico de relógios e opção de transportar relógios para a próxima cena. Elenco, combate, objetivos e pistas não são reiniciados. Nenhuma publicação automática.
+- Busca e filtros locais de elenco, objetivos e pistas; resumo dos relógios na Mesa e consulta de Tensão recolhível. Histórico é privado, não é automaticamente incluído no Diário.

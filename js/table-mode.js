@@ -16,6 +16,7 @@ var mapKey="city";
 var timer=null;
 var storageFailed=false;
 var combatUndo=null;
+var narrativeFilters=Object.create(null);
 var TABLE_TABS=["session","combat","scenes","goals","clues","characters","npcs","maps"];
 function areaFor(tab){return ["goals","clues"].includes(tab)?"scenes":tab==="npcs"?"characters":tab;}
 
@@ -152,10 +153,18 @@ function sessionOverview(){
     '<button type="button" data-table-jump="goals"><small>Objetivos</small><strong>'+completed+' concluído(s)</strong><span>Consultar objetivos e pistas</span></button>'+
   '</div>';
 }
+function sceneClockOverview(){
+ const clocks=state.table.scene?.clocks;
+ if(!Array.isArray(clocks)||!clocks.length)return "";
+ return '<div class="table-narrative-clock-strip">'+clocks.slice(0,3).map(function(clock){
+   var total=whole(clock.size,1,8,4),filled=whole(clock.filled,0,total);
+   return '<button type="button" data-table-jump="scenes"><strong>'+escapeHtml(clock.name||"Relógio")+'</strong><span>'+filled+'/'+total+(filled===total?' · Completo':'')+'</span></button>';
+ }).join("")+(clocks.length>3?'<button type="button" data-table-jump="scenes">Ver todos os relógios</button>':'')+'</div>';
+}
 function renderSession(){
   var root=el("tableModeSessionView");if(!root)return;
   var recent=state.log.slice().reverse().slice(0,12);
-  root.innerHTML=sessionOverview()+
+  root.innerHTML=sessionOverview()+sceneClockOverview()+
     '<div class="table-mode-session-grid">'+
       '<section class="table-mode-live-card table-mode-live-primary">'+
         '<div class="table-mode-section-title"><strong>⚡ Registro ao vivo</strong><span>'+state.log.length+' notas</span></div>'+
@@ -240,6 +249,22 @@ function npcRelations(name){
     };
   });
 }
+function narrativeFilter(root,key,placeholder,states){
+ var f=narrativeFilters[key]||(narrativeFilters[key]={query:"",status:"all"});
+ var bar=element("div");bar.className="table-narrative-filter";
+ var search=element("input");search.type="search";search.placeholder=placeholder;search.setAttribute("aria-label",placeholder);search.value=f.query;
+ var filter=element("select");filter.setAttribute("aria-label","Filtrar "+key);
+ for(const [value,label] of states)filter.add(new Option(label,value));
+ filter.value=f.status;bar.append(search,filter);
+ var count=element("span");count.setAttribute("role","status");bar.append(count);root.prepend(bar);
+ function update(){
+  f.query=search.value;f.status=filter.value;
+  var cards=[...root.querySelectorAll(".table-mode-entity")],shown=0,q=normalize(f.query);
+  cards.forEach(card=>{var status=card.dataset.clueState||card.dataset.goalState||(card.classList.contains("active")?"selected":"unselected");var visible=(!q||normalize(card.textContent).includes(q))&&(f.status==="all"||f.status===status);card.hidden=!visible;if(visible)shown++;});
+  count.textContent=shown+" de "+cards.length;
+ }
+ search.addEventListener("input",update);filter.addEventListener("change",update);update();
+}
 function renderNpcs(){
   var root=el("tableModeNpcsView");if(!root)return;
   var list=(master().npcStates||[]).filter(function(x){
@@ -257,6 +282,7 @@ function renderNpcs(){
       (rels.length?'<div class="table-mode-relations">'+rels.map(function(rel){return '<span>'+escapeHtml(rel.name)+(rel.type?" · "+escapeHtml(rel.type):"")+'</span>';}).join("")+'</div>':"")+
     '</article>';
   }).join(""):'<div class="table-mode-empty">Nenhum NPC Mestre disponível.</div>')+'</div>';
+  narrativeFilter(root,"NPCs","Buscar NPC",[["all","Todos"],["selected","Em cena"],["unselected","Fora de cena"]]);
   root.querySelectorAll("[data-table-npc]").forEach(function(btn){
     btn.addEventListener("click",function(){
       var key=btn.getAttribute("data-table-npc");
@@ -295,6 +321,7 @@ function renderClues(){
       '</div>'+
     '</article>';
   }).join(""):'<div class="table-mode-empty">Nenhuma pista Mestre disponível.</div>')+'</div>';
+  narrativeFilter(root,"pistas","Buscar pista",[["all","Todas"],["hidden","Ocultas"],["revealed","Reveladas"],["resolved","Resolvidas"]]);
   root.querySelectorAll("[data-clue-id]").forEach(function(btn){
     btn.addEventListener("click",function(){
       var key=btn.getAttribute("data-clue-id");
@@ -330,6 +357,7 @@ function renderGoals(){
       '</div>'+
     '</article>';
   }).join(""):'<div class="table-mode-empty">Nenhum objetivo ativo.</div>')+'</div>';
+  narrativeFilter(root,"objetivos","Buscar objetivo",[["all","Todos"],["pending","Pendentes"],["worked","Trabalhados"],["completed","Concluídos"]]);
   root.querySelectorAll("[data-goal-id]").forEach(function(btn){
     btn.addEventListener("click",function(){
       var key=btn.getAttribute("data-goal-id");
@@ -373,6 +401,7 @@ function renderCharacters(){
       (info.secrets.length?'<details class="table-mode-secrets"><summary>🔒 Segredos ('+info.secrets.length+')</summary><ul>'+info.secrets.map(function(s){return '<li>'+escapeHtml(s)+'</li>';}).join("")+'</ul></details>':"")+
     '</article>';
   }).join(""):'<div class="table-mode-empty">Nenhum personagem disponível.</div>')+'</div>';
+  narrativeFilter(root,"personagens","Buscar personagem",[["all","Todos"],["selected","Em cena"],["unselected","Fora de cena"]]);
   root.querySelectorAll("[data-table-character]").forEach(function(btn){
     btn.addEventListener("click",function(){
       var name=btn.getAttribute("data-table-character");
@@ -639,32 +668,63 @@ function renderTensionReference(root,target){
  const diff=select(grid,"Dificuldade da Tensão",TENSION_DIFFICULTIES);diff.value="Desafiador";
  const attribute=input(grid,"Atributo base relevante (Tier S)","number","");attribute.min="0";attribute.step="1";
  const label=attribute.parentElement,status=element("p");box.append(status);
- const apply=action("Usar referência no campo Tensão",()=>{const r=tensionReference(tier.value,diff.value,attribute.value);if(r){target.value=String(r.value);target.focus();}});
+ const apply=action("Usar referência no campo Tensão",()=>{const r=tensionReference(tier.value,diff.value,attribute.value);if(r){target.value=String(r.value);target.dispatchEvent(new Event("input",{bubbles:true}));target.focus();}});
  box.append(apply,element("p","A referência não determina a dificuldade da Cena. O Editor pode ajustar a Tensão, inclusive por Teste. Em Impossível (D–A), o valor indicado é mínimo. Para Tier S, use o Atributo Base escolhido pelo Editor, não o total com bônus."));
  function update(){label.hidden=tier.value!=="S";const r=tensionReference(tier.value,diff.value,attribute.value);status.textContent=r?"Referência: "+r.value+(r.minimum?"+ (mínimo)":""):"Informe o Atributo Base relevante.";apply.disabled=!r;}
  tier.onchange=diff.onchange=attribute.oninput=update;update();
 }
 
+function sceneHistory(t){
+ if(!Array.isArray(t.sceneHistory))t.sceneHistory=[];
+ return t.sceneHistory;
+}
 function renderScenes(){
  const root=el("tableModeScenesView");if(!root||!authenticated())return;root.replaceChildren();
  const t=state.table;if(!t.scene||typeof t.scene!=="object")t.scene={kind:"Combate",title:"",tension:"",clocks:[]};
- const scene=t.scene;if(!Array.isArray(scene.clocks))scene.clocks=[];
- const top=toolCard(root,"Gerenciador de cenas"),grid=element("div");grid.className="table-jlu-grid";top.append(grid);
- const kind=select(grid,"Tipo de cena",["Combate","Resgate","Interlúdio"]),title=input(grid,"Nome da cena","text",scene.title||""),tension=input(grid,"Tensão definida pelo Editor","number",scene.tension??"");kind.value=scene.kind;
- top.append(action("Salvar cena",()=>{scene.kind=kind.value;scene.title=title.value.slice(0,150);scene.tension=tension.value===""?"":whole(tension.value,0,999);save();renderScenes();}));
- renderTensionReference(root,tension);
+ const scene=t.scene;if(!Array.isArray(scene.clocks))scene.clocks=[];const history=sceneHistory(t);
+ const top=toolCard(root,"Cena atual"),grid=element("div");grid.className="table-jlu-grid";top.append(grid);
+ const draft=t.sceneEditDraft||scene;
+ const kind=select(grid,"Tipo de cena",["Combate","Resgate","Interlúdio"]),title=input(grid,"Nome da cena","text",draft.title||""),tension=input(grid,"Tensão definida pelo Editor","number",draft.tension??"");kind.value=draft.kind||scene.kind;
+ title.maxLength=150;tension.min="0";tension.max="999";tension.step="1";
+ function capture(){return {kind:kind.value,title:title.value.slice(0,150),tension:tension.value===""?"":whole(tension.value,0,999)};}
+ function rememberScene(){t.sceneEditDraft=capture();save();}
+ [kind,title,tension].forEach(x=>{x.addEventListener("input",rememberScene);x.addEventListener("change",rememberScene);});
+ function commitScene(){Object.assign(scene,capture());delete t.sceneEditDraft;}
+ const controls=element("div");controls.className="table-jlu-quick";top.append(controls);
+ controls.append(action("Salvar cena",()=>{commitScene();save();renderScenes();}));
+ const next=element("details");next.className="table-jlu-reference";next.append(element("summary","Encerrar cena e iniciar outra"));
+ const carry=element("input");carry.type="checkbox";carry.checked=true;const carryLabel=element("label");carryLabel.className="table-scene-carry";carryLabel.append(carry,element("span","Manter relógios atuais na próxima cena"));next.append(carryLabel);
+ next.append(element("p","A cena atual será arquivada no rascunho privado. O combate, elenco, objetivos e pistas não serão reiniciados."));
+ next.append(action("Iniciar nova cena",()=>{const current=capture();if(!current.title&&!scene.clocks.length&&current.tension===""){showToast("Defina a cena atual antes de arquivá-la.","info",3500);return;}if(!confirm("Arquivar a cena atual e iniciar outra?"))return;
+ commitScene();history.push({...JSON.parse(JSON.stringify(scene)),endedAt:new Date().toISOString()});
+ t.scene={kind:scene.kind,title:"",tension:"",clocks:carry.checked?JSON.parse(JSON.stringify(scene.clocks)):[]};
+ delete t.sceneEditDraft;save();renderScenes();}));top.append(next);
+ const reference=element("details");reference.className="table-jlu-disclosure table-mode-live-card";reference.append(element("summary","Consultar referência de Tensão"));const refBody=element("div");reference.append(refBody);reference.open=scene.tension==="";
  const clocks=toolCard(root,"Relógios do Juízo Final · p. 222–224");
- clocks.append(element("p","Sucesso/Página Dupla: não avança. Fracasso: +1. Corte Editorial: +2. O Editor pode ajustar manualmente e decidir a consequência ao completar."));
- const name=input(clocks,"Nome do relógio"),size=select(clocks,"Segmentos",["2","4","6","8"]);size.value="4";
- clocks.append(action("Criar relógio",()=>{if(!name.value.trim())return;scene.clocks.push({id:id(),name:name.value.trim().slice(0,100),size:Number(size.value),filled:0});save();renderScenes();}));
+ clocks.append(element("p","Sucesso ou Página Dupla: 0 · Fracasso: +1 · Corte Editorial: +2. Use o resultado final após Quase!, quando aplicável. O Editor também pode ajustar o relógio."));
+ const creation=element("div");creation.className="table-jlu-grid";
+ const name=input(creation,"Nome do relógio"),size=select(creation,"Segmentos",["2","4","6","8"]);size.value="4";
+ const add=action("Criar relógio",()=>{if(!name.value.trim())return;scene.clocks.push({id:id(),name:name.value.trim().slice(0,100),size:Number(size.value),filled:0});save();renderScenes();});
  for(const clock of scene.clocks){
-  const card=element("article");card.className="table-jlu-participant";card.append(element("h4",clock.name+" · "+clock.filled+"/"+clock.size));
+  const card=element("article");card.className="table-jlu-participant table-scene-clock";card.dataset.complete=String(clock.filled===clock.size);card.append(element("h4",clock.name+" · "+clock.filled+"/"+clock.size));
   const bar=element("div");bar.className="table-jlu-clock";bar.setAttribute("role","img");bar.setAttribute("aria-label",clock.filled+" de "+clock.size+" segmentos");
   for(let i=0;i<clock.size;i++){const part=element("span");if(i<clock.filled)part.className="filled";bar.append(part);}card.append(bar);
   const update=delta=>{clock.filled=whole(clock.filled+delta,0,clock.size);save();renderScenes();};
-  for(const r of ["Sucesso","Fracasso","Corte Editorial"])card.append(action(r,()=>update(clockDelta(r))));
-  card.append(action("−1",()=>update(-1)),action("+1",()=>update(1)),action("Excluir",()=>{if(!confirm("Excluir este relógio?"))return;scene.clocks=scene.clocks.filter(x=>x.id!==clock.id);save();renderScenes();}));
-  if(clock.filled===clock.size)card.append(element("strong","Relógio completo: o Editor decide a consequência."));clocks.append(card);
+  const outcomes=element("div");outcomes.className="table-jlu-quick";
+  for(const r of ["Sucesso","Fracasso","Corte Editorial"]){const btn=action(r,()=>update(clockDelta(r)));btn.title=r==="Sucesso"?"Também vale para Página Dupla":r==="Fracasso"?"+1 segmento":"+2 segmentos";outcomes.append(btn);}card.append(outcomes);
+  const adjust=element("div");adjust.className="table-jlu-quick";adjust.append(action("−1",()=>update(-1)),action("+1",()=>update(1)),action("Excluir",()=>{if(!confirm("Excluir este relógio?"))return;scene.clocks=scene.clocks.filter(x=>x.id!==clock.id);save();renderScenes();}));card.append(adjust);
+  if(clock.filled===clock.size)card.append(element("strong","Relógio completo: resolva a consequência da falha na narrativa (p. 224)."));clocks.append(card);
+ }
+ clocks.append(creation,add);
+ renderTensionReference(refBody,tension);root.append(reference);
+ if(history.length){
+  const archive=element("details");archive.className="table-jlu-disclosure table-mode-live-card";archive.append(element("summary","Cenas anteriores · "+history.length));
+  const body=element("div");
+  history.slice().reverse().forEach(old=>{const card=element("article");card.className="table-jlu-participant";
+   card.append(element("h4",old.title||"Cena sem título"),element("p",String(old.kind||"")+" · Tensão "+(old.tension===""?"não definida":old.tension)+" · Encerrada "+fmtTime(old.endedAt)));
+   if(Array.isArray(old.clocks)&&old.clocks.length)card.append(element("p",old.clocks.map(c=>c.name+" "+c.filled+"/"+c.size).join(" · ")));
+   body.append(card);});
+  archive.append(body);root.append(archive);
  }
 }
 
@@ -694,7 +754,7 @@ async function open(){
     try{await p.load();}catch(error){}
   }
   if(!authenticated())return;
-  state=load();combatUndo=null;
+  state=load();combatUndo=null;narrativeFilters=Object.create(null);
   activeTab=state.table.tab||"session";
   mapKey=state.table.map||"city";
   render();
@@ -723,7 +783,7 @@ function setup(){
   });
   var viewer=el("tableModeMapViewer");
   if(viewer)viewer.addEventListener("click",function(event){if(event.target===viewer||event.target.closest("[data-table-map-close]"))viewer.classList.remove("show");});
-  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;combatUndo=null;for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();}});
+  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;combatUndo=null;narrativeFilters=Object.create(null);for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();}});
   window.addEventListener("online",updateHeader);
   window.addEventListener("offline",updateHeader);
 }
