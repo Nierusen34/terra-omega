@@ -1259,6 +1259,12 @@ window.TerraOmegaData.characterMedia = {
         "zoom": 2.5
       }
     }
+  },
+  "Personagem Misteriosa": {
+    "src": "",
+    "alt": "Personagem Misteriosa",
+    "source": "local",
+    "credit": ""
   }
 };
 

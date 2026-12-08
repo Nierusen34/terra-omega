@@ -926,6 +926,16 @@ window.TerraOmegaData.characterTaxonomy = {
         "downtown"
       ],
       "visibility": "public"
+    },
+    "Personagem Misteriosa": {
+      "featured": false,
+      "nuclei": [
+        "vanguard-bay"
+      ],
+      "type": "npc",
+      "status": "active",
+      "tags": [],
+      "visibility": "public"
     }
   }
 };
