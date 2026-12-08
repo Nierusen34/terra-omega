@@ -784,7 +784,7 @@ function checkGraph(data){
     const node=characterNodes.get(name);
     return node&&Array.isArray(registry[name]?.nuclei)&&JSON.stringify([...new Set(node.nuclei||[])].sort())!==JSON.stringify([...new Set(registry[name].nuclei)].sort());
   });
-  if(uncovered.length) warn("Fichas públicas ainda sem nó no grafo: "+uncovered.length+"/"+publicProfiles.length);
+  if(uncovered.length) pass("Fichas sem nó explícito no snapshot (cobertura automática testada separadamente): "+uncovered.length+"/"+publicProfiles.length);
   else pass("Todas as fichas públicas estão representadas no grafo");
   if(divergent.length) warn("Nós de personagens com núcleos divergentes do cadastro: "+divergent.length);
   else pass("Núcleos dos personagens representados conferem com o cadastro");
@@ -1508,6 +1508,47 @@ checkSyntax();
 checkIndexAssets();
 checkPerformanceBudget();
 
+function checkGraphRegistrySync(data){
+  const source=read("js/graph.js");
+  const start=source.indexOf("function syncCharacterRegistry("),end=source.indexOf("function loadGraph(){",start);
+  if(start<0||end<0){fail("Sincronização automática ausente");return;}
+  try{
+    const normalizeVisibility=v=>["master","private"].includes(v)?"master":["spoiler","rumor","restricted"].includes(v)?"spoiler":"public";
+    const slugify=v=>String(v).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+    const ctx={window:{TerraOmegaData:data},normalizeVisibility,slugify,KIND:{character:{color:"#336699"}},allowed:v=>normalizeVisibility(v)==="public"};
+    vm.createContext(ctx);vm.runInContext(source.slice(start,end),ctx);
+    const copy=v=>JSON.parse(JSON.stringify(v));
+    const original=data.graphOverride||data.defaultGraph;
+    const synced=ctx.syncCharacterRegistry(copy(original),data);
+    const names=Object.entries(data.characterOverrides||{}).filter(([n,p])=>p?.created&&!p.deleted&&!p.privateRuntime&&normalizeVisibility(data.characterTaxonomy?.characters?.[n]?.visibility)==="public").map(([n])=>n);
+    const missing=names.filter(n=>!synced.nodes.some(row=>row.kind==="character"&&row.ref===n));
+    if(missing.length)throw Error("Fichas públicas ausentes após sincronização: "+missing.length);
+    if(JSON.stringify(synced.edges)!==JSON.stringify(original.edges)||JSON.stringify(synced.nodes.slice(0,original.nodes.length))!==JSON.stringify(original.nodes))throw Error("Conexões ou nós originais alterados");
+    if(JSON.stringify(ctx.syncCharacterRegistry(copy(synced),data))!==JSON.stringify(synced))throw Error("Sincronização não idempotente");
+    if(new Set(synced.nodes.map(n=>n.id)).size!==synced.nodes.length)throw Error("IDs duplicados");
+    const fixture=copy(data);
+    fixture.characterOverrides={...fixture.characterOverrides,"Teste Público":{created:true},"Teste Excluído":{created:true,deleted:true},"Teste Mestre":{created:true,privateRuntime:true},"Teste Spoiler":{created:true}};
+    fixture.characterTaxonomy.characters={...fixture.characterTaxonomy.characters,"Teste Público":{visibility:"public",nuclei:["queen"]},"Teste Excluído":{visibility:"public"},"Teste Mestre":{visibility:"master"},"Teste Spoiler":{visibility:"spoiler"}};
+    const first=ctx.syncCharacterRegistry(copy(original),fixture);
+    const second=ctx.syncCharacterRegistry(copy(original),fixture);
+    const node=first.nodes.find(n=>n.ref==="Teste Público");
+    if(!node||!node.nuclei.includes("queen")||first.nodes.some(n=>["Teste Excluído","Teste Mestre","Teste Spoiler"].includes(n.ref)))throw Error("Visibilidade ou tombstone desrespeitados");
+    if(node.id!==second.nodes.find(n=>n.ref==="Teste Público")?.id)throw Error("ID automático instável");
+    ctx.window.TerraOmegaData=fixture;
+    if(!ctx.registryNodeAllowed(node))throw Error("Nó público não permitido");
+    fixture.characterOverrides["Teste Público"].deleted=true;
+    if(ctx.registryNodeAllowed(node))throw Error("Tombstone ainda visível");
+    delete fixture.characterOverrides["Teste Público"].deleted;
+    fixture.characterTaxonomy.characters["Teste Público"].visibility="master";
+    if(ctx.registryNodeAllowed(node))throw Error("Perfil restrito visível no modo público");
+    fixture.characterTaxonomy.characters["Teste Público"].visibility="public";
+    fixture.characterTaxonomy.characters["Teste Público"].nuclei=["gotham"];
+    const updated=ctx.syncCharacterRegistry(first,fixture);
+    if(!updated.nodes.find(n=>n.id===node.id)?.nuclei.includes("gotham"))throw Error("Mudança de núcleo automático não refletida");
+    pass("Grafo: "+names.length+" fichas públicas cobertas, "+synced.nodes.length+" nós e "+synced.edges.length+" relações; IDs estáveis, tombstones, visibilidade e preservação validados");
+  }catch(error){fail("Sincronização do grafo: "+error.message);}
+}
+
 function checkDynamicGraphNuclei(data){
   const graph=data.graphOverride&&Array.isArray(data.graphOverride.nodes)?data.graphOverride:data.defaultGraph;
   if(!graph){ fail("Grafo ausente na validação de núcleos"); return; }
@@ -1515,9 +1556,9 @@ function checkDynamicGraphNuclei(data){
   const nuclei=Array.isArray(graph.nuclei)?graph.nuclei:[];
   const ids=new Set(nuclei.map(item=>String(item&&item.id||"")).filter(Boolean));
   if(!ids.has("queen")) fail("Núcleo Família Queen ausente");
-  if(!ids.has("wayne")) fail("Núcleo Família Wayne ausente");
-  if(!ids.has("marciano")) fail("Núcleo Marciano ausente");
-  if(!ids.has("lobo")) fail("Núcleo Prazo de Lobo ausente");
+  if(!ids.has("gotham")) fail("Núcleo Bat Família ausente");
+  if(!ids.has("martian")) fail("Núcleo Marcianos ausente");
+  if(!ids.has("lobo-cadmus")) fail("Núcleo Projeto Sumdac ausente");
   if(!ids.has("vanguard-bay")) fail("Núcleo Vanguard Bay ausente");
 
   if(data.vanguardGraphLayer){
@@ -2381,6 +2422,7 @@ checkSessions(data,characters);
 checkTimeline(data,characters);
 checkGraph(data);
 checkDynamicGraphNuclei(data);
+checkGraphRegistrySync(data);
 checkOrganizations(data);
 checkOrganizationEditor(data);
 checkModuleRegistry();
