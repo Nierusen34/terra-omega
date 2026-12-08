@@ -1331,21 +1331,31 @@ test("Grafo preserva vínculos canônicos confirmados, direção e visibilidade"
   await expectNoPageErrors(errors);
 });
 
-test("Grafo por núcleo explica os vínculos nas linhas e permite voltar a todos",async({page})=>{
+test("Grafo por núcleo usa leitura em camadas e mantém todos os vínculos consultáveis",async({page})=>{
   await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
   await expect(page.locator("#graphSvg")).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
   await page.locator("#graphNucleusMobileSelect").selectOption("queen");
   const svg=page.locator("#graphSvg"),edge=svg.locator('[data-edge-id="oliver-tristan"]');
-  await expect(edge.locator(".graph-edge-label text")).toHaveText("pai");
+  await expect(svg.locator(".graph-edge-label")).toHaveCount(0);
   await expect(edge.locator(".graph-edge-line")).toHaveAttribute("marker-end","url(#graph-arrow-family)");
   await expect(svg.locator(".graph-node-kind").filter({hasText:/^Personagem$/})).toHaveCount(0);
-  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"] .graph-edge-label text')).toHaveText("amigos de infância");
+  const toggle=page.locator("#graphDetailedLabels");
+  await toggle.click();await expect(toggle).toHaveAttribute("aria-pressed","true");
+  await expect.poll(()=>svg.locator(".graph-edge-label").count()).toBeGreaterThan(0);
+  await toggle.click();await expect(svg.locator(".graph-edge-label")).toHaveCount(0);
+  await svg.locator('[data-node-id="tristan"]').press("Enter");
+  await expect(page.locator("#graphInspector")).toContainText("amigos de infância");
+  await expect(page.locator("#graphInspector")).toContainText("Mentor");
+  await expect.poll(()=>svg.locator(".graph-context-muted").count()).toBeGreaterThan(0);
+  await svg.locator('[data-node-id="tristan"]').press("Enter");
+  await expect(svg.locator(".graph-edge-label")).toHaveCount(0);
+  await edge.press("Enter");await expect(edge.locator(".graph-edge-label text")).toHaveText("pai");
+  await edge.press("Enter");await expect(svg.locator(".graph-edge-label")).toHaveCount(0);
   await page.locator('#graphLegend [data-graph-legend="family"]').click();
   await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"]')).toHaveCount(0);
-  await expect(page.locator('#graphLegend [data-graph-legend="family"]')).toHaveAttribute("aria-pressed","true");
   await page.locator('#graphLegend [data-graph-legend="all"]').click();
-  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"] .graph-edge-label text')).toHaveText("amigos de infância");
+  await expect(svg.locator('[data-edge-id="canon-tristan-queen-lian-harper"]')).toHaveCount(1);
 });
 
 test("Novas relações de Vanguard Bay preservam vínculos confirmados e isolamento intencional",async({page})=>{

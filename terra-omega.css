@@ -8265,3 +8265,11 @@ button,
 .relations-intelligence .graph-compact-scope .graph-edge-label text{fill:var(--ink);font-family:var(--font-body);font-size:11px;font-weight:700;letter-spacing:0}
 .relations-intelligence .graph-legend-v2 button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:700}
 .relations-intelligence .graph-legend-v2 button[data-graph-legend="all"]{padding-inline:12px}
+
+/* Layered reading: structure first, details on demand. */
+#graphSvg .graph-edge-group.graph-context-muted{opacity:.18}
+#graphSvg .graph-node-v2.graph-context-muted{opacity:.48}
+#graphSvg .graph-edge-group:focus-visible .graph-edge-line,#graphSvg .graph-edge-group:hover .graph-edge-line{stroke-width:4;opacity:1}
+#graphSvg .graph-edge-group:focus-visible{outline:none}
+.graph-label-status{font-size:12px;color:var(--ink2);margin:8px 12px;line-height:1.4}
+#graphDetailedLabels[aria-pressed="true"]{border-color:var(--accent);font-weight:700;box-shadow:inset 0 -2px var(--accent)}
