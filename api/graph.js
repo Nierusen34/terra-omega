@@ -1,7 +1,8 @@
+import { createHash } from "node:crypto";
 import { applyCors } from "./_lib/cors.js";
 import { requireEditor } from "./_lib/auth.js";
-import { getHead, commitFiles } from "./_lib/github.js";
-import { renderGraphOverride } from "./_lib/data-files.js";
+import { getHead, readTextFile, commitFiles } from "./_lib/github.js";
+import { parseDataAssignment, renderGraphOverride } from "./_lib/data-files.js";
 import {
   PRIVATE_CHARACTER_DATA_PATH,
   readPrivateCharacterData,
@@ -74,7 +75,38 @@ const EDGE_TYPES=new Set([
   "business","investigation","origin","command","rivalry","other"
 ]);
 
-function normalizeGraph(input){
+export const GRAPH_LIMITS=Object.freeze({nodes:600,edges:2400,nuclei:100,quadrants:100,memberships:100});
+function graphError(code,message,status=400){const error=new Error(message);error.code=code;error.status=status;throw error;}
+function validateGraphInput(input){
+  if(!input||typeof input!=="object"||Array.isArray(input))graphError("invalid_graph","Grafo inválido.");
+  for(const key of ["nodes","edges","nuclei","quadrants"]){
+    if(!Array.isArray(input[key]))graphError("invalid_graph_array","Lista obrigatória ausente: "+key+".");
+    if(input[key].length>GRAPH_LIMITS[key])graphError("graph_limit_exceeded","Limite de "+key+": "+GRAPH_LIMITS[key]+". Nenhuma alteração foi salva.",413);
+  }
+  const unique=(rows,key,max)=>{
+    const ids=new Set();
+    for(const row of rows){
+      const id=row?.id;
+      if(typeof id!=="string"||!id.trim()||id!==text(id,max)||ids.has(id))graphError("invalid_graph_id","Identificador ausente, inválido ou duplicado em "+key+".");
+      ids.add(id);
+    }
+    return ids;
+  };
+  const nuclei=unique(input.nuclei,"núcleos",80),nodes=unique(input.nodes,"entidades",80);
+  unique(input.edges,"relações",100);unique(input.quadrants,"quadrantes",80);
+  const checkVisibility=value=>{if(value!=null&&!["public","spoiler","master","private","rumor","restricted"].includes(value))graphError("invalid_visibility","Nível de visibilidade inválido.");};
+  for(const node of input.nodes){
+    checkVisibility(node.visibility);
+    if(!String(node.label||"").trim())graphError("invalid_graph_label","Entidade sem nome.");
+    if(Array.isArray(node.nuclei)&&(node.nuclei.length>GRAPH_LIMITS.memberships||node.nuclei.some(id=>!nuclei.has(id))))graphError("invalid_graph_membership","A entidade possui núcleo inexistente ou excede o limite de núcleos.");
+  }
+  for(const edge of input.edges){
+    checkVisibility(edge.visibility);
+    if(!nodes.has(edge.from)||!nodes.has(edge.to)||edge.from===edge.to)graphError("invalid_graph_endpoint","Relação com origem ou destino inválido.");
+  }
+}
+export function normalizeGraph(input){
+  validateGraphInput(input);
   if(!input || typeof input!=="object" || Array.isArray(input)){
     const error=new Error("Grafo inválido.");
     error.status=400;
@@ -82,7 +114,7 @@ function normalizeGraph(input){
     throw error;
   }
 
-  const quadrants=Array.isArray(input.quadrants) ? input.quadrants.slice(0,30).map((q,i)=>({
+  const quadrants=Array.isArray(input.quadrants) ? input.quadrants.map((q,i)=>({
     id:text(q && q.id,80) || "quadrant-"+(i+1),
     title:text(q && q.title,120),
     x:number(q && q.x,-5000,5000,0),
@@ -94,7 +126,7 @@ function normalizeGraph(input){
   })) : [];
 
   const rawNuclei=Array.isArray(input.nuclei) && input.nuclei.length
-    ? input.nuclei.slice(0,60)
+    ? input.nuclei
     : quadrants.map(q=>({id:q.id,label:q.title,color:q.color}));
 
   const nuclei=[];
@@ -117,7 +149,7 @@ function normalizeGraph(input){
     return match && nucleusIds.has(match.id) ? [match.id] : [];
   }
 
-  const nodes=Array.isArray(input.nodes) ? input.nodes.slice(0,180).map((n,i)=>({
+  const nodes=Array.isArray(input.nodes) ? input.nodes.map((n,i)=>({
     id:text(n && n.id,80) || "node-"+(i+1),
     label:text(n && n.label,100),
     subtitle:text(n && n.subtitle,160),
@@ -138,7 +170,7 @@ function normalizeGraph(input){
     visibility:visibility(n && n.visibility),
     nuclei:(()=> {
       if(Array.isArray(n && n.nuclei)){
-        return stringList(n.nuclei,20,80).filter(id=>nucleusIds.has(id));
+        return stringList(n.nuclei,GRAPH_LIMITS.memberships,80).filter(id=>nucleusIds.has(id));
       }
       return inferNuclei(n);
     })()
@@ -173,7 +205,7 @@ function normalizeGraph(input){
     throw error;
   }
 
-  const edges=Array.isArray(input.edges) ? input.edges.slice(0,500).map((e,i)=>({
+  const edges=Array.isArray(input.edges) ? input.edges.map((e,i)=>({
     id:text(e && e.id,100) || "edge-"+(i+1),
     from:text(e && e.from,80),
     to:text(e && e.to,80),
@@ -183,11 +215,11 @@ function normalizeGraph(input){
     strength:number(e && e.strength,1,5,3),
     directed:bool(e && e.directed),
     visibility:visibility(e && e.visibility)
-  })).filter(e=>nodeIds.has(e.from) && nodeIds.has(e.to) && e.from!==e.to) : [];
+  })) : [];
 
   const edgeIds=new Set();
   edges.forEach((edge,index)=>{
-    if(edgeIds.has(edge.id)) edge.id=edge.id+"-"+(index+1);
+    if(edgeIds.has(edge.id)) graphError("duplicate_graph_edge","ID de relação duplicado.");
     edgeIds.add(edge.id);
   });
 
@@ -208,6 +240,51 @@ function normalizeGraph(input){
   };
 }
 
+function fingerprint(value){return createHash("sha256").update(JSON.stringify(value)).digest("hex");}
+async function readGraphState(){
+  const head=await getHead();
+  const [publicFile,privateData,taxonomyFile]=await Promise.all([
+    readTextFile("data/graph-overrides.js",head),
+    readPrivateCharacterData(head),
+    readTextFile("data/character-meta.js",head)
+  ]);
+  const publicGraph=parseDataAssignment(publicFile.content,"graphOverride");
+  const privateGraph=privateData.graph||{nodes:[],edges:[]};
+  const taxonomy=parseDataAssignment(taxonomyFile.content,"characterTaxonomy");
+  const revision=fingerprint([publicGraph,privateGraph,taxonomy]);
+  const nodes=[...(publicGraph.nodes||[]),...(privateGraph.nodes||[]).map(n=>({...n,visibility:"master"}))];
+  const edges=[...(publicGraph.edges||[]),...(privateGraph.edges||[]).map(e=>({...e,visibility:"master"}))];
+  const nuclei=[...(publicGraph.nuclei||[])];
+  for(const n of privateGraph.nuclei||[])if(!nuclei.some(p=>p.id===n.id))nuclei.push(n);
+  const graph={version:3,nuclei,quadrants:publicGraph.quadrants||[],nodes,edges};
+  return {head,revision,graph,publicGraph,privateGraph,privateData,taxonomy};
+}
+export function enforceGraphProtection(graph,state,removedIds=[]){
+  const removals=new Set(Array.isArray(removedIds)?removedIds:[]);
+  const profiles=state.privateData?.characters||{};
+  const privateNames=new Set(Object.entries(profiles).filter(([name,row])=>row?.profile&&!Object.hasOwn(state.taxonomy?.characters||{},name)).map(([name])=>name));
+  const rank={public:0,spoiler:1,master:2};
+  const nodes=new Map(graph.nodes.map(n=>[n.id,n]));
+  for(const node of graph.nodes){
+    if(node.kind!=="character"||!node.ref)continue;
+    const level=privateNames.has(node.ref)?"master":visibility(state.taxonomy?.characters?.[node.ref]?.visibility);
+    if(rank[level]>rank[node.visibility])node.visibility=level;
+  }
+  const edges=new Map(graph.edges.map(e=>[e.id,e]));
+  for(const edge of graph.edges){
+    const level=Math.max(rank[edge.visibility],rank[nodes.get(edge.from).visibility],rank[nodes.get(edge.to).visibility]);
+    edge.visibility=["public","spoiler","master"][level];
+  }
+  for(const [kind,oldRows,current] of [["node",state.privateGraph.nodes||[],nodes],["edge",state.privateGraph.edges||[],edges]]){
+    for(const old of oldRows){
+      const row=current.get(old.id);
+      if(!row&&!removals.has(kind+":"+old.id))graphError("protected_graph_omission","O rascunho não inclui todo o conteúdo Mestre. Reabra o editor antes de salvar.",409);
+      if(row&&row.visibility!=="master")graphError("protected_graph_downgrade","Uma entidade ou relação Mestre não pode ser tornada pública por este salvamento. Revise a classificação.",409);
+    }
+  }
+  for(const node of graph.nodes)if(node.visibility==="master"&&node.mediaMode==="library")graphError("master_graph_public_media","Entidades Mestre não podem usar ativos públicos da Biblioteca.");
+  return graph;
+}
 function statusUrl(req,sha){
   const proto=String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
   return proto+"://"+req.headers.host+"/api/status?sha="+encodeURIComponent(sha);
@@ -216,14 +293,18 @@ function statusUrl(req,sha){
 export default async function handler(req,res){
   if(applyCors(req,res)) return;
   res.setHeader("Cache-Control","no-store, max-age=0");
-  if(req.method!=="POST"){
-    res.setHeader("Allow","POST, OPTIONS");
+  if(req.method!=="POST"&&req.method!=="GET"){
+    res.setHeader("Allow","GET, POST, OPTIONS");
     return res.status(405).json({error:"method_not_allowed"});
   }
   if(!requireEditor(req,res)) return;
 
   try {
-    const graph=normalizeGraph((req.body || {}).graph);
+    const state=await readGraphState();
+    if(req.method==="GET")return res.status(200).json({ok:true,graph:state.graph,publicGraph:state.publicGraph,revision:state.revision,limits:GRAPH_LIMITS});
+    const body=req.body||{};
+    if(body.revision!==state.revision)graphError("graph_revision_conflict","O grafo ou cadastro mudou. Seu rascunho não foi salvo. Reabra o editor para revisar a versão atual.",409);
+    const graph=enforceGraphProtection(normalizeGraph(body.graph),state,body.removedPrivateIds);
     const masterNodeIds=new Set(
       graph.nodes.filter(node=>node.visibility==="master").map(node=>node.id)
     );
@@ -251,20 +332,21 @@ export default async function handler(req,res){
       ).map(edge=>({...edge,visibility:"master"}))
     };
 
-    const privateData=await readPrivateCharacterData();
+    const privateData=state.privateData;
     privateData.graph=privateGraph;
 
-    const head=await getHead();
+    const head=state.head;
     const commit=await commitFiles([
       {path:"data/graph-overrides.js",content:renderGraphOverride(publicGraph),encoding:"utf-8"},
       {path:PRIVATE_CHARACTER_DATA_PATH,content:renderPrivateCharacterData(privateData),encoding:"utf-8"}
-    ],"relations: atualizar Grafo 2.0",head);
+    ],"relations: atualizar Grafo 3.0",head);
 
     return res.status(200).json({
       ok:true,
       sha:commit.sha,
       graph,
       publicGraph,
+      revision:fingerprint([publicGraph,privateGraph,state.taxonomy]),
       status_url:statusUrl(req,commit.sha)
     });
   } catch(error){
