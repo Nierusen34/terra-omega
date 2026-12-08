@@ -150,7 +150,7 @@ async function open(){
 }
 function close(){
   var panel=el("backupExportPanel");if(panel)panel.classList.remove("show");
-  var keep=!!document.querySelector("#adminPanel.show,#sessionModePanel.show,#masterQuickPanel.show");
+  var keep=!!document.querySelector("#adminPanel.show,#masterWorkspacePanel.show");
   document.body.style.overflow=keep?"hidden":"";
 }
 function setup(){

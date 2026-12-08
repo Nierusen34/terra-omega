@@ -18,8 +18,6 @@ var scripts=[
   "js/organization-editor.js",
   "js/taxonomy-manager.js",
   "js/bulk-editor.js",
-  "js/master-quick.js",
-  "js/session-mode.js",
   "js/backup-export.js",
   "js/session-editor.js",
   "js/timeline-editor.js",

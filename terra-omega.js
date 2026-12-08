@@ -24,7 +24,6 @@ var keyPairs = [
   ["terraZ_favorites","terraOmega_favorites"],
   ["terraZ_last_route_v2","terraOmega_last_route_v2"],
   ["terraZ_reading","terraOmega_reading"],
-  ["terraZ_session_mode_v1","terraOmega_session_mode_v1"],
   ["terraZ_spoiler_mode","terraOmega_spoiler_mode"],
   ["terraZ_theme","terraOmega_theme"],
   ["terraZ_v1_backups","terraOmega_v1_backups"],
@@ -230,17 +229,8 @@ document.addEventListener('keydown', function(e){
     }
   }
 
-  var presentationModal = document.getElementById('presentationModal');
-  if(presentationModal && presentationModal.classList.contains('show') && app.presentation){
-    if(e.key === 'ArrowRight'){ e.preventDefault(); app.presentation.next(); }
-    if(e.key === 'ArrowLeft'){ e.preventDefault(); app.presentation.prev(); }
-  }
 
   if(e.key === 'Escape'){
-    if(presentationModal && presentationModal.classList.contains('show') && app.presentation){
-      app.presentation.close();
-      return;
-    }
 
     var graphModal = document.getElementById('graphEditorModal');
     if(graphModal && graphModal.classList.contains('show') && app.graph){

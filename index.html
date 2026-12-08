@@ -69,7 +69,6 @@
 <button id="commandPaletteBtn" title="Central de Comandos · Ctrl+K">⚡ Central</button>
 <span class="topbar-separator" aria-hidden="true"></span>
 <button id="readingBtn" title="Ocultar a interface e priorizar a leitura contínua">📖 Modo Leitura</button>
-<button id="presentationBtn" title="Apresentar a seção atual como um dossiê em slides">▶ Modo Apresentação</button>
 <button id="spoilerToggle" aria-pressed="false" title="Mostrar somente conteúdo Público">🛡️ Modo Jogador</button>
 <button id="themeToggle" title="Alternar entre tema claro e escuro">🌙 Modo Escuro</button>
 <span class="topbar-separator" aria-hidden="true"></span>
@@ -321,52 +320,21 @@
             <strong>Taxonomias</strong>
             <small>Gerenciar núcleos, tipos, status e tags do universo.</small>
           </button>
-          <details class="admin-module" data-admin-module="session-management">
-  <summary class="admin-action">
-    <span class="admin-action-icon" aria-hidden="true">📓</span>
-    <strong>Sessões</strong>
-    <small>Preparar e registrar as sessões da campanha.</small>
-    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
-  </summary>
-  <div class="admin-module-tools" role="group" aria-label="Sessões">
-    <button type="button" class="admin-action" data-admin-action="new-session">
-            <span class="admin-action-icon">📓</span>
-            <strong>Registrar sessão</strong>
-            <small>Adicionar uma nova entrada ao Diário da Campanha.</small>
+          <button type="button" data-admin-module="session-management" class="admin-action" data-admin-action="new-session">
+            <span class="admin-action-icon">📓</span><strong>Registrar sessão</strong><small>Adicionar uma entrada ao Diário da Campanha.</small>
           </button>
-    <button type="button" class="admin-action private" data-admin-action="session-mode">
-            <span class="admin-action-icon">🎬</span>
-            <strong>Modo Sessão</strong>
-            <small>Preparar e finalizar o rascunho estruturado da sessão.</small>
+          <button type="button" data-admin-module="timeline" class="admin-action" data-admin-action="timeline">
+            <span class="admin-action-icon">📅</span><strong>Linha do Tempo</strong><small>Registrar um novo evento na cronologia.</small>
           </button>
-  </div>
-</details>
         </div>
       </section>
 
       <section class="admin-section admin-module-section">
         <h4 class="admin-section-title">Mestre e administração</h4>
         <div class="admin-grid admin-module-grid">
-          <details class="admin-module private" data-admin-module="master-center">
-  <summary class="admin-action private">
-    <span class="admin-action-icon" aria-hidden="true">🗝️</span>
-    <strong>Central do Mestre</strong>
-    <small>Planejamento, objetivos, pistas e conteúdo privado.</small>
-    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
-  </summary>
-  <div class="admin-module-tools" role="group" aria-label="Central do Mestre">
-    <button type="button" class="admin-action private" data-admin-action="master-quick">
-            <span class="admin-action-icon">🎲</span>
-            <strong>Sala do Mestre</strong>
-            <small>Objetivos, pistas, NPCs, revelações e últimos acontecimentos.</small>
+          <button type="button" data-admin-module="master-center" class="admin-action private" data-admin-action="master">
+            <span class="admin-action-icon">🗝️</span><strong>Conteúdo Mestre</strong><small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
           </button>
-    <button type="button" class="admin-action private" data-admin-action="master">
-            <span class="admin-action-icon">🗝️</span>
-            <strong>Conteúdo Mestre</strong>
-            <small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
-          </button>
-  </div>
-</details>
           <details class="admin-module" data-admin-module="maintenance">
   <summary class="admin-action">
     <span class="admin-action-icon" aria-hidden="true">🛠️</span>
@@ -702,119 +670,6 @@
   </div>
 </div>
 
-<div id="masterQuickPanel" class="master-quick-panel" role="dialog" aria-modal="true" aria-labelledby="masterQuickTitle">
-  <div class="master-quick-card">
-    <div class="master-quick-head">
-      <div>
-        <div class="master-quick-eyebrow">UNIVERSO OBLÍVIO · CONDUÇÃO DA CAMPANHA</div>
-        <h3 id="masterQuickTitle">🎲 Sala do Mestre · Terra Omega</h3>
-        <p>O que merece sua atenção antes e durante a próxima sessão.</p>
-      </div>
-      <div class="master-quick-head-actions">
-        <button id="masterQuickRefresh" type="button">↻ Atualizar</button>
-        <button id="masterQuickClose" type="button">✕</button>
-      </div>
-    </div>
-
-    <div id="masterQuickStats" class="master-quick-stats"></div>
-
-    <div class="master-quick-toolbar">
-      <input id="masterQuickSearch" type="search" placeholder="Buscar pista, objetivo, NPC, revelação ou nota..." autocomplete="off">
-      <button id="masterQuickWorkspace" type="button">🗝️ Abrir conteúdo Mestre</button>
-      <button id="masterQuickSessionMode" type="button">🎬 Modo Sessão</button>
-      <button id="masterQuickNewSession" type="button">📓 Registrar sessão</button>
-    </div>
-
-    <div id="masterQuickAlerts" class="master-quick-alerts"></div>
-
-    <div class="master-quick-grid">
-      <section>
-        <div class="master-quick-section-head"><strong>🎯 Objetivos ativos</strong><span id="masterQuickGoalsCount">0</span></div>
-        <div id="masterQuickGoals" class="master-quick-list"></div>
-      </section>
-      <section>
-        <div class="master-quick-section-head"><strong>🧩 Pistas pendentes</strong><span id="masterQuickCluesCount">0</span></div>
-        <div id="masterQuickClues" class="master-quick-list"></div>
-      </section>
-      <section>
-        <div class="master-quick-section-head"><strong>🔮 Revelações planejadas</strong><span id="masterQuickRevelationsCount">0</span></div>
-        <div id="masterQuickRevelations" class="master-quick-list"></div>
-      </section>
-      <section>
-        <div class="master-quick-section-head"><strong>👤 NPCs em jogo</strong><span id="masterQuickNpcsCount">0</span></div>
-        <div id="masterQuickNpcs" class="master-quick-list"></div>
-      </section>
-      <section class="master-quick-wide">
-        <div class="master-quick-section-head"><strong>📝 Notas recentes</strong><span id="masterQuickNotesCount">0</span></div>
-        <div id="masterQuickNotes" class="master-quick-list compact"></div>
-      </section>
-      <section class="master-quick-wide">
-        <div class="master-quick-section-head"><strong>📅 Últimos acontecimentos</strong><span id="masterQuickRecentCount">0</span></div>
-        <div id="masterQuickRecent" class="master-quick-list compact"></div>
-      </section>
-    </div>
-  </div>
-</div>
-
-<div id="sessionModePanel" class="session-mode-panel" role="dialog" aria-modal="true" aria-labelledby="sessionModeTitle">
-  <div class="session-mode-card">
-    <div class="session-mode-head">
-      <div>
-        <div class="session-mode-eyebrow">ETAPA 14B · MESA DO MESTRE</div>
-        <h3 id="sessionModeTitle">🎬 Modo Sessão</h3>
-        <p>Rascunho temporário para conduzir a mesa. Nada é publicado até você revisar o registro final.</p>
-      </div>
-      <button id="sessionModeClose" type="button">✕</button>
-    </div>
-
-    <div class="session-mode-meta">
-      <label>Título / capítulo<input id="sessionModeTitleInput" type="text" maxlength="160" placeholder="Ex.: Ecos do Dique"></label>
-      <label>Data no universo<input id="sessionModeWorldDate" type="text" maxlength="120" placeholder="Ex.: 5 de Janeiro de 2027"></label>
-      <label>Local atual<input id="sessionModeLocation" type="text" maxlength="180" placeholder="Ex.: Downtown"></label>
-      <label>Registro final<select id="sessionModeVisibility"><option value="master">🔒 Mestre</option><option value="spoiler">⚠️ Spoiler</option><option value="public">🌐 Público</option></select></label>
-    </div>
-
-    <div class="session-mode-grid">
-      <section>
-        <div class="session-mode-section-head"><strong>👥 Personagens em cena</strong><span>seleção</span></div>
-        <div id="sessionModeCharacters" class="session-mode-choices"></div>
-      </section>
-      <section>
-        <div class="session-mode-section-head"><strong>👤 NPCs em cena</strong><span>Mestre</span></div>
-        <div id="sessionModeNpcs" class="session-mode-choices"></div>
-      </section>
-      <section>
-        <div class="session-mode-section-head"><strong>🎯 Objetivos trabalhados</strong><span>ativos</span></div>
-        <div id="sessionModeGoals" class="session-mode-choices"></div>
-      </section>
-      <section>
-        <div class="session-mode-section-head"><strong>🧩 Pistas usadas</strong><span>não altera o cânone</span></div>
-        <div id="sessionModeClues" class="session-mode-choices"></div>
-      </section>
-      <section class="session-mode-log-section">
-        <div class="session-mode-section-head"><strong>📝 Registro rápido</strong><span>Ctrl+Enter adiciona</span></div>
-        <div class="session-mode-log-form">
-          <select id="sessionModeLogType">
-            <option>Narrativa</option><option>Decisão</option><option>Consequência</option><option>Pista</option><option>Combate</option><option>NPC</option><option>Nota</option>
-          </select>
-          <textarea id="sessionModeLogInput" rows="3" placeholder="O que acabou de acontecer?"></textarea>
-          <button id="sessionModeAddLog" type="button">＋ Adicionar ao registro</button>
-        </div>
-        <div id="sessionModeLog" class="session-mode-log"></div>
-      </section>
-    </div>
-
-    <div class="session-mode-footer">
-      <div id="sessionModeDraftStatus">Rascunho temporário desta sessão do navegador.</div>
-      <div>
-        <button id="sessionModeClear" type="button" class="danger">Limpar rascunho</button>
-        <button id="sessionModeFinish" type="button" class="primary">📓 Concluir e preparar registro</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-
 <div id="backupExportPanel" class="backup-export-panel" role="dialog" aria-modal="true" aria-labelledby="backupExportTitle">
   <div class="backup-export-card">
     <div class="backup-export-head">
@@ -866,6 +721,7 @@
       </div>
     </div>
 
+    <div id="masterWorkspaceOverview" class="master-workspace-overview" aria-label="Resumo do conteúdo Mestre"></div>
     <div id="masterWorkspaceTabs" class="master-workspace-tabs"></div>
 
     <div class="master-workspace-toolbar">
@@ -1787,10 +1643,10 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
 <div class="changelog-content" id="changelogContent">
 <div class="changelog-item"><span class="version">v2.1</span><span class="date">Dezembro de 2026</span><p><strong>Atualização JLU:</strong> ficha digital revisada, biblioteca de 227 registros, custos e benefícios de Origem, descontos de Traços, Tier S, melhorias de persistência. Auditorias automatizadas em desktop e mobile aprovadas no checkpoint anterior.</p></div>
 <div class="changelog-item"><span class="version">v2.0</span><span class="date">Janeiro de 2027</span><p><strong>Marco 2.0:</strong> Terra Omega e Universo Oblívio consolidados como identidade oficial do projeto, com refinamentos visuais e infraestrutura pós-migração revisada.</p></div>
-<div class="changelog-item"><span class="version">v1.4.0</span><span class="date">Janeiro de 2027</span><p><strong>Novidades:</strong> PWA instalável com consulta pública offline, Central de Comandos, Modo Sessão, Backup e Exportação, e Sala do Mestre avançada.</p></div>
+<div class="changelog-item"><span class="version">v1.4.0</span><span class="date">Janeiro de 2027</span><p><strong>Novidades:</strong> PWA instalável com consulta pública offline, Central de Comandos, Backup e Exportação e gestão privada.</p></div>
 <div class="changelog-item"><span class="version">v1.3.2</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0597" data-legacy-edit-id="e_596"><strong>Correções:</strong> Botão de busca reposicionado no celular (não conflita mais com o menu); botões flutuantes reorganizados; toques em mobile agora funcionam em todos os elementos; grafo do localStorage renovado (v2) para carregar o defaultGraph atualizado com Damian e as conexões corrigidas.</p></div>
 <div class="changelog-item"><span class="version">v1.3.1</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0598" data-legacy-edit-id="e_597"><strong>Correções:</strong> Grafo de relações refeito com ligações corretas (Damian adicionado, Riot↔Kendra↔Lobo ajustado); novo Editor de Grafo interativo.</p></div>
-<div class="changelog-item"><span class="version">v1.3</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0599" data-legacy-edit-id="e_598"><strong>Novidades:</strong> Modo Apresentação (tela cheia); Grafo de Relacionamentos; Linha do Tempo interativa.</p></div>
+<div class="changelog-item"><span class="version">v1.3</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0599" data-legacy-edit-id="e_598"><strong>Novidades:</strong> Grafo de Relacionamentos; Linha do Tempo interativa.</p></div>
 <div class="changelog-item"><span class="version">v1.2</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0600" data-legacy-edit-id="e_599"><strong>Novidades:</strong> Busca local com destaque de termos; Favoritos (⭐) nos cards; Alt texts descritivos nas imagens.</p></div>
 <div class="changelog-item"><span class="version">v1.1</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0601" data-legacy-edit-id="e_600"><strong>Correções:</strong> Aurora Dourada removida do cânone; Zenit neutralizado como herói aposentado. <strong>Novidades:</strong> Data fixa da lore; Tabela consolidada de personagens; Changelog.</p></div>
 <div class="changelog-item"><span class="version">v1.0</span><span class="date">Janeiro de 2027</span><p data-edit-id="tz-0602" data-legacy-edit-id="e_601">Versão de lançamento. 12 fichas de personagens; 15 cidades externas; busca integrada na DC Fandom; modo leitura; modo edição; tema claro/escuro; drawer mobile; índice global.</p></div>
@@ -2250,12 +2106,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
   </div>
 </div>
 
-<div id="presentationModal">
-<div class="pres-counter">1 / 1</div>
-<button class="pres-close" id="presClose">✕</button>
-<div class="pres-inner"></div>
-</div>
-
 <div id="mediaLibraryModal" class="media-library-modal" role="dialog" aria-modal="true" aria-labelledby="mediaLibraryTitle">
   <div class="media-library-shell">
     <div class="media-library-head">
@@ -2513,7 +2363,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
 <script src="js/characters.js" defer></script>
 <script src="js/home-protagonists.js" defer></script>
 <script src="js/favorites.js" defer></script>
-<script src="js/presentation.js" defer></script>
 <script src="js/graph.js" defer></script>
 <script src="js/character-filters.js" defer></script>
 <script src="js/router.js" defer></script>
@@ -2535,8 +2384,7 @@ document.addEventListener('DOMContentLoaded', function(){
     modalBackBtn: function(){ window.goBackFandom(); },
     readingBtn: function(){ window.toggleReadingMode(); },
     readingExit: function(){ window.toggleReadingMode(); },
-    presentationBtn: function(){ window.togglePresentation(); },
-    presClose: function(){ window.togglePresentation(); },
+
     favoritesBtn: function(){
       var panel = document.getElementById('favoritesPanel');
       if(panel.classList.contains('show')) window.closeFavoritesPanel();
@@ -2553,8 +2401,6 @@ document.addEventListener('DOMContentLoaded', function(){
   if(lbClose) lbClose.addEventListener('click', function(e){ e.stopPropagation(); window.closeLightbox(); });
   var fm = document.getElementById('fichaModal');
   if(fm) fm.addEventListener('click', function(e){ if(e.target === fm) window.closeFichaModal(); });
-  var pm = document.getElementById('presentationModal');
-  if(pm) pm.addEventListener('click', function(e){ if(e.target === pm) window.togglePresentation(); });
   var cm = document.getElementById('confirmModal');
   if(cm) cm.addEventListener('click', function(e){
     if(e.target === cm){ cm.classList.remove('show'); document.body.style.overflow = ''; }

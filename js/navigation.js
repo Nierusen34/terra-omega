@@ -483,7 +483,7 @@ if(overlay) overlay.addEventListener('click', closeDrawer);
 
   function modalBlocking(){
     return !!document.querySelector(
-      '#fandomModal.show,#fichaModal.show,#presentationModal.show,#graphEditorModal.show,' +
+      '#fandomModal.show,#fichaModal.show,#graphEditorModal.show,' +
       '#confirmModal.show,#lightbox.show,.character-editor-panel.show,.admin-panel.show,' +
       '.taxonomy-manager-panel.show,.portrait-browser-modal.show,.table-mode-panel.show'
     );
@@ -646,7 +646,7 @@ function closeLightbox(){
   if(lightbox) lightbox.classList.remove('show');
 
   var keepLocked = !!document.querySelector(
-    '#fichaModal.show,#presentationModal.show,#graphEditorModal.show,.character-editor-panel.show'
+    '#fichaModal.show,#graphEditorModal.show,.character-editor-panel.show'
   );
   document.body.style.overflow = keepLocked ? 'hidden' : '';
 }

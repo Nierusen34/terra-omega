@@ -1,0 +1,21 @@
+import {test,expect} from "@playwright/test";
+test("Administração enxuta preserva registro de sessões e conteúdo Mestre",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;await a.adminLoader.load();a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;a.backend.request=async(path,opts)=>{if(String(path).startsWith("/api/session")&&opts?.method==="POST"){window.__sessionSaved=opts.body.session;return {session:{...opts.body.session,id:"test"}};}return {content:{characters:{},master:{goals:[{id:"g",title:"Objetivo de teste",body:"Teste",status:"active"}],clues:[],revelations:[],notes:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]};};await a.masterWorkspace.open("goals");});
+ await expect(page.locator("#masterWorkspaceOverview button")).toHaveCount(4);
+ await expect(page.locator("#masterWorkspaceList")).toContainText("Objetivo de teste");
+ await page.locator("#masterWorkspaceOverview [data-master-tab=clues]").click();
+ await expect(page.locator("#masterWorkspaceTabs [data-master-tab=clues]")).toHaveClass(/active/);
+ await page.evaluate(()=>{const a=window.TerraOmegaApp;a.masterWorkspace.close();a.sessionEditor.open("");});
+ await expect(page.locator("#sessionEditorPanel")).toHaveClass(/show/);
+ await page.locator("#sessionTitle").fill("Sessão de teste");
+ await page.locator("#sessionSummary").fill("Registro de teste");
+ await page.locator("#sessionVisibility").selectOption("master");
+ await page.locator("#sessionSaveBtn").click();
+ await expect.poll(()=>page.evaluate(()=>window.__sessionSaved?.title)).toBe("Sessão de teste");
+ expect(await page.evaluate(()=>window.__sessionSaved.visibility)).toBe("master");
+ for(const id of ["tableModePanel","sessionModePanel","masterQuickPanel","presentationModal"])await expect(page.locator("#"+id)).toHaveCount(0);
+ await page.evaluate(()=>{const a=window.TerraOmegaApp;a.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
+ await expect(page.locator("#masterWorkspaceOverview")).toBeEmpty();
+});

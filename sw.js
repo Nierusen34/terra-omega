@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.1.0-20261208-session-only";
+const VERSION="terra-omega-pwa-v2.1.0-20261208-streamlined";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -56,7 +56,6 @@ const CORE_ASSETS=[
   "./js/characters.js",
   "./js/home-protagonists.js",
   "./js/favorites.js",
-  "./js/presentation.js",
   "./js/graph.js",
   "./js/character-filters.js",
   "./js/router.js",

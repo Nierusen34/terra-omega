@@ -1173,7 +1173,7 @@ function checkAdvancedAdmin(data){
   const characterApi=read("api/character.js");
   const taxonomyRuntime=read("js/taxonomy-manager.js");
   const bulkRuntime=read("js/bulk-editor.js");
-  const masterQuick=read("js/master-quick.js");
+  const masterWorkspace=read("js/master-workspace.js");
   const adminLoader=read("js/admin-loader.js");
   const adminPanel=read("js/admin-panel.js");
   const health=read("api/health.js");
@@ -1182,7 +1182,7 @@ function checkAdvancedAdmin(data){
     "taxonomyManagerTabs","taxonomyManagerList","taxonomyManagerSave",
     "characterEditorTags","characterTagFilter",
     "bulkEditorPanel","bulkEditorCharacters","bulkEditorApply",
-    "masterQuickPanel","masterQuickStats","masterQuickGoals","masterQuickClues"
+    "masterWorkspacePanel","masterWorkspaceOverview","masterWorkspaceTabs"
   ]){
     if(!html.includes('id="'+id+'"')) fail("Interface de Administração Avançada ausente: "+id);
   }
@@ -1200,23 +1200,18 @@ function checkAdvancedAdmin(data){
      !bulkRuntime.includes("createSelection")){
     fail("Edição em lote não utiliza a infraestrutura compartilhada esperada.");
   }
-  if(!masterQuick.includes("getMasterState") ||
-     !masterQuick.includes("getAll") ||
-     !masterQuick.includes("timeline.events")){
-    fail("Sala do Mestre não agrega conteúdo privado, sessões e timeline.");
-  }
+  if(!masterWorkspace.includes("getMasterState")||!masterWorkspace.includes("function renderOverview"))fail("Conteúdo Mestre sem resumo integrado");
 
-  for(const module of ['"js/taxonomy-manager.js"','"js/bulk-editor.js"','"js/master-quick.js"']){
+  for(const module of ['"js/taxonomy-manager.js"','"js/bulk-editor.js"']){
     if(!adminLoader.includes(module)) fail("Módulo administrativo não registrado no lazy loader: "+module);
   }
   if(!adminPanel.includes("action === 'bulk-edit'") ||
-     !adminPanel.includes("action === 'master-quick'")){
+     !adminPanel.includes("action === 'master'")){
     fail("Painel administrativo não conecta Etapas 12 e 13.");
   }
 
   if(!health.includes("taxonomy_manager_v2:true") ||
-     !health.includes("bulk_editor_v1:true") ||
-     !health.includes("master_quick_panel_v1:true")){
+     !health.includes("bulk_editor_v1:true")){
     fail("Backend não anuncia capacidades das Etapas 11–13.");
   }
 
@@ -1224,13 +1219,12 @@ function checkAdvancedAdmin(data){
 
   pass("Etapa 11 · Taxonomias v2 validada");
   pass("Etapa 12 · Edição em Lote validada");
-  pass("Etapa 13 · Sala do Mestre validada");
+  pass("Conteúdo Mestre unificado validado");
 }
 
 function checkPhase14(){
   const html=read("index.html");
   const commandPalette=read("js/command-palette.js");
-  const sessionMode=read("js/session-mode.js");
   const backupExport=read("js/backup-export.js");
   const sessionEditor=read("js/session-editor.js");
   const adminLoader=read("js/admin-loader.js");
@@ -1240,7 +1234,6 @@ function checkPhase14(){
 
   for(const id of [
     "commandPalette","commandPaletteInput","commandPaletteResults","commandPaletteBtn",
-    "sessionModePanel","sessionModeCharacters","sessionModeNpcs","sessionModeGoals","sessionModeClues","sessionModeLog","sessionModeFinish",
     "backupExportPanel","backupExportComplete","backupExportPublicJson","backupExportHtmlPublic","backupExportHtmlMaster"
   ]){
     if(!html.includes('id="'+id+'"')) fail("Fase 14 · elemento de interface ausente: "+id);
@@ -1255,22 +1248,15 @@ function checkPhase14(){
     fail("Busca Global 2.0 não cobre atalho, conteúdo Mestre e navegação por entidades.");
   }
 
-  for(const module of ['"js/session-mode.js"','"js/backup-export.js"']){
+  for(const module of ['"js/backup-export.js"']){
     if(!adminLoader.includes(module)) fail("Fase 14 · módulo administrativo ausente do lazy loader: "+module);
   }
-  if(!adminPanel.includes("action === 'session-mode'") ||
+  if(!adminPanel.includes("action === 'new-session'") ||
      !adminPanel.includes("action === 'backup-export'")){
     fail("Fase 14 não está conectada ao painel administrativo.");
   }
 
-  if(!sessionMode.includes('sessionStorage.setItem(KEY') ||
-     !sessionMode.includes('sessionStorage.getItem(KEY') ||
-     sessionMode.includes('localStorage.setItem(KEY')){
-    fail("Modo Sessão deve persistir somente em sessionStorage.");
-  }
-  if(!sessionMode.includes("openDraft") || !sessionEditor.includes("openDraft:openDraft")){
-    fail("Modo Sessão não prepara o editor normal de sessão.");
-  }
+  if(!sessionEditor.includes("open:open")||!sessionEditor.includes("sessionPayload"))fail("Editor independente de sessões ausente");
 
   if(!publishApi.includes('body.action === "export-backup"') ||
      !publishApi.includes('schema:"terra-omega-backup-v2"') ||
@@ -1286,14 +1272,12 @@ function checkPhase14(){
   }
 
   if(!health.includes("command_palette_v2:true") ||
-     !health.includes("session_mode_v1:true") ||
      !health.includes("backup_export_v2:true")){
     fail("Backend não anuncia capacidades da Fase 14.");
   }
   if(!exists("docs/PHASE_14.md")) fail("docs/PHASE_14.md ausente.");
 
   pass("Etapa 14A · Busca Global 2.0 validada");
-  pass("Etapa 14B · Modo Sessão validado");
   pass("Etapa 14C · Backup e Exportação validada");
 }
 
@@ -1374,11 +1358,13 @@ function checkPwa(){
 }
 
 function checkPhase15(){
-  const html=read("index.html"),loader=read("js/admin-loader.js"),panel=read("js/admin-panel.js"),session=read("js/session-mode.js"),health=read("api/health.js");
-  if(exists("js/table-mode.js")||exists("api/_lib/table-draft.js")||html.includes('id="tableModePanel"')||loader.includes("js/table-mode.js")||panel.includes("action === 'table-mode'")||health.includes("table_mode_v1:true"))fail("Ferramenta removida ainda ativa");
-  if(!html.includes('id="sessionModePanel"')||!session.includes("finish:finish")||!loader.includes('"js/session-mode.js"'))fail("Modo Sessão independente ausente");
-  if(JSON.parse(read("package.json")).version!=="2.1.0")fail("Versão Terra Omega divergente");
-  pass("Modo Sessão preservado; remoção das ferramentas de mesa verificada");
+ const html=read("index.html"),loader=read("js/admin-loader.js"),health=read("api/health.js");
+ for(const file of ["js/table-mode.js","api/_lib/table-draft.js","js/session-mode.js","js/presentation.js","js/master-quick.js"])if(exists(file))fail("Módulo retirado ainda presente: "+file);
+ for(const token of ["tableModePanel","sessionModePanel","presentationModal","masterQuickPanel"])if(html.includes('id="'+token+'"'))fail("Interface retirada ainda presente: "+token);
+ for(const token of ["table-mode.js","session-mode.js","master-quick.js","presentation.js"])if(loader.includes(token))fail("Módulo retirado ainda carregado: "+token);
+ if(!html.includes('id="sessionEditorPanel"')||!loader.includes('"js/session-editor.js"')||!html.includes('id="masterWorkspacePanel"'))fail("Editor ou conteúdo privado independente ausente");
+ if(/table_mode_v1:true|session_mode_v1:true|master_quick_panel_v1:true/.test(health))fail("Capacidade retirada ainda anunciada");
+ pass("Módulos retirados; registro de sessões e conteúdo Mestre preservados");
 }
 
 function checkEncryptedFiles(){

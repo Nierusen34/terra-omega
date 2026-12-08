@@ -169,8 +169,7 @@ function publicIndex(){
 
   if(authenticated()){
     [
-      ["cmd:session","Comando","🎬","Modo Sessão","Abrir mesa de condução",function(){loadAdmin().then(function(){if(app().sessionMode)app().sessionMode.open();});}],
-      ["cmd:master","Comando","🎲","Sala do Mestre","Objetivos, pistas e NPCs",function(){loadAdmin().then(function(){if(app().masterQuick)app().masterQuick.open();});}],
+      ["cmd:master","Comando","🗝️","Conteúdo Mestre","Objetivos, pistas e NPCs",function(){loadAdmin().then(function(){if(app().masterWorkspace)app().masterWorkspace.open();});}],
       ["cmd:new-session","Comando","📓","Registrar sessão","Abrir Diário da Campanha",function(){loadAdmin().then(function(){if(app().sessionEditor)app().sessionEditor.open("");});}],
       ["cmd:backup","Comando","🧳","Backup e Exportação","Exportar campanha e cofre criptografado",function(){loadAdmin().then(function(){if(app().backupExport)app().backupExport.open();});}],
       ["cmd:admin","Comando","⚙️","Administração","Abrir painel administrativo",function(){loadAdmin().then(function(){if(app().adminPanel)app().adminPanel.open();});}]

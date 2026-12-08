@@ -718,7 +718,7 @@ test("Administração é carregada somente quando solicitada",async({page})=>{
 });
 
 
-test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",async({page})=>{
+test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",async({page})=>{
   const errors=watchRuntimeErrors(page);
 
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
@@ -742,10 +742,8 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
       ok:true,
       taxonomy_manager_v2:true,
       bulk_editor_v1:true,
-      master_quick_panel_v1:true,
-      command_palette_v2:true,
-      session_mode_v1:true,
-      backup_export_v2:true,
+            command_palette_v2:true,
+            backup_export_v2:true,
 
     });
     window.TerraOmegaApp.backend.request=async(path)=>{
@@ -764,7 +762,7 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
   await expect(page.locator("#adminLoggedIn")).toBeVisible();
   await expect(page.locator(".admin-quick-actions button")).toHaveCount(5);
-  await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(11);
+  await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(12);
   await expect(page.locator("#adminPanel [data-admin-action=checkpoint]")).toHaveCount(1);
   await expect(page.locator("#adminCheckpointDirect")).toBeVisible();
   await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
@@ -791,32 +789,17 @@ test("Administração avançada renderiza Taxonomias, Lote e Sala do Mestre",asy
   await expect(page.locator("#bulkEditorApply")).toBeVisible();
   await page.evaluate(()=>window.TerraOmegaApp.bulkEditor.close());
 
-  await page.evaluate(async()=>window.TerraOmegaApp.masterQuick.open());
-  await expect(page.locator("#masterQuickPanel")).toHaveClass(/show/);
-  await expect(page.locator("#masterQuickStats > div")).toHaveCount(4);
-  await expect(page.locator("#masterQuickGoals")).toBeVisible();
-  await expect(page.locator("#masterQuickGoals .master-quick-item").first()).toBeVisible();
-
-  const masterFonts=await page.evaluate(()=>({
-    heading:parseFloat(getComputedStyle(document.querySelector(".master-quick-section-head strong")).fontSize),
-    body:parseFloat(getComputedStyle(document.querySelector(".master-quick-item p")).fontSize),
-    chip:parseFloat(getComputedStyle(document.querySelector(".master-quick-chips span")).fontSize),
-    stat:parseFloat(getComputedStyle(document.querySelector(".master-quick-stats small")).fontSize),
-    toolbar:parseFloat(getComputedStyle(document.querySelector("#masterQuickSearch")).fontSize)
-  }));
-  expect(masterFonts.heading).toBeGreaterThanOrEqual(12);
-  expect(masterFonts.body).toBeGreaterThanOrEqual(11);
-  expect(masterFonts.chip).toBeGreaterThanOrEqual(8);
-  expect(masterFonts.stat).toBeGreaterThanOrEqual(9);
-  expect(masterFonts.toolbar).toBeGreaterThanOrEqual(12);
-
-  await page.evaluate(()=>window.TerraOmegaApp.masterQuick.close());
+  await page.evaluate(async()=>window.TerraOmegaApp.masterWorkspace.open("goals"));
+  await expect(page.locator("#masterWorkspacePanel")).toHaveClass(/show/);
+  await expect(page.locator("#masterWorkspaceOverview button")).toHaveCount(4);
+  await expect(page.locator("#masterWorkspaceList .master-item-card").first()).toBeVisible();
+  await page.evaluate(()=>window.TerraOmegaApp.masterWorkspace.close());
 
   await expectNoPageErrors(errors);
 });
 
 
-test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({page})=>{
+test("Registro de sessão e Backup independentes",async({page})=>{
   const errors=watchRuntimeErrors(page);
 
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
@@ -841,10 +824,8 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
       visibility_system:"public-spoiler-master",
       taxonomy_manager_v2:true,
       bulk_editor_v1:true,
-      master_quick_panel_v1:true,
-      command_palette_v2:true,
-      session_mode_v1:true,
-      backup_export_v2:true
+            command_palette_v2:true,
+            backup_export_v2:true
     });
     window.TerraOmegaApp.backend.request=async(path,options)=>{
       if(String(path).startsWith("/api/master")){
@@ -869,32 +850,13 @@ test("Fase 14 renderiza Modo Sessão e Backup com rascunho temporário",async({p
     await window.TerraOmegaApp.privateContent.load();
   });
 
-  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.open());
-  await expect(page.locator("#sessionModePanel")).toHaveClass(/show/);
-  await expect(page.locator("#sessionModeGoals")).toContainText("Investigar Vanguard");
-  await expect(page.locator("#sessionModeClues")).toContainText("Pista do Dique");
-  await expect(page.locator("#sessionModeNpcs")).toContainText("Senhorita C");
-
-  await page.locator("#sessionModeTitleInput").fill("Sessão de teste");
-  await page.locator("#sessionModeLogInput").fill("O grupo entrou no Dique.");
-  await page.locator("#sessionModeAddLog").click();
-  await expect(page.locator("#sessionModeLog .session-mode-log-item")).toHaveCount(1);
-
-  const stored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem("terraOmega_session_mode_v1")||"null"));
-  expect(stored.title).toBe("Sessão de teste");
-  expect(stored.log).toHaveLength(1);
-  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
-
-  await expect(page.locator("#tableModePanel")).toHaveCount(0);
-  await expect(page.locator('[data-admin-action="table-mode"]')).toHaveCount(0);
-  expect(await page.evaluate(()=>typeof window.TerraOmegaApp.tableMode)).toBe("undefined");
-  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.open());
-  await expect(page.locator("#sessionModeTitleInput")).toHaveValue("Sessão de teste");
-  await page.locator("#sessionModeLogInput").fill("Nota ainda não registrada");
-  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
-  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.open());
-  await expect(page.locator("#sessionModeLogInput")).toHaveValue("Nota ainda não registrada");
-  await page.evaluate(()=>window.TerraOmegaApp.sessionMode.close());
+  for(const id of ["tableModePanel","sessionModePanel","presentationModal","masterQuickPanel"])await expect(page.locator("#"+id)).toHaveCount(0);
+  await page.evaluate(()=>window.TerraOmegaApp.sessionEditor.open(""));
+  await expect(page.locator("#sessionEditorPanel")).toHaveClass(/show/);
+  await page.locator("#sessionTitle").fill("Sessão de teste");
+  await page.locator("#sessionSummary").fill("O grupo entrou no Dique.");
+  await expect(page.locator("#sessionSaveBtn")).toBeEnabled();
+  await page.evaluate(()=>window.TerraOmegaApp.sessionEditor.close());
 
   await page.evaluate(()=>window.TerraOmegaApp.backupExport.open());
   await expect(page.locator("#backupExportPanel")).toHaveClass(/show/);

@@ -368,7 +368,7 @@ function clearLocalHighlights(){
 
 function searchLocalDocument(query){
   clearLocalHighlights();
-  var skipSelectors = '#globalSidebar, #searchPanel, .masthead, .topbar, .tabs-nav, .page-footer, .sidebar, .breadcrumbs, #fandomModal, #fichaModal, #confirmModal, #lightbox, #presentationModal, #favoritesPanel, #graphEditorModal, .changelog, #toastContainer';
+  var skipSelectors = '#globalSidebar, #searchPanel, .masthead, .topbar, .tabs-nav, .page-footer, .sidebar, .breadcrumbs, #fandomModal, #fichaModal, #confirmModal, #lightbox, #favoritesPanel, #graphEditorModal, .changelog, #toastContainer';
   var regex = new RegExp(escapeRegex(query), 'gi');
   var walker = document.createTreeWalker(document.querySelector('.container'), NodeFilter.SHOW_TEXT, {
     acceptNode: function(node){

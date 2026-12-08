@@ -533,24 +533,16 @@ function handleAction(action){
     return;
   }
 
-  if(action === 'master-quick'){
-    requireEditorAction(async function(){
+
+
+
+  if(action === 'timeline'){
+    requireEditorAction(function(){
       close();
-      if(app.privateContent && app.privateContent.load) await app.privateContent.load();
-      if(app.masterQuick && app.masterQuick.open) app.masterQuick.open();
+      if(app.timelineEditor && app.timelineEditor.open) app.timelineEditor.open("");
     });
     return;
   }
-
-  if(action === 'session-mode'){
-    requireEditorAction(async function(){
-      close();
-      if(app.privateContent && app.privateContent.load) await app.privateContent.load();
-      if(app.sessionMode && app.sessionMode.open) app.sessionMode.open();
-    });
-    return;
-  }
-
 
   if(action === 'backup-export'){
     requireEditorAction(function(){

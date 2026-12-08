@@ -133,14 +133,29 @@ function updateAccess(){
   var button = el('masterWorkspaceBtn');
   var ready = authenticated();
   if(button) button.hidden = !ready;
-  if(!ready) close();
+  if(!ready){
+    close();state=emptyState();
+    renderTabs();renderList();
+  }
 }
 
 function definition(){
   return DEFINITIONS[activeTab] || DEFINITIONS.notes;
 }
 
+function renderOverview(){
+  var root=el('masterWorkspaceOverview');if(!root)return;
+  if(!authenticated()){root.replaceChildren();return;}
+  var rows=[
+    ['goals','Objetivos ativos',state.goals.filter(x=>x.status==='active').length],
+    ['clues','Pistas ocultas',state.clues.filter(x=>x.status==='hidden').length],
+    ['revelations','Revelações planejadas',state.revelations.filter(x=>x.status==='planned').length],
+    ['npcStates','NPCs em jogo',state.npcStates.filter(x=>!x.status||['active','unknown','missing','captured'].includes(x.status)).length]
+  ];
+  root.innerHTML=rows.map(([key,label,count])=>'<button type="button" data-master-tab="'+escapeAttr(key)+'"><strong>'+count+'</strong><span>'+escapeHtml(label)+'</span></button>').join('');
+}
 function renderTabs(){
+  renderOverview();
   var root = el('masterWorkspaceTabs');
   if(!root) return;
   root.innerHTML = '';
@@ -535,6 +550,7 @@ async function loadState(force){
       return false;
     }
 
+    if(!authenticated())return false;
     state = normalizeState(pc.getMasterState ? pc.getMasterState() : data.master);
     setStatus('🔒 Privado','ready');
     renderTabs();
@@ -592,8 +608,9 @@ function setup(){
   if(editorCancel) editorCancel.addEventListener('click',closeEditor);
   if(editorSave) editorSave.addEventListener('click',saveEditor);
 
-  if(tabs){
-    tabs.addEventListener('click',function(event){
+  for(var nav of [tabs,el('masterWorkspaceOverview')])if(nav){
+    nav.addEventListener('click',function(event){
+      if(!authenticated())return;
       var btn = event.target.closest('[data-master-tab]');
       if(!btn) return;
       activeTab = btn.getAttribute('data-master-tab') || 'notes';
@@ -642,7 +659,7 @@ window.TerraOmegaApp.masterWorkspace = {
   open:open,
   close:close,
   reload:function(){ return loadState(true); },
-  getState:function(){ return clone(state); }
+  getState:function(){ return authenticated()?clone(state):emptyState(); }
 };
 
 })();
