@@ -3970,6 +3970,7 @@ window.TerraOmegaApp.graph={
   getViewPositions:function(){ return clone(graphViewPositions); },
   reset:function(){ openGraphEditor("nodes",""); resetDraft(); },
   getData:function(){ return graphData ? clone(graphData) : {version:3,nuclei:[],quadrants:[],nodes:[],edges:[]}; },
+  getAuthorizedData:function(){return clone(authorizedGraph());},
   getCharacterMap:function(){
     var map={};
     (graphData && graphData.nodes || []).forEach(function(node){
