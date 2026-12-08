@@ -125,9 +125,9 @@ window.TerraOmegaData.characterMedia = {
     }
   },
   "M'gann M'orzz": {
-    "src": "",
+    "src": "images/characters/mgann-morzz.jpg",
     "alt": "M'gann M'orzz",
-    "source": "auto",
+    "source": "local",
     "credit": "",
     "auto": {
       "provider": "external-url",
