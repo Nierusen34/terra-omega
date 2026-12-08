@@ -99,11 +99,11 @@ window.TerraOmegaData.characterOverrides = {
     }
   },
   "M'ark": {
-    "eyebrow": "🟢 Filho de M'gann · Nome provisório",
+    "eyebrow": "🟢 Filho de M'gann",
     "sections": [
       {
         "title": "📋 Ficha Básica",
-        "content": "<p><strong>Nome:</strong> M'ark (provisório — o jogador definirá o nome final)<br><strong>Idade:</strong> 23 anos (nascido em 2004)<br><strong>Mãe:</strong> M'gann M'orzz (Miss Martian)<br><strong>Pai biológico:</strong> Armek (falecido, Marciano Branco)<br><strong>Criação:</strong> Criado por M'gann e J'onn J'onzz<br><strong>Status:</strong> <strong>Prisioneiro da Sumdac</strong> — em local secreto</p>",
+        "content": "<p><strong>Nome:</strong> M'ark<br><strong>Idade:</strong> 23 anos (nascido em 2004)<br><strong>Mãe:</strong> M'gann M'orzz (Miss Martian)<br><strong>Pai biológico:</strong> Armek (falecido, Marciano Branco)<br><strong>Criação:</strong> Criado por M'gann e J'onn J'onzz<br><strong>Status:</strong> <strong>Prisioneiro da Sumdac</strong> — em local secreto</p>",
         "visibility": "public",
         "position": 0
       },
@@ -147,7 +147,7 @@ window.TerraOmegaData.characterOverrides = {
     "created": true,
     "card": {
       "icon": "🟢",
-      "codename": "Nenhum ainda",
+      "codename": "Mister Marte",
       "age": "23 anos",
       "origin": "Marciano Branco",
       "status": "Ativo"
