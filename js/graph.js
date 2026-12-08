@@ -1969,7 +1969,7 @@ function renderGraph(){
     var relevant=!!labelRoot&&(edge.from===labelRoot||edge.to===labelRoot);
     var showLabel=!!(caption&&(pathEdges.has(edge.id)||selected||relevant||graphDetailedLabels));
     var size=graphEdgeLabelSize(caption);
-    var labelPos=showLabel?placeGraphEdgeLabel(geometry,size,nodes,labelBoxes,bounds):null;
+    var labelPos=showLabel&&(labelBoxes.length<80||selected||relevant||pathEdges.has(edge.id))?placeGraphEdgeLabel(geometry,size,nodes,labelBoxes,bounds):null;
     if(showLabel&&!labelPos)hiddenLabels++;
     if(selected&&!labelPos)labelPos={x:geometry.mx,y:geometry.my,dx:0,dy:0};
     if(!graphDetailedLabels&&labelRoot&&!relevant&&!selected&&!pathEdges.has(edge.id))edgeClass+=" graph-context-muted";
