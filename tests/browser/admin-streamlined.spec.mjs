@@ -53,6 +53,7 @@ test("Ferramentas administrativas são carregadas apenas ao solicitar",async({pa
  test.setTimeout(90000);
  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
  await page.locator("#adminPanelBtn").click();
+ await expect(page.locator("#adminLoggedOut")).toBeVisible();
  await expect(page.locator("script[data-admin-module]")).toHaveCount(1);
  await page.evaluate(async()=>{
   const a=window.TerraOmegaApp;
@@ -66,6 +67,7 @@ test("Ferramentas administrativas são carregadas apenas ao solicitar",async({pa
  expect(coreCount).toBe(11);
  await expect(page.locator("script[data-admin-module]")).toHaveCount(coreCount);
  await expect(page.locator('script[data-admin-module="js/master-workspace.js"]')).toHaveCount(0);
+ await expect(page.locator("#adminLoggedIn")).toBeVisible();
  await page.locator('#adminPanel [data-admin-action="master"]').click();
  await expect(page.locator("#masterWorkspacePanel")).toHaveClass(/show/);
  await expect(page.locator('script[data-admin-module="js/master-workspace.js"]')).toHaveCount(1);
