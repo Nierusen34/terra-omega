@@ -46,7 +46,8 @@ async function completeBackup(){
   try{
     var result=await backend().request("/api/publish",{method:"POST",body:{action:"export-backup"}});
     download("terra-omega-backup-"+stamp()+".json",JSON.stringify(result.backup,null,2),"application/json;charset=utf-8");
-    setStatus("Snapshot gerado. Cofres e fichas compartilhadas permanecem criptografados. Preserve também o commit Git, as chaves e as fichas locais.","success");
+    var migrated=Object.hasOwn(result.backup?.files||{},"data/private-static-blocks.enc.json");
+    setStatus(migrated ? "Snapshot gerado. Cofres e fichas compartilhadas permanecem criptografados. Preserve também o commit Git, as chaves e as fichas locais." : "Snapshot gerado. Atenção: os blocos restritos legados ainda podem constar em texto claro. Guarde o arquivo em local privado.",migrated?"success":"warning");
     showToast("Backup completo do Universo Oblívio exportado.","success",4500);
   }catch(error){
     console.error("Terra Omega backup export:",error);
@@ -67,6 +68,10 @@ async function exportPublicJson(){
   try{
     var result=await serverBackup();
     var source=result.backup||{};
+    // Legacy restricted content can still be present in public source files until migration.
+    if(!Object.hasOwn(source.files||{},"data/private-static-blocks.enc.json")){
+      throw new Error("Conclua a proteção dos blocos restritos antes de exportar o snapshot público JSON.");
+    }
     var files={};
     Object.keys(source.files||{}).forEach(function(path){
       if(path==="data/private-character-data.enc.json"||path==="data/private-sessions.enc.json"||path==="data/private-static-blocks.enc.json"||path==="data/private-table-draft.enc.json"||/^data\/private-/i.test(path)||/\.enc\.json$/i.test(path))return;
@@ -101,8 +106,8 @@ function readingBody(includeMaster){
 
   if(!includeMaster){
     clone.querySelectorAll([
-      '[data-visibility="master"]','[data-visibility="private"]','[data-visibility="spoiler"]',
-      '[data-character-visibility="master"]','[data-character-visibility="private"]','[data-character-visibility="spoiler"]'
+      '[data-visibility="master"]','[data-visibility="private"]','[data-visibility="spoiler"]','[data-visibility="restricted"]','[data-private-rendered]',
+      '[data-character-visibility="master"]','[data-character-visibility="private"]','[data-character-visibility="spoiler"]','[data-character-visibility="restricted"]'
     ].join(",")).forEach(function(node){node.remove();});
   }
 

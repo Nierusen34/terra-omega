@@ -80,7 +80,6 @@
 <button id="saveBtn">💾 Salvar rascunho</button>
 <button id="publishBtn">🚀 Publicar</button>
 <button id="masterWorkspaceBtn" hidden>🗝️ Mestre</button>
-<button id="exportHtmlBtn">📥 Exportar HTML</button>
 <button id="exportBtn">📤 Backup JSON</button>
 <button id="importBtn">📂 Importar</button>
 <button id="resetBtn">🔄 Resetar</button>
@@ -344,9 +343,7 @@
             <small>Revisar alterações, restaurar conteúdo e publicar checkpoints seguros.</small>
           </button>
           <button class="admin-action" data-admin-action="backup-export">🧳 <strong>Backup e Exportação</strong><small>Snapshot completo criptografado e dossiês portáteis.</small></button>
-          <button class="admin-action" data-admin-action="backup">📤 <strong>Exportar rascunho local</strong></button>
           <button class="admin-action" data-admin-action="import">📂 <strong>Importar rascunho local</strong></button>
-          <button class="admin-action" data-admin-action="export-html">📥 <strong>Exportar HTML editado</strong></button>
           <button class="admin-action danger" data-admin-action="reset">🔄 <strong>Resetar rascunho local</strong></button>
         </div>
       </div>
@@ -2526,7 +2523,6 @@ document.addEventListener('DOMContentLoaded', function(){
   var btnMap = {
     editBtn: function(){ window.toggleEdit(); },
     saveBtn: function(){ window.saveEdits(); },
-    exportHtmlBtn: function(){ window.exportHtml(); },
     exportBtn: function(){ window.exportEdits(); },
     importBtn: function(){ window.importEdits(); },
     resetBtn: function(){ window.resetEdits(); },

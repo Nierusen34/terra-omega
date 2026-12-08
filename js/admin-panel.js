@@ -631,13 +631,6 @@ function handleAction(action){
     return;
   }
 
-  if(action === 'export-html'){
-    requireEditorAction(function(){
-      if(app.editor && app.editor.exportHtml) app.editor.exportHtml();
-    });
-    return;
-  }
-
   if(action === 'reset'){
     requireEditorAction(function(){
       if(app.editor && app.editor.reset) app.editor.reset();
