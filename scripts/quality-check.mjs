@@ -1546,6 +1546,21 @@ function checkGraphRegistrySync(data){
     const updated=ctx.syncCharacterRegistry(first,fixture);
     if(!updated.nodes.find(n=>n.id===node.id)?.nuclei.includes("gotham"))throw Error("Mudança de núcleo automático não refletida");
     pass("Grafo: "+names.length+" fichas públicas cobertas, "+synced.nodes.length+" nós e "+synced.edges.length+" relações; IDs estáveis, tombstones, visibilidade e preservação validados");
+    const pStart=source.indexOf("function projectGraphLayout("),pEnd=source.indexOf('var graphPerspective="published";',pStart);
+    if(pStart<0||pEnd<0)throw Error("Perspectivas do grafo ausentes");
+    vm.runInContext(source.slice(pStart,pEnd),ctx);
+    const before=JSON.stringify(synced);
+    const root=synced.nodes.find(n=>synced.edges.some(e=>e.from===n.id||e.to===n.id));
+    for(const mode of ["nuclei","general","individual"]){
+      const view=ctx.projectGraphLayout(synced,mode,root?.id,"all");
+      const ids=new Set(view.nodes.map(n=>n.id));
+      if(view.nodes.some(n=>!Number.isFinite(n.x)||!Number.isFinite(n.y))||new Set(view.nodes.map(n=>n.x+","+n.y)).size!==view.nodes.length)throw Error("Coordenadas inválidas/duplicadas: "+mode);
+      if(view.edges.some(e=>!ids.has(e.from)||!ids.has(e.to)))throw Error("Relação sem extremidade: "+mode);
+      if(mode!=="individual"&&(view.nodes.length!==synced.nodes.length||JSON.stringify(view.edges)!==JSON.stringify(synced.edges)))throw Error("Perspectiva perdeu entidades ou relações: "+mode);
+      if(mode==="individual"&&(!root||view.nodes[0]?.id!==root.id||view.nodes[0]?.x!==0||view.nodes[0]?.y!==0||view.edges.some(e=>e.from!==root.id&&e.to!==root.id)))throw Error("Visão individual não centralizada");
+    }
+    if(JSON.stringify(synced)!==before)throw Error("Perspectiva modificou grafo autoral");
+    pass("Grafo 3.0: perspectivas determinísticas, coordenadas distintas, relações preservadas e layout autoral imutável");
   }catch(error){fail("Sincronização do grafo: "+error.message);}
 }
 
