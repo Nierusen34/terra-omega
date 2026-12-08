@@ -149,6 +149,12 @@ function normalizeGraph(graph){
   });
 
   var nucleusIds=new Set(graph.nuclei.map(function(item){return item.id;}));
+  // Preserve older private memberships without modifying the vault.
+  var legacyNucleusIds={wayne:"gotham",marciano:"martian",lobo:"lobo-cadmus"};
+  function compatibleNucleusId(id){
+    id=String(id||"").trim();
+    return nucleusIds.has(id)?id:(legacyNucleusIds[id]||id);
+  }
   function inferredNuclei(node){
     var x=Number(node && node.x),y=Number(node && node.y);
     if(!Number.isFinite(x)||!Number.isFinite(y)) return [];
@@ -165,7 +171,7 @@ function normalizeGraph(graph){
     var ref=String(node.ref || legacy || "");
     var hadNuclei=Array.isArray(node.nuclei);
     var nuclei=hadNuclei
-      ? [...new Set(node.nuclei.map(function(id){return String(id||"").trim();}).filter(function(id){return nucleusIds.has(id);}))].slice(0,20)
+      ? [...new Set(node.nuclei.map(compatibleNucleusId).filter(function(id){return nucleusIds.has(id);}))].slice(0,20)
       : inferredNuclei(node);
     return {
       id:String(node.id || ("node-"+(index+1))),
@@ -224,12 +230,14 @@ function viewGraph(){
   if(graphActiveNucleus==="all" || !graphNucleus(graphActiveNucleus,base)) return base;
 
   var primaryIds=new Set((base.nodes||[]).filter(function(node){
-    return Array.isArray(node.nuclei) && node.nuclei.includes(graphActiveNucleus);
+    return allowed(node.visibility) && Array.isArray(node.nuclei) && node.nuclei.includes(graphActiveNucleus);
   }).map(function(node){return node.id;}));
 
   var includedIds=new Set(primaryIds);
   if(graphNucleusViewMode==="connections"){
+    var visibleIds=new Set((base.nodes||[]).filter(function(node){return allowed(node.visibility);}).map(function(node){return node.id;}));
     (base.edges||[]).forEach(function(edge){
+      if(!allowed(edge.visibility)||!visibleIds.has(edge.from)||!visibleIds.has(edge.to))return;
       if(primaryIds.has(edge.from)) includedIds.add(edge.to);
       if(primaryIds.has(edge.to)) includedIds.add(edge.from);
     });
@@ -1388,6 +1396,7 @@ function visibleNodes(){
 
   var expanded=new Set(matched);
   view.edges.forEach(function(edge){
+    if(!allowed(edge.visibility))return;
     if(matched.has(edge.from)) expanded.add(edge.to);
     if(matched.has(edge.to)) expanded.add(edge.from);
   });
@@ -1917,7 +1926,7 @@ function renderNucleusOptions(){
   '</button>';
   nuclei.forEach(function(item){
     var count=(graphData.nodes||[]).filter(function(node){
-      return Array.isArray(node.nuclei)&&node.nuclei.includes(item.id);
+      return allowed(node.visibility)&&Array.isArray(node.nuclei)&&node.nuclei.includes(item.id);
     }).length;
     html+='<button type="button" class="graph-nucleus-option'+(graphActiveNucleus===item.id?" active":"")+'" data-graph-nucleus="'+escapeAttr(item.id)+'">'+
       '<span class="graph-nucleus-dot" style="background:'+escapeAttr(item.color)+'"></span>'+
@@ -3421,7 +3430,7 @@ document.addEventListener("terra-omega:runtime-data-loaded",function(){
 });
 document.addEventListener("terra-omega:private-content-loaded",refreshGraphFromSources);
 document.addEventListener("terra-omega:private-content-cleared",refreshGraphFromSources);
-document.addEventListener("terra-omega:visibility-changed",function(){ renderGraph();renderInspector(); });
+document.addEventListener("terra-omega:visibility-changed",function(){ updateNucleusPickerUi();renderGraph();renderInspector(); });
 var portraitRenderFrame=0;
 document.addEventListener("terra-omega:auto-portrait-resolved",function(){
   if(portraitRenderFrame)return;
