@@ -533,6 +533,7 @@ test("visitante pode mover nós localmente e restaurar o layout publicado",async
 
   const graph=page.locator("#graphSvg");
   await expect(graph).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.graph&&!window.TerraOmegaApp?.runtimeData?.isLoading())).toBe(true);
   await page.locator("#graphPerspective").selectOption("published");
   const node=graph.locator('[data-node-id="oliver"]');
   await expect(node).toBeVisible();
@@ -567,8 +568,8 @@ test("visitante pode mover nós localmente e restaurar o layout publicado",async
       fire("pointerup",sx+70,sy+42,0);
     });
   }else{
-    const box=await node.locator(".graph-node-drag-hit").boundingBox();
-    expect(box).not.toBeNull();
+    let box;
+    await expect.poll(async()=>{box=await node.locator(".graph-node-drag-hit").boundingBox();return !!box&&box.width>0;}).toBe(true);
     const sx=box.x+box.width/2;
     const sy=box.y+box.height/2;
     await page.mouse.move(sx,sy);

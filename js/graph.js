@@ -1494,6 +1494,7 @@ function bindGraphViewDrag(svg,group){
         graphSuppressClickUntil=Date.now()+360;
         requestAnimationFrame(function(){ renderGraph(); });
       }
+      if(portraitRenderDeferred)schedulePortraitRender();
     };
 
     window.addEventListener("pointermove",move,{capture:true,passive:false});
@@ -3876,12 +3877,15 @@ document.addEventListener("terra-omega:visibility-changed",function(){
   updateNucleusPickerUi();renderGraph();renderInspector();
 });
 var portraitRenderFrame=0;
+var portraitRenderDeferred=false;
 function schedulePortraitRender(){
   if(portraitRenderFrame)return;
   portraitRenderFrame=requestAnimationFrame(function(){
     portraitRenderFrame=0;
     var panel=document.getElementById("sub-tz-relacoes");
     if(!panel?.classList.contains("active")&&!graphFullscreen)return;
+    if(graphViewDrag){portraitRenderDeferred=true;return;}
+    portraitRenderDeferred=false;
     renderGraph();
     if(selectedNodeId || selectedEdgeId) renderInspector();
   });
