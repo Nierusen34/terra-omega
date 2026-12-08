@@ -77,3 +77,34 @@ test("Ferramentas administrativas são carregadas apenas ao solicitar",async({pa
  expect(await page.evaluate(async()=>{try{await window.TerraOmegaApp.adminLoader.loadTool("comicManager");return false;}catch(e){return true;}})).toBe(true);
  await expect(page.locator('script[data-admin-module="js/comic-manager.js"]')).toHaveCount(0);
 });
+
+test("Central compacta preserva acessos contextuais e migrações pendentes",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true,master_content:"ready",private_character_encryption:"aes-256-gcm",secure_master_sections:true,secure_master_relations:true,production_update_from_site:true,visibility_system:"public-spoiler-master",private_character_profiles:true,backup_export_v2:true});
+  a.backend.request=async(path)=>String(path).startsWith("/api/publish")?{sync:{state:"synced"},history:[1,2,3,4,5].map(i=>({sha:String(i).repeat(40),message:"Teste "+i})),auto_deploy_paused:true}:{content:{characters:{},master:{goals:[],clues:[],revelations:[],notes:[],npcStates:[]},graph:{nodes:[],edges:[]}},items:[]};
+  await a.adminLoader.loadCore();a.adminPanel.open();
+ });
+ await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(14);
+ await expect(page.locator("#adminPanel details[data-admin-module]")).toHaveCount(0);
+ await expect(page.locator("#adminRecentChanges .admin-recent-row")).toHaveCount(3);
+ await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
+ const restricted=await page.locator('[data-visibility="restricted"]:not([data-private-rendered])').count();
+ if(restricted){await expect(page.locator("#adminPrivacyState")).toHaveText("Migração pendente");await expect(page.locator("#adminAlertsBlock")).toBeVisible();}
+ await page.locator('#adminPanel [data-admin-action="visibility"]').click();
+ await expect(page.locator("#visibilityManagerPanel")).toHaveClass(/show/);
+ if(restricted)await expect(page.locator("#visibilityMigrateStatic")).toBeVisible();
+ await page.locator("#visibilityManagerClose").click();
+ await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
+ await page.locator('#adminPanel [data-admin-action="backup-export"]').click();
+ await expect(page.locator("#backupImportDraft")).toBeVisible();
+ await expect(page.locator("#backupResetDraft")).toBeVisible();
+ await page.locator("#backupExportClose").click();
+ await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
+ await page.locator('#adminPanel [data-admin-action="characters"]').click();
+ await expect(page.locator("#addCharacterBtn")).toBeVisible();
+ await expect(page.locator("#characterBulkEditBtn")).toBeVisible();
+});

@@ -765,20 +765,16 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
 
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
   await expect(page.locator("#adminLoggedIn")).toBeVisible();
-  await expect(page.locator(".admin-quick-actions button")).toHaveCount(5);
-  await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(12);
+  await expect(page.locator(".admin-quick-actions")).toHaveCount(0);
+  await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(14);
   await expect(page.locator("#adminPanel [data-admin-action=checkpoint]")).toHaveCount(1);
   await expect(page.locator("#adminCheckpointDirect")).toBeVisible();
   await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
   await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
-  const characterModule=page.locator('#adminPanel details[data-admin-module="character-management"]');
-  const maintenanceModule=page.locator('#adminPanel details[data-admin-module="maintenance"]');
-  await characterModule.locator("summary").click();
-  await expect(characterModule.locator('[data-admin-action="bulk-edit"]')).toBeVisible();
-  await maintenanceModule.locator("summary").click();
-  await expect(maintenanceModule.locator('[data-admin-action="static-vault-migrate"]')).toBeVisible();
-  await expect(characterModule).not.toHaveAttribute("open","");
-  await expect(maintenanceModule.locator('[data-admin-action="history"]')).toBeVisible();
+  await expect(page.locator("#adminPanel details[data-admin-module]")).toHaveCount(0);
+  await expect(page.locator('#adminPanel [data-admin-action="characters"]')).toBeVisible();
+  await expect(page.locator('#adminPanel [data-admin-action="history"]')).toBeVisible();
+  await expect(page.locator('#adminPanel [data-admin-action="static-vault-migrate"]')).toHaveCount(0);
   await page.evaluate(()=>window.TerraOmegaApp.adminPanel.close());
 
   await page.evaluate(()=>window.TerraOmegaApp.taxonomyManager.open());

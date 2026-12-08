@@ -983,9 +983,8 @@ function checkGraph(data){
      !characterEditor.includes("graph.focusCharacter")){
     fail("Atalhos contextuais do editor de personagem não estão completos.");
   }
-  if(!html.includes('class="admin-quick-actions"')){
-    fail("Ações frequentes da Administração não foram encontradas.");
-  }
+  if(html.includes('class="admin-quick-actions"')||html.includes('<details class="admin-module"'))fail("Administração ainda contém atalhos redundantes ou módulos expansíveis");
+  if(!html.includes('id="characterBulkEditBtn"')||!html.includes('id="backupImportDraft"')||!html.includes('id="backupResetDraft"')||!html.includes('id="visibilityLegacyMigrations"')||!html.includes('id="adminCheckpointDirect"'))fail("Acessos contextuais administrativos ausentes");
 
   const searchRuntime=read("js/search.js");
   if(!html.includes('id="dcImportPanel"') ||

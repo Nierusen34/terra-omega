@@ -159,9 +159,11 @@ function setup(){
   var publicJson=el("backupExportPublicJson");if(publicJson)publicJson.addEventListener("click",exportPublicJson);
   var htmlPublic=el("backupExportHtmlPublic");if(htmlPublic)htmlPublic.addEventListener("click",function(){exportReading(false);});
   var htmlMaster=el("backupExportHtmlMaster");if(htmlMaster)htmlMaster.addEventListener("click",function(){exportReading(true);});
-  var old=el("backupExportLocalDraft");if(old)old.addEventListener("click",function(){if(app().editor&&app().editor.exportEdits)app().editor.exportEdits();});
+  var old=el("backupExportLocalDraft");if(old)old.addEventListener("click",function(){if(authenticated()&&app().editor&&app().editor.exportEdits)app().editor.exportEdits();});
+  el("backupImportDraft")?.addEventListener("click",function(){if(authenticated())app().editor?.importEdits?.();});
+  el("backupResetDraft")?.addEventListener("click",function(){if(authenticated())app().editor?.reset?.();});
   var panel=el("backupExportPanel");if(panel)panel.addEventListener("click",function(e){if(e.target===panel)close();});
-  document.addEventListener("terra-omega:auth-changed",function(){capability=null;});
+  document.addEventListener("terra-omega:auth-changed",function(){capability=null;if(!authenticated())close();});
 }
 setup();
 window.TerraOmegaApp.backupExport={open:open,close:close,complete:completeBackup,exportPublic:exportPublicJson,exportReading:exportReading};

@@ -93,6 +93,24 @@ function renderCheckpointAction(){
     status.setAttribute('data-state',pending||dashboardBusy?'working':state==='synced'?'success':state==='development'?'warning':'idle');
   }
 }
+function migrationState(){
+  const pc=window.TerraOmegaApp?.privateContent;
+  const data=window.TerraOmegaData||{};
+  const names=new Set(pc?.getPrivateCharacterNames?.()||[]);
+  const profiles=Object.entries(data.characterTaxonomy?.characters||{}).filter(([name,meta])=>
+    ["master","private"].includes(meta?.visibility)&&!names.has(name)&&data.characterOverrides?.[name]&&!data.characterOverrides[name].deleted).length;
+  const staticBlocks=document.querySelectorAll('[data-visibility="restricted"]:not([data-private-rendered])').length;
+  return {staticBlocks,profiles,profilesChecked:!!pc?.isLoaded?.()};
+}
+function renderMigrationActions(){
+  const section=el("visibilityLegacyMigrations"),stat=el("visibilityMigrateStatic"),profiles=el("visibilityMigrateProfiles"),note=el("visibilityMigrationNote");
+  const m=migrationState(),auth=isAuthenticated();
+  const showStatic=auth&&m.staticBlocks>0,showProfiles=auth&&m.profilesChecked&&m.profiles>0;
+  if(section)section.hidden=!showStatic&&!showProfiles;
+  if(stat){stat.hidden=!showStatic;stat.disabled=!showStatic;}
+  if(profiles){profiles.hidden=!showProfiles;profiles.disabled=!showProfiles;}
+  if(note)note.textContent=[showStatic?m.staticBlocks+" bloco(s) restrito(s) ainda no conteúdo público.":"",showProfiles?m.profiles+" ficha(s) aguardando migração.":""].filter(Boolean).join(" ");
+}
 function renderDashboard(){
   renderCheckpointAction();
   var status = el('adminDashboardStatus');
@@ -102,6 +120,7 @@ function renderDashboard(){
   var overview = dashboardOverview;
   var alerts = [];
   var pending = pendingCount();
+  var migration=migrationState();
 
   if(!health && !overview){
     status.textContent = dashboardBusy ? 'Verificando continuidade do projeto…' : 'Dados de continuidade ainda não carregados.';
@@ -127,13 +146,15 @@ function renderDashboard(){
 
     setDashboardCard(
       'adminPrivacyCard',
-      privacyOk ? 'ok' : 'warning',
-      privacyOk ? 'Protegido' : 'Revisar',
+      privacyOk && !migration.staticBlocks && !migration.profiles && migration.profilesChecked ? 'ok' : 'warning',
+      !privacyOk ? 'Revisar' : migration.staticBlocks || migration.profiles ? 'Migração pendente' : !migration.profilesChecked ? 'Verificando' : 'Protegido',
       privacyOk
-        ? 'Mestre em AES-256-GCM; fichas, seções e relações privadas suportadas.'
+        ? 'Cofre AES-256-GCM disponível. Migrações legadas verificadas separadamente.'
         : 'O armazenamento Mestre ou a criptografia não estão completamente prontos.'
     );
 
+    if(migration.staticBlocks)alerts.push({level:"warning",text:migration.staticBlocks+" blocos restritos ainda no conteúdo público. Revise Visibilidade e acesso para protegê-los."});
+    if(migration.profilesChecked&&migration.profiles)alerts.push({level:"warning",text:migration.profiles+" fichas privadas aguardando migração. Consulte Visibilidade e acesso."});
     if(health.editor_auth !== true) alerts.push({level:'critical',text:'Autenticação do editor não está pronta no backend.'});
     if(health.github_write !== true) alerts.push({level:'critical',text:'Backend sem permissão de escrita no GitHub.'});
     if(health.master_content !== 'ready') alerts.push({level:'critical',text:'Conteúdo Mestre não está marcado como pronto.'});
@@ -193,7 +214,7 @@ function renderDashboard(){
       if(!history.length){
         recent.innerHTML = '<div class="admin-recent-empty">Nenhum commit recente carregado.</div>';
       }else{
-        recent.innerHTML = history.slice(0,5).map(function(row){
+        recent.innerHTML = history.slice(0,3).map(function(row){
           var badges = '';
           if(row.is_head) badges += '<span>MAIN</span>';
           if(row.is_production) badges += '<span>PRODUÇÃO</span>';
@@ -220,9 +241,11 @@ function renderDashboard(){
   }
 
   var alertsRoot = el('adminDashboardAlerts');
+  var alertsBlock=el('adminAlertsBlock');
+  if(alertsBlock)alertsBlock.hidden=!alerts.length;
   if(alertsRoot){
     if(!alerts.length){
-      alertsRoot.innerHTML = '<li class="ok">Nenhum alerta crítico. O fluxo administrativo está pronto para uso.</li>';
+      alertsRoot.replaceChildren();
     }else{
       alertsRoot.innerHTML = alerts.map(function(item){
         return '<li class="' + escapeHtml(item.level || 'neutral') + '">' + escapeHtml(item.text || '') + '</li>';
@@ -303,8 +326,8 @@ function refresh(){
     hint.textContent = pending
       ? pending + (pending === 1 ? ' alteração pendente para publicar.' : ' alterações pendentes para publicar.')
       : 'Nenhuma alteração de texto pendente.';
-    var textAction=hint.closest('[data-admin-action="publish"]');
-    if(textAction) textAction.hidden=!pending;
+    var textAction=el('adminTextPending');
+    if(textAction) textAction.hidden=!authenticated||!pending;
   }
 
   var editAction = document.querySelector('[data-admin-action="edit"] strong');
@@ -313,6 +336,9 @@ function refresh(){
     editAction.textContent = editor.isEditing() ? 'Encerrar edição' : 'Editar textos do dossiê';
   }
 
+  var bulk=el('characterBulkEditBtn');
+  if(bulk)bulk.hidden=!authenticated;
+  renderMigrationActions();
   renderDashboard();
 }
 
@@ -523,7 +549,7 @@ function handleAction(action){
   }
 
   if(action === 'characters'){
-    openCharacters();
+    requireEditorAction(action,openCharacters);
     return;
   }
 
@@ -581,6 +607,7 @@ function handleAction(action){
 
   if(action === 'static-vault-migrate'){
     requireEditorAction(action,function(){
+      if(!migrationState().staticBlocks)return;
       showConfirm("Migrar seis blocos restritos","Os blocos deixam de ser spoilers acessíveis aos jogadores e passam a exigir login e visão completa do Mestre. Texto e alterações publicados serão preservados no cofre. O histórico público antigo do GitHub não é apagado. Depois da publicação, recarregue o site.",async function(){
         try{const result=await backend().request("/api/master?action=migrate-static-blocks",{method:"POST",body:{confirm:true}});
           showToast(result.count+" blocos migrados. Confira a publicação do commit "+String(result.sha).slice(0,7)+".","success",7000);
@@ -590,6 +617,7 @@ function handleAction(action){
   }
   if(action === 'privacy-migrate'){
     requireEditorAction(action,async function(){
+      if(!migrationState().profilesChecked||!migrationState().profiles)return;
       var b = backend();
 
       try{
@@ -676,6 +704,9 @@ function setup(){
   if(loginBtn) loginBtn.addEventListener('click',login);
   if(logoutBtn) logoutBtn.addEventListener('click',logout);
   if(dashboardRefresh) dashboardRefresh.addEventListener('click',loadDashboard);
+  el('characterBulkEditBtn')?.addEventListener('click',function(){handleAction('bulk-edit');});
+  el('visibilityMigrateStatic')?.addEventListener('click',function(){handleAction('static-vault-migrate');});
+  el('visibilityMigrateProfiles')?.addEventListener('click',function(){handleAction('privacy-migrate');});
 
   if(password){
     password.addEventListener('keydown',function(event){
@@ -684,14 +715,6 @@ function setup(){
   }
 
   if(panel){
-    panel.querySelectorAll('details[data-admin-module]').forEach(function(module){
-      module.addEventListener('toggle',function(){
-        if(!module.open) return;
-        panel.querySelectorAll('details[data-admin-module][open]').forEach(function(other){
-          if(other !== module) other.open = false;
-        });
-      });
-    });
     panel.addEventListener('click',function(event){
       if(event.target === panel){
         close();
@@ -717,7 +740,8 @@ function setup(){
     'terra-omega:edits-changed',
     'terra-omega:runtime-data-loaded',
     'terra-omega:characters-rendered',
-    'terra-omega:private-content-loaded'
+    'terra-omega:private-content-loaded',
+    'terra-omega:private-content-cleared'
   ].forEach(function(name){
     document.addEventListener(name,refresh);
   });

@@ -148,20 +148,11 @@
     <div id="adminLoggedIn" hidden>
       <div class="admin-status-strip">
         <div><span>Backend</span><strong id="adminBackendStatus">—</strong></div>
-        <div><span>Pendências</span><strong id="adminPendingCount">0</strong></div>
+        <div><span>Rascunhos pendentes</span><strong id="adminPendingCount">0</strong></div>
         <div><span>Personagens</span><strong id="adminCharacterCount">0</strong></div>
         <div><span>Sessões</span><strong id="adminSessionCount">0</strong></div>
         <div><span>Privados</span><strong id="adminPrivateCount">—</strong></div>
         <button id="adminLogoutBtn" type="button">Sair</button>
-      </div>
-
-      <div class="admin-quick-actions" aria-label="Ações frequentes">
-        <span>Uso frequente</span>
-        <button type="button" data-admin-action="new-character">＋ Personagem</button>
-        <button type="button" data-admin-action="new-session">＋ Sessão</button>
-        <button type="button" data-admin-action="organizations">🏢 Organizações</button>
-        <button type="button" data-admin-action="comic-manager">📖 Quadrinhos</button>
-        <button type="button" data-admin-action="graph">🔗 Grafo</button>
       </div>
 
       <section class="admin-dashboard" aria-labelledby="adminDashboardTitle">
@@ -169,7 +160,7 @@
           <div>
             <div class="admin-section-title">Visão geral</div>
             <h4 id="adminDashboardTitle">Central de Continuidade</h4>
-            <p>Saúde do projeto, privacidade, produção e alterações recentes em um único lugar.</p>
+            <p>Saúde do projeto e sincronização da produção.</p>
           </div>
           <button id="adminDashboardRefresh" type="button">↻ Atualizar</button>
         </div>
@@ -199,8 +190,17 @@
           </article>
         </div>
 
+        <section class="history-manager-actions admin-checkpoint-block" aria-labelledby="adminCheckpointTitle">
+          <div>
+            <strong id="adminCheckpointTitle">Checkpoint de produção</strong>
+            <span>Executa Quality Gate → Vercel → smoke test do SHA publicado.</span>
+            <span id="adminCheckpointStatus" role="status" aria-live="polite">Verificando sincronização…</span>
+          </div>
+          <button id="adminCheckpointDirect" class="primary" type="button" data-admin-action="checkpoint" disabled>🚀 Publicar checkpoint</button>
+        </section>
+
         <div class="admin-dashboard-columns">
-          <section class="admin-dashboard-block">
+          <section id="adminAlertsBlock" class="admin-dashboard-block" hidden>
             <div class="admin-dashboard-block-head">
               <strong>Avisos e pendências</strong>
               <button type="button" data-admin-action="integrity">Abrir diagnóstico</button>
@@ -222,43 +222,19 @@
         </div>
       </section>
 
-      <section class="history-manager-actions admin-checkpoint-block" aria-labelledby="adminCheckpointTitle">
-        <div>
-          <strong id="adminCheckpointTitle">Checkpoint de produção</strong>
-          <span>Executa Quality Gate → Vercel → smoke test do SHA publicado.</span>
-          <span id="adminCheckpointStatus" role="status" aria-live="polite">Verificando sincronização…</span>
-        </div>
-        <button id="adminCheckpointDirect" class="primary" type="button" data-admin-action="checkpoint" disabled>🚀 Publicar checkpoint</button>
-      </section>
+
 
       <section class="admin-section admin-module-section">
         <h4 class="admin-section-title">Conteúdo e editorial</h4>
+        <div id="adminTextPending" class="admin-text-pending" hidden>
+          <span id="adminPublishHint">Alterações textuais pendentes.</span>
+          <button type="button" data-admin-action="publish">Enviar textos ao GitHub</button>
+        </div>
         <div class="admin-grid admin-module-grid">
-          <details class="admin-module" data-admin-module="content">
-  <summary class="admin-action">
-    <span class="admin-action-icon" aria-hidden="true">✏️</span>
-    <strong>Editor de conteúdo</strong>
-    <small>Editar textos, salvar rascunhos e enviar ao GitHub.</small>
-    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
-  </summary>
-  <div class="admin-module-tools" role="group" aria-label="Editor de conteúdo">
-    <button type="button" class="admin-action" data-admin-action="edit">
-            <span class="admin-action-icon">✏️</span>
-            <strong>Editar textos do dossiê</strong>
-            <small>Ativar/desativar edição dos textos do dossiê.</small>
+          <button type="button" data-admin-module="content" class="admin-action" data-admin-action="edit">
+            <span class="admin-action-icon">✏️</span><strong>Editar textos do dossiê</strong>
+            <small>Editar conteúdo e salvar rascunhos no próprio editor.</small>
           </button>
-    <button type="button" class="admin-action" data-admin-action="draft">
-            <span class="admin-action-icon">💾</span>
-            <strong>Salvar rascunho local</strong>
-            <small>Guardar alterações locais neste navegador.</small>
-          </button>
-    <button type="button" class="admin-action primary" data-admin-action="publish" hidden>
-            <span class="admin-action-icon">🚀</span>
-            <strong>Enviar alterações textuais ao GitHub</strong>
-            <small id="adminPublishHint">Enviar alterações pendentes ao GitHub.</small>
-          </button>
-  </div>
-</details>
           <button type="button" data-admin-module="visibility" class="admin-action" data-admin-action="visibility">
             <span class="admin-action-icon">👁️</span>
             <strong>Visibilidade e acesso</strong>
@@ -279,32 +255,10 @@
 
       <section class="admin-section admin-module-section">
         <h4 class="admin-section-title">Universo e campanha</h4>
-        <div class="admin-grid admin-module-grid">
-          <details class="admin-module" data-admin-module="character-management">
-  <summary class="admin-action">
-    <span class="admin-action-icon" aria-hidden="true">👤</span>
-    <strong>Personagens</strong>
-    <small>Criar, consultar e organizar fichas.</small>
-    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
-  </summary>
-  <div class="admin-module-tools" role="group" aria-label="Personagens">
-    <button type="button" class="admin-action" data-admin-action="new-character">
-            <span class="admin-action-icon">👤</span>
-            <strong>Novo personagem</strong>
-            <small>Criar NPC ou personagem com ficha estruturada.</small>
+        <div class="admin-grid admin-module-grid admin-universe-grid">
+          <button type="button" data-admin-module="character-management" class="admin-action" data-admin-action="characters">
+            <span class="admin-action-icon">👤</span><strong>Personagens</strong><small>Consultar, criar, editar e organizar fichas.</small>
           </button>
-    <button type="button" class="admin-action" data-admin-action="characters">
-            <span class="admin-action-icon">🗂️</span>
-            <strong>Ir para personagens</strong>
-            <small>Abrir a área de personagens e seus filtros.</small>
-          </button>
-    <button type="button" class="admin-action" data-admin-action="bulk-edit">
-            <span class="admin-action-icon">🧰</span>
-            <strong>Edição em lote</strong>
-            <small>Organizar vários personagens em uma única operação.</small>
-          </button>
-  </div>
-</details>
           <button type="button" data-admin-module="organizations" class="admin-action" data-admin-action="organizations">
             <span class="admin-action-icon">🏢</span>
             <strong>Organizações</strong>
@@ -335,36 +289,15 @@
           <button type="button" data-admin-module="master-center" class="admin-action private" data-admin-action="master">
             <span class="admin-action-icon">🗝️</span><strong>Conteúdo Mestre</strong><small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
           </button>
-          <details class="admin-module" data-admin-module="maintenance">
-  <summary class="admin-action">
-    <span class="admin-action-icon" aria-hidden="true">🛠️</span>
-    <strong>Manutenção e segurança</strong>
-    <small>Diagnóstico, produção, backups e proteção de dados.</small>
-    <span class="admin-module-chevron" aria-hidden="true">⌄</span>
-  </summary>
-  <div class="admin-module-tools" role="group" aria-label="Manutenção e segurança">
-    <button type="button" class="admin-action integrity-action" data-admin-action="integrity">
-            🩺 <strong>Verificar Terra Omega</strong>
-            <small>Diagnosticar personagens, mídia, sessões, relações e estrutura.</small>
+          <button type="button" data-admin-module="integrity" class="admin-action integrity-action" data-admin-action="integrity">
+            <span class="admin-action-icon">🩺</span><strong>Diagnóstico</strong><small>Verificar dados e integridade do universo.</small>
           </button>
-    <button type="button" class="admin-action history-action" data-admin-action="history">
-            🕘 <strong>Histórico e Produção</strong>
-            <small>Revisar alterações, restaurar conteúdo e publicar checkpoints seguros.</small>
+          <button type="button" data-admin-module="history" class="admin-action history-action" data-admin-action="history">
+            <span class="admin-action-icon">🕘</span><strong>Histórico e Produção</strong><small>Revisar alterações e restaurar checkpoints.</small>
           </button>
-    <button type="button" class="admin-action" data-admin-action="backup-export">🧳 <strong>Backup e Exportação</strong><small>Snapshot completo criptografado e dossiês portáteis.</small></button>
-    <button type="button" class="admin-action" data-admin-action="import">📂 <strong>Importar rascunho local</strong></button>
-    <button type="button" class="admin-action danger" data-admin-action="reset">🔄 <strong>Resetar rascunho local</strong></button>
-    <button type="button" class="admin-action private" data-admin-action="static-vault-migrate">
-            <span class="admin-action-icon">🔐</span><strong>Proteger blocos restritos</strong>
-            <small>Converter seis blocos de spoiler em conteúdo exclusivo do Mestre, preservando o texto.</small>
+          <button type="button" data-admin-module="backup" class="admin-action" data-admin-action="backup-export">
+            <span class="admin-action-icon">🧳</span><strong>Backup e Exportação</strong><small>Cópias, exportações e recuperação de rascunhos.</small>
           </button>
-    <button type="button" class="admin-action private" data-admin-action="privacy-migrate">
-            <span class="admin-action-icon">🔐</span>
-            <strong>Privacidade real</strong>
-            <small>Mover fichas “Somente editor” para o armazenamento criptografado.</small>
-          </button>
-  </div>
-</details>
         </div>
       </section>
     </div>
@@ -467,6 +400,13 @@
     </div>
 
     <div id="visibilityManagerBackendNote" class="visibility-manager-backend checking">↻ Verificando compatibilidade do backend seguro…</div>
+    <section id="visibilityLegacyMigrations" class="visibility-legacy-migrations" hidden aria-label="Migrações de privacidade pendentes">
+      <strong>Migrações pendentes</strong>
+      <p id="visibilityMigrationNote"></p>
+      <button id="visibilityMigrateStatic" type="button" hidden>🔐 Proteger blocos restritos</button>
+      <button id="visibilityMigrateProfiles" type="button" hidden>🔐 Migrar fichas privadas</button>
+      <small>Operações excepcionais, com confirmação. Não apagam o histórico antigo do GitHub.</small>
+    </section>
 
     <div class="visibility-manager-summary">
       <button type="button" data-visibility-manager-level="all" class="active"><span>Todos</span><strong id="visibilityManagerAllCount">0</strong></button>
@@ -703,6 +643,14 @@
         <small>Exporta somente as alterações locais ainda não publicadas.</small>
       </button>
     </div>
+    <section class="backup-draft-tools" aria-label="Recuperação de rascunhos">
+      <strong>Recuperação de rascunhos locais</strong>
+      <p>Importar substitui o rascunho local. Resetar descarta somente alterações deste navegador, sem modificar o GitHub.</p>
+      <div>
+        <button id="backupImportDraft" type="button">📂 Importar rascunho</button>
+        <button id="backupResetDraft" type="button">🔄 Resetar rascunho</button>
+      </div>
+    </section>
     <div class="backup-export-note">O backup completo não duplica imagens em Base64. Ele registra os caminhos da mídia; os binários continuam preservados no Git/GitHub.</div>
     <div id="backupExportStatus" class="backup-export-status" data-state="idle"></div>
   </div>
@@ -1397,6 +1345,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027
     <button id="characterFavoritesToggle" class="character-filter-action" type="button" aria-pressed="false">⭐ Favoritos</button>
     <button id="characterMoreFiltersBtn" class="character-filter-action" type="button" aria-expanded="false">⚙️ Mais filtros</button>
     <button id="addCharacterBtn" class="character-add-btn" type="button" disabled>＋ Novo personagem</button>
+    <button id="characterBulkEditBtn" class="character-filter-action" type="button" hidden>🧰 Edição em lote</button>
     <label class="character-sort-control" for="characterSort">
       <span>Organizar</span>
       <select id="characterSort" aria-label="Organizar personagens">
