@@ -11,6 +11,7 @@ var showToast=core.showToast;
 var showConfirm=core.showConfirm;
 var KEY="terraOmega_session_mode_v1";
 var state=null;
+var storageFailed=false;
 
 function el(id){return document.getElementById(id);}
 function app(){return window.TerraOmegaApp||{};}
@@ -28,7 +29,7 @@ function loadDraft(){
 }
 function saveDraft(){
   if(!state)return;
-  try{sessionStorage.setItem(KEY,JSON.stringify(state));}catch(error){console.warn("Terra Omega session draft:",error);}
+  try{sessionStorage.setItem(KEY,JSON.stringify(state));storageFailed=false;}catch(error){storageFailed=true;console.warn("Terra Omega session draft:",error);}
   renderStatus();
 }
 function clearDraft(){
@@ -49,7 +50,7 @@ function toggle(list,key){
 }
 function renderStatus(){
   var node=el("sessionModeDraftStatus");if(!node||!state)return;
-  node.textContent="Rascunho temporário · "+state.log.length+" registro"+(state.log.length===1?"":"s")+" · salvo nesta sessão do navegador";
+  node.textContent="Rascunho temporário · "+state.log.length+" registro"+(state.log.length===1?"":"s")+(storageFailed?" · Falha ao salvar localmente":" · salvo nesta aba; não é backup permanente");
 }
 function renderChecks(rootId,items,selected,kind,getLabel,getMeta){
   var root=el(rootId);if(!root)return;
@@ -104,6 +105,7 @@ function render(){
     function(x){return x.title||"Objetivo";},function(x){return x.owner||"";});
   renderChecks("sessionModeClues",(m.clues||[]).filter(function(x){return x.status==="hidden"||x.status==="discovered";}),state.clues,"clues",
     function(x){return x.title||"Pista";},function(x){return x.status==="hidden"?"Oculta":"Descoberta";});
+  var note=state.table?.noteDraft,ni=el("sessionModeLogInput"),nt=el("sessionModeLogType");if(ni)ni.value=note?.text||"";if(nt&&note?.type&&Array.from(nt.options).some(o=>o.value===note.type))nt.value=note.type;
   renderLog();renderStatus();
 }
 function bindFields(){
@@ -118,6 +120,7 @@ function addLog(){
   var value=input?input.value.trim():"";if(!value)return;
   state.log.push({id:"log-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),type:type?type.value:"Nota",text:value,at:new Date().toISOString()});
   if(input)input.value="";
+  state.table=state.table||{};state.table.noteDraft={text:"",type:type?type.value:"Nota"};
   saveDraft();renderLog();
 }
 function buildSessionDraft(){
@@ -125,12 +128,16 @@ function buildSessionDraft(){
   var goalMap=new Map((m.goals||[]).map(function(x){return [String(x.id||""),x];}));
   var clueMap=new Map((m.clues||[]).map(function(x){return [String(x.id||""),x];}));
   var npcMap=new Map((m.npcStates||[]).map(function(x){return [String(x.id||x.name||""),x];}));
+  var pending=state.table?.noteDraft;
   var log=state.log.map(function(row){return "["+(row.type||"Nota")+"] "+row.text;});
+  if(pending?.text?.trim())log.push("["+(pending.type||"Nota")+" · não registrado] "+pending.text.trim());
   var sections=[];
   if(state.npcs.length)sections.push("NPCs em cena: "+state.npcs.map(function(id){var x=npcMap.get(id);return x&&x.name||id;}).join(", "));
   if(state.goals.length)sections.push("Objetivos trabalhados: "+state.goals.map(function(id){var x=goalMap.get(id);return x&&x.title||id;}).join("; "));
   if(state.clues.length)sections.push("Pistas usadas: "+state.clues.map(function(id){var x=clueMap.get(id);return x&&x.title||id;}).join("; "));
   if(log.length)sections.push(log.join("\n"));
+  var sceneList=[...(Array.isArray(state.table?.sceneHistory)?state.table.sceneHistory:[]),...(state.table?.scene?[state.table.scene]:[])].filter(x=>x.title||x.clocks?.length||x.tension!==""&&x.tension!=null);
+  if(sceneList.length)sections.push("Cenas (registro privado para revisão):\n"+sceneList.map(x=>[x.title||"Cena sem título",x.kind,x.tension!==""&&x.tension!=null?"Tensão "+x.tension:"",...(Array.isArray(x.clocks)?x.clocks.map(c=>c.name+" "+c.filled+"/"+c.size):[])].filter(Boolean).join(" · ")).join("\n"));
   var today=new Date().toISOString().slice(0,10);
   return {
     title:state.title||"Sessão "+today,
@@ -140,12 +147,13 @@ function buildSessionDraft(){
     characters:state.characters.slice(),
     locations:state.location?[state.location]:[],
     consequences:state.log.filter(function(row){return row.type==="Consequência"||row.type==="Decisão";}).map(function(row){return row.text;}),
-    visibility:state.visibility||"master"
+    visibility:sceneList.length||state.npcs.length||state.goals.length||state.clues.length||pending?.text?.trim()?"master":state.visibility||"master"
   };
 }
 function finish(){
+  if(!authenticated())return;
   state=loadDraft();
-  if(!state.log.length&&!state.characters.length&&!state.title){
+  if(!state.log.length&&!state.characters.length&&!state.title&&!state.table?.noteDraft?.text?.trim()&&!state.table?.sceneHistory?.length&&!state.table?.scene?.title&&!state.table?.scene?.clocks?.length){
     showToast("O Modo Sessão ainda está vazio.","warning",4000);return;
   }
   showConfirm("Concluir Modo Sessão","Preparar o formulário do Diário com o rascunho atual? Nada será publicado até você revisar e salvar a sessão.",function(){
@@ -159,7 +167,7 @@ function finish(){
 async function open(){
   if(!authenticated()){showToast("Entre como editor para usar o Modo Sessão.","warning",4500);return;}
   var pc=app().privateContent;
-  if(pc&&pc.load)await pc.load();
+  if(pc&&pc.load&&navigator.onLine!==false){try{await pc.load();}catch(e){showToast("Não foi possível atualizar o conteúdo Mestre; o rascunho local continua disponível.","warning",5000);}}
   if(!authenticated())return;
   state=loadDraft();render();
   var panel=el("sessionModePanel");if(panel)panel.classList.add("show");
@@ -177,12 +185,16 @@ function setup(){
   bindFields();
   var closeBtn=el("sessionModeClose");if(closeBtn)closeBtn.addEventListener("click",close);
   var add=el("sessionModeAddLog");if(add)add.addEventListener("click",addLog);
-  var input=el("sessionModeLogInput");if(input)input.addEventListener("keydown",function(event){if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();addLog();}});
+  var input=el("sessionModeLogInput");
+  function remember(){if(!state||!authenticated()||!input)return;state.table=state.table||{};state.table.noteDraft={text:input.value,type:el("sessionModeLogType")?.value||"Nota"};saveDraft();}
+  if(input)input.addEventListener("input",remember);
+  el("sessionModeLogType")?.addEventListener("change",remember);
+  if(input)input.addEventListener("keydown",function(event){if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();addLog();}});
   var finishBtn=el("sessionModeFinish");if(finishBtn)finishBtn.addEventListener("click",finish);
   var clear=el("sessionModeClear");if(clear)clear.addEventListener("click",requestClear);
   var panel=el("sessionModePanel");if(panel)panel.addEventListener("click",function(e){if(e.target===panel)close();});
 }
 setup();
-document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;for(const id of ["sessionModeGoals","sessionModeClues","sessionModeNpcs","sessionModeLog"])el(id)?.replaceChildren();}});
-window.TerraOmegaApp.sessionMode={open:open,close:close,render:render,clear:clearDraft,finish:finish,draft:function(){return state?JSON.parse(JSON.stringify(state)):loadDraft();}};
+document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;for(const id of ["sessionModeGoals","sessionModeClues","sessionModeNpcs","sessionModeLog"])el(id)?.replaceChildren();for(const id of ["sessionModeTitleInput","sessionModeWorldDate","sessionModeLocation","sessionModeLogInput"]){const node=el(id);if(node)node.value="";}}});
+window.TerraOmegaApp.sessionMode={open:open,close:close,render:render,clear:clearDraft,finish:finish,draft:function(){return authenticated()?(state?JSON.parse(JSON.stringify(state)):loadDraft()):null;}};
 })();

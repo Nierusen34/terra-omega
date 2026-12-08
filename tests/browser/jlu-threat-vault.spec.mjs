@@ -9,6 +9,10 @@ test("Ameaças JLU e cofre privado da mesa",async({page})=>{
  page.on("dialog",d=>d.accept());
  await session.getByRole("button",{name:"Salvar cópia protegida"}).click();
  await expect(session).toContainText("Cópia protegida salva");
+ await expect(page.locator("#tableModeDraftStatus")).toContainText("Cópia protegida atualizada");
+ await session.locator("#tableModeLogInput").fill("Progresso novo");
+ await expect(page.locator("#tableModeDraftStatus")).toContainText("sem backup atualizado");
+ await expect(page.locator("#tableModeSaveProtected")).toBeEnabled();
  await page.locator('[data-table-tab="combat"]').click();
  const root=page.locator("#tableModeCombatView");
  await root.locator('details[data-combat-group="threat"] summary').click();

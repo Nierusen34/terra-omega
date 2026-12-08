@@ -20,3 +20,9 @@ Cinco áreas: Mesa, Combate, Cenas (cena, objetivos, pistas), Elenco (personagen
 - Livro básico pp. 211 e 222–224: Tensão escolhida pelo Editor; relógios de 2/4/6/8 segmentos e avanço pelo resultado final (inclusive Quase!). Nenhuma alteração nas funções de cálculo.
 - Cena editável, campos preservados no rascunho, arquivamento local com histórico de relógios e opção de transportar relógios para a próxima cena. Elenco, combate, objetivos e pistas não são reiniciados. Nenhuma publicação automática.
 - Busca e filtros locais de elenco, objetivos e pistas; resumo dos relógios na Mesa e consulta de Tensão recolhível. Histórico é privado, não é automaticamente incluído no Diário.
+
+## Fase 5 — continuidade e segurança
+- Salvamento protegido no cabeçalho de todas as áreas, consulta/recuperação na Mesa. GET antes do POST e expectedRevision no servidor; conflitos não sobrescrevem automaticamente. Cópia exata do estado enviado, mesmo se o Mestre continuar editando durante a requisição.
+- Indicador distingue rascunho nesta aba, cópia protegida atualizada e falha de armazenamento. Aviso ao sair da página com alterações não protegidas, sujeito às regras do navegador. Sem escrita persistente em localStorage e sem autosave remoto a cada interação.
+- Modo Sessão preserva nota não registrada, consolida cenas e relógios como rascunho privado por padrão quando contém informações Mestre; revisão humana antes de salvar no Diário. APIs de leitura de rascunho exigem autenticação; interface limpa ao perder acesso.
+- Limites: cofre remoto depende de conexão, autenticação e configuração GitHub/Vercel, 200 KB por rascunho. Salvamento gera commit criptografado, mas não exige deploy para recuperação. sessionStorage é temporário e não criptografado, não protege contra acesso direto ao perfil do navegador; fechar a aba offline pode perder progresso não salvo. Nenhuma sincronização contínua nem apagamento automático do cofre.

@@ -8931,3 +8931,9 @@ button,
 .table-narrative-clock-strip button span{color:#ffbd69;white-space:nowrap}
 .table-scene-clock[data-complete="true"]{border-color:#ff7cca}.table-scene-clock[data-complete="true"]>strong{display:block;color:#ffbd69;font-size:12px;margin-top:8px}
 .table-jlu-card .table-scene-carry{display:flex;gap:8px;align-items:center;padding:8px 0;font-size:13px}
+
+/* Modo Mesa · continuidade */
+#tableModeSaveProtected{border-color:rgba(124,236,255,.5);background:rgba(124,236,255,.10)}
+#tableModeSaveProtected:disabled{opacity:.55;cursor:default}
+#tableModeDraftStatus{white-space:normal;line-height:1.25}
+#tableModeDraftVault [data-vault-message]{font-size:12px;color:#b9aec7}

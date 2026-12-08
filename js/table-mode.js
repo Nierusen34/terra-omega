@@ -15,6 +15,7 @@ var activeTab="session";
 var mapKey="city";
 var timer=null;
 var storageFailed=false;
+var vault={record:null,checked:false,busy:false,saved:null,message:"",generation:0};
 var combatUndo=null;
 var narrativeFilters=Object.create(null);
 var TABLE_TABS=["session","combat","scenes","goals","clues","characters","npcs","maps"];
@@ -61,6 +62,7 @@ function save(){
   state.table.map=mapKey;
   try{sessionStorage.setItem(KEY,JSON.stringify(state));storageFailed=false;}catch(error){storageFailed=true;console.warn("Terra Omega table mode:",error);}
   updateHeader();
+  return !storageFailed;
 }
 function master(){
   var p=privateApi();
@@ -108,8 +110,7 @@ function updateHeader(){
     net.textContent=online()?"● Online":"● Offline";
     net.dataset.state=online()?"online":"offline";
   }
-  var draft=el("tableModeDraftStatus");
-  if(draft){draft.textContent=storageFailed?"⚠ Falha ao salvar localmente":"✓ Rascunho desta aba";draft.dataset.state=storageFailed?"offline":"online";}
+  updateDraftStatus();
 }
 function setTab(tab){
   if(!authenticated()||!state)return;
@@ -514,21 +515,78 @@ function threatBaseline(tier,archetypes,heroes,area){
  return {resolve:row[0]*(group?(GROUP_MULTIPLIER[area]||3):1),defense:row[1],attack:row[2],die:row[3],conditions:minion?0:villain?Math.min(10,2+whole(heroes,0,100)):3};
 }
 
-function renderDraftVault(host){
- const box=toolCard(host,"Cofre de rascunho do Mestre");
- box.append(element("p","Cópia criptografada no servidor, acessível somente ao Editor autenticado. Salvar e recuperar são ações explícitas. O rascunho não é publicado no Diário."));
- let latest=null,checked=false,busy=false;
- const status=element("p","Consulte a cópia remota antes de salvar ou restaurar.");
- const restore=action("Restaurar cópia protegida",()=>{if(!latest||busy||!authenticated()||!confirm("Substituir o rascunho desta aba pela cópia protegida?"))return;state=ensure(JSON.parse(JSON.stringify(latest.draft)));activeTab=state.table.tab||"session";mapKey=state.table.map||"city";save();render();});restore.disabled=true;
- const store=action("Salvar cópia protegida",async()=>{if(!checked||busy||!authenticated())return;if(!confirm("Salvar o estado atual da mesa no cofre privado, substituindo a versão consultada?"))return;busy=true;store.disabled=true;try{
-  const result=await backend().request("/api/master?action=table-draft",{method:"POST",body:{draft:state,expectedRevision:latest?.revision||null}});
-  if(!authenticated()||!box.isConnected)return;latest={revision:result.revision,savedAt:result.savedAt,draft:JSON.parse(JSON.stringify(state))};restore.disabled=false;status.textContent="Cópia protegida salva: "+new Date(result.savedAt).toLocaleString("pt-BR");
- }catch(e){checked=false;restore.disabled=true;status.textContent="Falha ao salvar. Consulte novamente: "+e.message;}finally{busy=false;store.disabled=!checked;}});store.disabled=true;
- const query=action("Consultar cópia protegida",async()=>{if(busy||!authenticated())return;busy=true;checked=false;store.disabled=true;restore.disabled=true;try{
+function draftFingerprint(value){
+ if(!value)return "";
+ const copy=JSON.parse(JSON.stringify(value));
+ if(copy.table){delete copy.table.tab;delete copy.table.map;}
+ return JSON.stringify(copy);
+}
+function hasProgress(d){
+ return !!(d&&(d.title||d.worldDate||d.location||d.log?.length||d.characters?.length||d.npcs?.length||d.goals?.length||d.clues?.length||d.table?.noteDraft?.text||d.table?.sceneEditDraft?.title||d.table?.sceneEditDraft?.tension||d.table?.scene?.title||d.table?.scene?.tension||d.table?.scene?.clocks?.length||d.table?.sceneHistory?.length||d.table?.combat?.people?.length));
+}
+function protectedCurrent(){return !!(state&&vault.saved&&vault.saved===draftFingerprint(state));}
+function updateDraftStatus(){
+ const status=el("tableModeDraftStatus"),button=el("tableModeSaveProtected");
+ if(status){status.textContent=storageFailed?"⚠ Falha no salvamento local":protectedCurrent()?"✓ Cópia protegida atualizada":hasProgress(state)?"Local · sem backup atualizado":"Rascunho desta aba";status.dataset.state=storageFailed||hasProgress(state)&&!protectedCurrent()?"offline":"online";}
+ if(button){button.disabled=vault.busy||!online()||!state||protectedCurrent();button.textContent=vault.busy?"Salvando…":"💾 Salvar mesa";}
+ const box=el("tableModeDraftVault");if(!box)return;
+ const message=box.querySelector("[data-vault-message]");
+ if(message)message.textContent=vault.message||(protectedCurrent()?"Cópia protegida atualizada.":online()?"Salve uma cópia protegida antes de fechar a aba.":"Offline: rascunho nesta aba. Salve a cópia protegida ao reconectar.");
+ box.querySelectorAll("[data-vault-action]").forEach(b=>{b.disabled=vault.busy||!online()||(b.dataset.vaultAction==="restore"&&(!vault.checked||!vault.record))||(b.dataset.vaultAction==="store"&&protectedCurrent());});
+}
+function resetVault(){
+ vault={record:null,checked:false,busy:false,saved:null,message:"",generation:vault.generation+1};
+}
+async function vaultQuery(){
+ if(vault.busy||!authenticated()||!online())return;
+ const generation=vault.generation;vault.busy=true;updateDraftStatus();
+ try{
   const data=await backend().request("/api/master?action=table-draft",{method:"GET",cache:"no-store"});
-  if(!authenticated()||!box.isConnected)return;latest=data.record||null;checked=true;restore.disabled=!latest;status.textContent=latest?"Cópia remota: "+new Date(latest.savedAt).toLocaleString("pt-BR")+" · "+String(latest.draft.title||"Mesa sem título"):"Ainda não existe cópia protegida.";
- }catch(e){status.textContent="Não foi possível consultar o cofre: "+e.message;}finally{busy=false;store.disabled=!checked;}});
- box.append(query,store,restore,status);
+  if(generation!==vault.generation||!authenticated())return;
+  vault.record=data.record||null;vault.checked=true;vault.saved=vault.record?draftFingerprint(vault.record.draft):null;
+  vault.message=vault.record?"Cópia remota: "+new Date(vault.record.savedAt).toLocaleString("pt-BR")+" · "+String(vault.record.draft.title||"Mesa sem título"):"Ainda não existe cópia protegida.";
+ }catch(e){if(generation===vault.generation){vault.checked=false;vault.message="Não foi possível consultar o cofre: "+e.message;}}
+ finally{if(generation===vault.generation){vault.busy=false;updateDraftStatus();}}
+}
+async function vaultStore(){
+ if(vault.busy||!authenticated()||!online()||!state||protectedCurrent())return;
+ const generation=vault.generation,snapshot=JSON.parse(JSON.stringify(state)),known=vault.checked,revision=vault.record?.revision||null;
+ vault.busy=true;updateDraftStatus();
+ try{
+  const data=await backend().request("/api/master?action=table-draft",{method:"GET",cache:"no-store"});
+  if(generation!==vault.generation||!authenticated())return;
+  const remote=data.record||null;
+  if(known&&(remote?.revision||null)!==revision){
+   vault.record=remote;vault.checked=false;vault.saved=remote?draftFingerprint(remote.draft):null;
+   vault.message="A cópia protegida mudou em outro dispositivo. Consulte ou restaure antes de decidir substituir.";
+   showToast(vault.message,"warning",6500);return;
+  }
+  if(remote&&draftFingerprint(remote.draft)===draftFingerprint(snapshot)){
+   vault.record=remote;vault.checked=true;vault.saved=draftFingerprint(snapshot);vault.message="Cópia protegida atualizada.";return;
+  }
+  if(remote&&!confirm("Substituir a cópia protegida de "+new Date(remote.savedAt).toLocaleString("pt-BR")+" ("+String(remote.draft.title||"Mesa sem título")+") pelo rascunho atual?")){vault.record=remote;vault.checked=true;vault.saved=draftFingerprint(remote.draft);vault.message="Salvamento cancelado. Nenhuma cópia foi substituída.";return;}
+  const result=await backend().request("/api/master?action=table-draft",{method:"POST",body:{draft:snapshot,expectedRevision:remote?.revision||null}});
+  if(generation!==vault.generation||!authenticated())return;
+  vault.record={revision:result.revision,savedAt:result.savedAt,draft:snapshot};vault.checked=true;vault.saved=draftFingerprint(snapshot);
+  vault.message="Cópia protegida salva: "+new Date(result.savedAt).toLocaleString("pt-BR");
+  showToast(vault.message,"success",3500);
+ }catch(e){if(generation===vault.generation){vault.checked=false;vault.saved=null;vault.message="Falha ao salvar. Rascunho local preservado. "+e.message;showToast(vault.message,"warning",6000);}}
+ finally{if(generation===vault.generation){vault.busy=false;updateDraftStatus();}}
+}
+function vaultRestore(){
+ if(!authenticated()||vault.busy||!vault.checked||!vault.record)return;
+ if(!confirm("Restaurar a cópia protegida de "+new Date(vault.record.savedAt).toLocaleString("pt-BR")+"? O rascunho desta aba será substituído."))return;
+ state=ensure(JSON.parse(JSON.stringify(vault.record.draft)));combatUndo=null;activeTab=state.table.tab||"session";mapKey=state.table.map||"city";vault.saved=draftFingerprint(state);vault.message="Cópia protegida restaurada.";
+ save();render();showToast("Cópia protegida restaurada.","success",3500);
+}
+function renderDraftVault(host){
+ const box=toolCard(host,"Cofre de rascunho do Mestre");box.id="tableModeDraftVault";
+ box.append(element("p","Salvar mesa cria uma cópia criptografada no servidor, sem publicar no Diário nem exigir deploy. O rascunho desta aba não é um backup permanente."));
+ const status=element("p");status.dataset.vaultMessage="true";status.setAttribute("role","status");
+ const query=action("Consultar cópia protegida",vaultQuery);query.dataset.vaultAction="query";
+ const store=action("Salvar cópia protegida",vaultStore);store.dataset.vaultAction="store";
+ const restore=action("Restaurar cópia protegida",vaultRestore);restore.dataset.vaultAction="restore";
+ box.append(query,store,restore,status);updateDraftStatus();
 }
 
 function renderThreatBuilder(root,c){
@@ -736,12 +794,15 @@ function render(){
   setTab(activeTab);
 }
 function openSessionMode(){
+  if(!authenticated()||!state)return;
+  if(!save()){showToast("Não foi possível gravar o rascunho. Salve a cópia protegida antes de trocar de modo.","warning",6000);return;}
   close();
   var mode=app().sessionMode;
   if(mode&&mode.open)mode.open();
 }
 function finish(){
-  save();
+  if(!authenticated()||!state)return;
+  if(!save()){showToast("Não foi possível gravar o rascunho. Salve a cópia protegida antes de encerrar.","warning",6000);return;}
   var mode=app().sessionMode;
   if(!mode||!mode.finish){showToast("Modo Sessão ainda não está disponível.","warning",4000);return;}
   close();
@@ -755,6 +816,7 @@ async function open(){
   }
   if(!authenticated())return;
   state=load();combatUndo=null;narrativeFilters=Object.create(null);
+  if(!vault.busy&&vault.record&&vault.saved!==draftFingerprint(state))vault.message="O rascunho local possui alterações.";
   activeTab=state.table.tab||"session";
   mapKey=state.table.map||"city";
   render();
@@ -776,6 +838,8 @@ function close(){
 }
 function setup(){
   var closeBtn=el("tableModeClose");if(closeBtn)closeBtn.addEventListener("click",close);
+  var backup=el("tableModeSaveProtected");if(backup)backup.addEventListener("click",vaultStore);
+  window.addEventListener("beforeunload",function(e){if(!authenticated())return;const current=el("tableModePanel")?.classList.contains("show")?state:load();if(hasProgress(current)&&vault.saved!==draftFingerprint(current)){e.preventDefault();e.returnValue="";}});
   var session=el("tableModeOpenSession");if(session)session.addEventListener("click",openSessionMode);
   var finishBtn=el("tableModeFinish");if(finishBtn)finishBtn.addEventListener("click",finish);
   document.querySelectorAll("#tableModePanel [data-table-tab],#tableModePanel [data-table-subtab]").forEach(function(btn){
@@ -783,7 +847,7 @@ function setup(){
   });
   var viewer=el("tableModeMapViewer");
   if(viewer)viewer.addEventListener("click",function(event){if(event.target===viewer||event.target.closest("[data-table-map-close]"))viewer.classList.remove("show");});
-  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;combatUndo=null;narrativeFilters=Object.create(null);for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();}});
+  document.addEventListener("terra-omega:auth-changed",()=>{if(!authenticated()){close();state=null;combatUndo=null;resetVault();narrativeFilters=Object.create(null);for(const id of ["tableModeCombatView","tableModeScenesView","tableModeSessionView","tableModeNpcsView","tableModeCluesView","tableModeGoalsView","tableModeCharactersView"])el(id)?.replaceChildren();el("tableModeSessionTitle").textContent="Sessão em andamento";el("tableModeSessionMeta").textContent="";el("tableModeMapViewer")?.classList.remove("show");}});
   window.addEventListener("online",updateHeader);
   window.addEventListener("offline",updateHeader);
 }
@@ -793,6 +857,6 @@ window.TerraOmegaApp.tableMode={
   open:open,
   close:close,
   render:render,
-  draft:function(){return state?JSON.parse(JSON.stringify(state)):load();}
+  draft:function(){return authenticated()?(state?JSON.parse(JSON.stringify(state)):load()):null;}
 };
 })();
