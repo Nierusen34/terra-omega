@@ -1190,6 +1190,7 @@ function updateGraphFocusButton(){
 }
 
 function setGraphFocus(nodeId,active){
+  if(active===false){selectedNodeId="";selectedEdgeId="";}
   graphFocusNodeId=active===false ? "" : String(nodeId || selectedNodeId || "");
   renderGraph();
   renderInspector();
