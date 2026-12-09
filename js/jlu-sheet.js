@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261208-sheet-fluidez-rc3";
+var VERSION="20261208-sheet-fluidez-rc4";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -1784,6 +1784,7 @@ function updateReferenceHint(){
   const kind=refKind(referenceField),value=kind?get(referenceField):"",entry=refMatch(value,kind);
   hint.textContent=kind?(entry?entry.name+(kind==="Poder"?(refGrade(value)?" · Grau "+refGrade(value):" · Grau não informado"):""):value?"Pesquisar: "+value:"Digite o nome de "+kind.toLowerCase()+" no campo da ficha."):"Selecione Origem, Arquétipo, Poder, Traço, Limitação ou Perícia (Conhecimento).";
   btn.hidden=!kind;btn.disabled=!kind;btn.textContent=entry?"Consultar "+entry.name:"Consultar campo";
+  const editor=el("jluEditorReferenceContext");if(editor){editor.hidden=!kind;editor.disabled=!kind;editor.textContent=btn.textContent;}
 }
 function refTrack(target){
   const name=target?.name||target?.getAttribute?.("data-jlu-mobile")||"";
@@ -2010,11 +2011,15 @@ async function unlinkBook(d){
 function refDialog(){
   let d=el("jluReferenceDialog");if(d)return d;
   d=document.createElement("dialog");d.id="jluReferenceDialog";d.className="jlu-reference-dialog";
-  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Pesquisar regra, poder, traço ou conhecimento" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option><option>Equipamento</option></select></div><p class="jlu-ref-note" data-ref-note></p><div class="jlu-ref-layout"><nav data-ref-results aria-label="Resultados"></nav><article data-ref-detail></article></div><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>PDF não vinculado. O arquivo permanece no seu dispositivo.</span><button type="button" data-ref-pack>Importar descrições dos poderes (.json)</button><button type="button" data-ref-pack-remove hidden>Remover descrições locais</button><input type="file" accept="application/json,.json" data-ref-pack-file hidden><span data-ref-pack-status>Catálogo leve não vinculado.</span></footer>';
+  d.innerHTML='<header><strong>Biblioteca de regras JLU</strong><button type="button" data-ref-close aria-label="Fechar">×</button></header><div class="jlu-ref-tools"><input type="search" data-ref-query placeholder="Nome, habilidade ou termo…" aria-label="Pesquisar no catálogo"><select data-ref-kind aria-label="Categoria"><option value="">Todas as categorias</option><option>Origem</option><option>Arquétipo</option><option>Poder</option><option>Traço</option><option>Conhecimento</option><option>Limitação</option><option>Equipamento</option></select><button type="button" data-ref-clear>Limpar</button></div><p class="jlu-ref-note" data-ref-note></p><p class="jlu-ref-count" data-ref-count role="status" aria-live="polite"></p><button type="button" data-ref-back>← Voltar aos resultados</button><div class="jlu-ref-layout"><div class="jlu-ref-list-pane"><nav data-ref-results aria-label="Resultados"></nav><button type="button" data-ref-more hidden>Mostrar mais resultados</button></div><article data-ref-detail aria-label="Detalhes da regra"></article></div><details class="jlu-ref-sources"><summary>Fontes e arquivos locais</summary><footer><button type="button" data-ref-book>Vincular livro básico local</button><button type="button" data-ref-unlink>Desvincular livro</button><input type="file" accept="application/pdf,.pdf" data-ref-file hidden><span data-ref-book-status>PDF não vinculado. O arquivo permanece no seu dispositivo.</span><button type="button" data-ref-pack>Importar descrições dos poderes (.json)</button><button type="button" data-ref-pack-remove hidden>Remover descrições locais</button><input type="file" accept="application/json,.json" data-ref-pack-file hidden><span data-ref-pack-status>Catálogo leve não vinculado.</span></footer></details>';
   document.body.appendChild(d);const q=s=>d.querySelector(s);
   q("[data-ref-close]").onclick=()=>d.close();
-  q("[data-ref-query]").oninput=()=>renderReferenceList(d);
-  q("[data-ref-kind]").onchange=()=>renderReferenceList(d);
+  function search(){d._refLimit=30;d.dataset.refView="results";renderReferenceList(d);}
+  q("[data-ref-query]").oninput=search;
+  q("[data-ref-kind]").onchange=search;
+  q("[data-ref-clear]").onclick=()=>{q("[data-ref-query]").value="";q("[data-ref-kind]").value="";search();q("[data-ref-query]").focus();};
+  q("[data-ref-back]").onclick=()=>{d.dataset.refView="results";d.scrollTop=0;const selected=q("[data-ref-results] button.active");if(selected)selected.focus({preventScroll:true});else q("[data-ref-query]").focus({preventScroll:true});};
+  q("[data-ref-more]").onclick=()=>{d._refLimit=(d._refLimit||30)+30;renderReferenceList(d,undefined,true);};
   q("[data-ref-book]").onclick=()=>q("[data-ref-file]").click();
   q("[data-ref-unlink]").onclick=()=>unlinkBook(d);
   q("[data-ref-pack]").onclick=()=>q("[data-ref-pack-file]").click();
@@ -2035,12 +2040,42 @@ function refDialog(){
   return d;
 }
 function refElement(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
-function renderReferenceList(d,selected){
-  const q=refNorm(d.querySelector("[data-ref-query]").value),kind=d.querySelector("[data-ref-kind]").value;
-  const host=d.querySelector("[data-ref-results]");host.replaceChildren();
-  const items=referenceData.entries.filter(e=>(!kind||e.kind===kind)&&(!q||refNorm(e.name).includes(q)||e.sections.some(s=>refNorm(s.name).includes(q))||refNorm(e.summary).includes(q)||refNorm(e.keywords).includes(q)));
-  for(const e of items){const b=refElement("button",e.name+" · p. "+e.page);b.type="button";b.classList.toggle("active",e===selected||e===d._entry);b.onclick=()=>{renderReferenceDetail(d,e);renderReferenceList(d,e);};host.append(b);}
-  if(!items.length)host.append(refElement("p","Nenhuma entrada encontrada. Tente outro nome."));
+// Presentation-only search index: never used to determine costs, grants or rules.
+let referenceSearchCache=null,referenceSearchSource=null;
+function buildReferenceSearch(entries){
+ return entries.map((e,i)=>{
+  const name=refNorm(e.name),terms=refNorm([e.name,e.summary,e.keywords,e.category,...(e.sections||[]).map(s=>s.name)].join(" "));
+  return {entry:e,name,terms,order:i};
+ });
+}
+function filterReferenceSearch(index,query,kind){
+ const q=refNorm(query),tokens=q.split(" ").filter(Boolean);
+ function rank(row){if(!q)return 0;if(row.name===q)return 0;if(row.name.startsWith(q))return 1;if(row.name.includes(q))return 2;if(tokens.every(t=>row.name.includes(t)))return 3;return 4;}
+ return index.filter(r=>(!kind||r.entry.kind===kind)&&tokens.every(t=>r.terms.includes(t))).sort((a,b)=>rank(a)-rank(b)||a.order-b.order);
+}
+function renderReferenceList(d,selected,preserveScroll=false){
+  if(!referenceData)return;
+  if(referenceSearchSource!==referenceData){referenceSearchSource=referenceData;referenceSearchCache=buildReferenceSearch(referenceData.entries);}
+  const q=d.querySelector("[data-ref-query]").value,kind=d.querySelector("[data-ref-kind]").value;
+  const host=d.querySelector("[data-ref-results]"),scroll=host.scrollTop;
+  const items=filterReferenceSearch(referenceSearchCache,q,kind),limit=d._refLimit||30;
+  const fragment=document.createDocumentFragment();
+  for(const row of items.slice(0,limit)){
+    const e=row.entry,b=refElement("button",undefined,"jlu-ref-result");
+    b.type="button";b.append(refElement("strong",e.name),refElement("small",e.kind+" · p. "+e.page));
+    const active=e===(selected||d._entry);b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));
+    b.onclick=()=>{
+      // Preserve the results DOM and scroll position on selection.
+      for(const node of host.querySelectorAll("button.active")){node.classList.remove("active");node.setAttribute("aria-pressed","false");}
+      b.classList.add("active");b.setAttribute("aria-pressed","true");
+      renderReferenceDetail(d,e);d.dataset.refView="detail";d.scrollTop=0;
+    };
+    fragment.append(b);
+  }
+  if(!items.length)fragment.append(refElement("p","Nenhuma entrada encontrada. Tente outro termo ou categoria."));
+  host.replaceChildren(fragment);host.scrollTop=preserveScroll?scroll:0;
+  d.querySelector("[data-ref-count]").textContent=items.length+" resultado(s)"+(items.length>limit?" · exibindo "+limit:"");
+  d.querySelector("[data-ref-more]").hidden=items.length<=limit;
 }
 function grantOriginEntry(entry){
   const sheet=activeSheet(),kind=entry.kind,existing=schema.fields.find(s=>refKind(s.name)===kind&&refMatch(get(s.name),kind)===entry);
@@ -2270,13 +2305,13 @@ async function renderBookPages(d,e,host,button){
 async function openReference(context=true){
   try{
     await loadReference();const d=refDialog(),field=context?referenceField:"";
-    d._field=field;d._sheetId=activeId;d._entry=null;
+    d._field=field;d._sheetId=activeId;d._entry=null;d._refLimit=30;d.dataset.refView="results";d.scrollTop=0;
     const kind=refKind(field),entry=refMatch(get(field),kind);
     d.querySelector("[data-ref-kind]").value=kind;
     d.querySelector("[data-ref-query]").value=entry?entry.name:kind?get(field).replace(/\s*(?:·|-)?\s*grau\s+[1-5iv]+\s*$/i,""):"";
     d.querySelector("[data-ref-note]").textContent=referenceData.entries.length+" entradas · "+referenceData.source;refreshEffectPackStatus(d);
     d.querySelector("[data-ref-detail]").replaceChildren(refElement("p","Selecione uma entrada para consultar."));
-    renderReferenceList(d,entry);if(entry)renderReferenceDetail(d,entry);if(!d.open)d.showModal();restoreLocalBook(d);restoreEffectPack(d);
+    renderReferenceList(d,entry);if(entry){renderReferenceDetail(d,entry);d.dataset.refView="detail";}if(!d.open)d.showModal();restoreLocalBook(d);restoreEffectPack(d);
   }catch(e){setStatus("Não foi possível carregar o catálogo de regras","error");console.error(e);}
 }
 function backupAllSheets(){
@@ -2487,6 +2522,8 @@ function bind(){
   el("jluEvolutionOpen")?.addEventListener("click",evolutionDialog);
   el("jluReferenceOpen")?.addEventListener("click",()=>openReference(false));
   el("jluReferenceContext")?.addEventListener("click",()=>openReference(true));
+  el("jluEditorReferenceOpen")?.addEventListener("click",()=>openReference(false));
+  el("jluEditorReferenceContext")?.addEventListener("click",()=>openReference(true));
   el("jluSheetBackupBtn")?.addEventListener("click",backupAllSheets);
   el("jluSheetRecoverBtn")?.addEventListener("click",recoverPrevious);
   el("jluSessionOpen")?.addEventListener("click",openSession);
@@ -2524,7 +2561,7 @@ function bind(){
   el("jluSheetMobileFields")?.addEventListener("input",mobileFieldChanged);
   el("jluSheetMobileFields")?.addEventListener("change",mobileFieldChanged);
   el("jluEditGroupJump")?.addEventListener("change",e=>{if(e.target.value==="")return;const group=el("jluEditGroup"+e.target.value);if(group){group.open=true;group.scrollIntoView({block:"start",behavior:"instant"});}});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&el("jluSheetMobileEditor")?.classList.contains("open"))closeFieldEditor();});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.querySelector("dialog[open]")&&el("jluSheetMobileEditor")?.classList.contains("open"))closeFieldEditor();});
   el("jluSheetPrintBtn")?.addEventListener("click",downloadNativePdf);
   bindSheetResize();
   // Close the advanced zoom row when choosing its full-page preset.
