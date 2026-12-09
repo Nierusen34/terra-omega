@@ -45,6 +45,21 @@ function publicIndex(){
   var rows=[];
   var a=app();
   var r=a.router;
+  // Index only the public navigation registry; never copy private records.
+  var areas=a.navigation&&a.navigation.getPublicAreas?a.navigation.getPublicAreas():[];
+  if(r&&r.routeForSection){
+    areas.forEach(function(area){
+      area.subs.forEach(function(sub,index){
+        var alias=area.id==="atlas"?"mapas transporte geografia":area.id==="campanha"?"rpg diário da campanha ficha sessões":"";
+        push(rows,{
+          id:"section:"+sub.id,type:"Área",icon:area.icon,
+          label:index===0?area.label+" — "+sub.label:sub.label,
+          subtitle:area.label,keywords:[area.label,sub.label,alias],
+          route:r.routeForSection(sub.tab,sub.id)
+        });
+      });
+    });
+  }
 
   var characters=a.characters&&a.characters.names?a.characters.names():[];
   characters.forEach(function(name){
