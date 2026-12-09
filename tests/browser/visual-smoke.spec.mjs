@@ -917,6 +917,7 @@ test("Ficha JLU nativa: PDF, cálculos, regras e modo sessão",async({page},test
   await expect(dialog.locator('[data-availability="future"]')).toHaveCount(5);
   await expect(dialog).toContainText("Escudo Torrencial");
   await dialog.locator("[data-ref-close]").click();
+  if(!(await page.locator("#jluAdvancedTools").evaluate(d=>d.open)))await page.locator("#jluAdvancedTools summary").click();
   await page.locator("#jluSessionOpen").click();
   const session=page.locator("#jluSessionDialog");await expect(session).toBeVisible();
   await expect(session).toContainText("Herói de Teste");
@@ -1005,11 +1006,13 @@ test("JLU: custos automáticos, assistente e revisão",async({page})=>{
   await page.locator("#jluReviewOpen").click();
   await expect(page.locator("#jluReviewDialog")).toContainText("Bilionário: custo base 12 PAX");
   await page.locator("#jluReviewDialog").getByRole("button",{name:"Fechar ×"}).click();
+  if(!(await page.locator("#jluAdvancedTools").evaluate(d=>d.open)))await page.locator("#jluAdvancedTools summary").click();
   await page.locator("#jluWizardOpen").click();
   await expect(page.locator("#jluWizardDialog")).toContainText("1 de 7");
   await page.locator("#jluWizardDialog").getByRole("button",{name:"Próximo"}).click();
   await expect(page.locator("#jluWizardDialog")).toContainText("2 de 7");
   await page.locator("#jluWizardDialog").getByRole("button",{name:"Fechar ×"}).click();
+  if(!(await page.locator("#jluAdvancedTools").evaluate(d=>d.open)))await page.locator("#jluAdvancedTools summary").click();
   await page.locator("#jluSessionOpen").click();
   await page.locator("#jluSessionDialog").getByRole("button",{name:"Rolar",exact:true}).click();
   await expect(page.locator(".jlu-roll-result")).toContainText("d20:");
@@ -1050,6 +1053,7 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   await expect(field("Damage Stat").and(page.locator('[data-jlu-option="2"]'))).toBeChecked();
   await expect(field("Tired")).toBeChecked();
   await expect(field("TRAIT COST 1")).toHaveValue("12");
+  if(!(await page.locator("#jluManageTools").evaluate(d=>d.open)))await page.locator("#jluManageTools summary").click();
   await page.locator("#jluSheetAdjustArtBtn").click();
   await expect(art.locator("[data-art-mode]")).toHaveValue("fill");
   await expect(art.locator("[data-art-zoom]")).toHaveValue("120");

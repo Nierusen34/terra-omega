@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261208-sheet-fluidez-rc2";
+var VERSION="20261208-sheet-fluidez-rc3";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -1357,8 +1357,10 @@ function publicGallery(){
 function bindShared(){
  const toolbar=el("jluSheetSelect")?.closest(".jlu-sheet-toolbar");if(!toolbar||el("jluSharedSelect"))return;
  const host=document.createElement("div");host.className="jlu-reference-bar";
- host.innerHTML='<label><span>Fichas compartilhadas · todos os jogadores</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha pública</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluPublicGalleryOpen" type="button">Biblioteca de fichas</button><button id="jluSharedPublish" type="button" hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" hidden>Retirar publicação</button><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
- host.classList.add("jlu-shared-library-bar");toolbar.before(host);
+ host.innerHTML='<details id="jluSharedOptions" class="jlu-compact-tools"><summary>Fichas compartilhadas e publicação</summary><div class="jlu-tool-buttons"><label><span>Fichas compartilhadas · todos os jogadores</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha pública</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluSharedPublish" type="button" hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" hidden>Retirar publicação</button></div></details><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
+ host.classList.add("jlu-shared-library-bar");toolbar.after(host);
+ const library=refElement("button","Biblioteca de fichas");library.id="jluPublicGalleryOpen";library.type="button";
+ toolbar.querySelector(".jlu-sheet-main-actions").prepend(library);
  el("jluSharedOpen").onclick=openShared;el("jluSharedRefresh").onclick=refreshShared;el("jluPublicGalleryOpen").onclick=publicGallery;
  el("jluSharedPublish").onclick=publishShared;el("jluSharedRemove").onclick=removeShared;
  el("jluSharedSelect").onchange=sharedControls;
@@ -1431,7 +1433,7 @@ async function removeArt(){
 }
 
 function pageName(n){return n===1?"Capa":n===2?"Ficha":n===3?"Poderes":String(n);}
-function updatePageButtons(){document.querySelectorAll("[data-jlu-page]").forEach(function(b){b.classList.toggle("active",Number(b.dataset.jluPage)===currentPage);});var l=el("jluSheetPageLabel");if(l)l.textContent=pageName(currentPage);}
+function updatePageButtons(){document.querySelectorAll("[data-jlu-page]").forEach(function(b){const active=Number(b.dataset.jluPage)===currentPage;b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});var l=el("jluSheetPageLabel");if(l)l.textContent=pageName(currentPage);const prev=el("jluSheetPrevPage"),next=el("jluSheetNextPage");if(prev)prev.disabled=currentPage===1;if(next)next.disabled=currentPage===3;}
 function setPage(n){currentPage=Math.max(1,Math.min(3,Number(n)||2));if(nativeViewer)nativeViewer.currentPageNumber=currentPage;else renderPage();if(currentPage===1&&nativeDoc&&nativeArtValue!==artKey(activeSheet()))scheduleCoverRefresh();updatePageButtons();}
 let fitEntirePage=false;
 function syncZoomControls(){
@@ -2525,6 +2527,9 @@ function bind(){
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&el("jluSheetMobileEditor")?.classList.contains("open"))closeFieldEditor();});
   el("jluSheetPrintBtn")?.addEventListener("click",downloadNativePdf);
   bindSheetResize();
+  // Close the advanced zoom row when choosing its full-page preset.
+  el("jluSheetFullPage")?.addEventListener("click",()=>{el("jluZoomOptions").open=false;});
+  updatePageButtons();
   window.addEventListener("pagehide",()=>{if(saveTimer)persist(true);});
 }
 let sheetMountPromise=null;

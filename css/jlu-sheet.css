@@ -335,3 +335,62 @@ body.jlu-sheet-panel-open{overflow:hidden}
  #jluPublicGallery .jlu-library-filters :is(input,select){font-size:16px}
  #jluPublicGallery .jlu-public-gallery{grid-template-columns:minmax(0,1fr)}
 }
+
+/* F4 — controles compactos, sem sobrepor a área de leitura. */
+.jlu-sheet-shell{gap:8px}
+.jlu-sheet-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:end;gap:8px;padding:10px}
+.jlu-active-sheet{min-width:0!important}
+.jlu-active-sheet select{width:100%;min-width:0}
+.jlu-sheet-main-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.jlu-sheet-main-actions button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.jlu-sheet-accounting{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.jlu-sheet-accounting .jlu-sheet-budget{margin:0;flex:1 1 auto;justify-content:space-between;gap:5px;font-size:11px;line-height:1.4}
+.jlu-sheet-accounting .jlu-sheet-status{margin:0;padding:3px 0;font-size:11px}
+.jlu-compact-tools,.jlu-sheet-purchases{border:1px solid var(--line);background:var(--paper2);padding:0 10px;min-width:0}
+.jlu-compact-tools>summary,.jlu-sheet-purchases>summary,.jlu-zoom-options>summary{cursor:pointer;min-height:44px;padding:10px 2px;font:600 13px/1.5 var(--font-body);box-sizing:border-box;color:var(--ink)}
+.jlu-compact-tools[open]{padding-bottom:10px}
+.jlu-tool-group{padding:8px 0;border-top:1px solid var(--line);display:grid;gap:7px}
+.jlu-tool-group>strong{font-size:12px;color:var(--ink2)}
+.jlu-tool-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.jlu-tool-buttons button,.jlu-sheet-shell .jlu-reference-quick button{min-height:44px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 10px;cursor:pointer;font:600 12px/1.4 var(--font-body);white-space:normal}
+.jlu-tool-buttons button:hover,.jlu-sheet-shell .jlu-reference-quick button:hover{border-color:var(--accent)}
+.jlu-tool-buttons [hidden],.jlu-reference-quick [hidden]{display:none!important}
+.jlu-sheet-shell .jlu-shared-library-bar{display:block;border:0;padding:0;background:none;margin:0}
+.jlu-shared-library-bar #jluSharedStatus{display:block;margin:4px 2px 0;color:var(--ink2);font:400 12px/1.45 var(--font-body);overflow-wrap:anywhere}
+.jlu-sheet-shell .jlu-reference-quick{margin:0;padding:7px;gap:6px}
+.jlu-reference-quick #jluReferenceHint{flex:1 1 100%;min-width:0;line-height:1.4}
+.jlu-sheet-pagebar{position:relative;top:auto;z-index:2;gap:8px;flex-wrap:wrap;background:var(--paper2)}
+.jlu-sheet-pagebar button:disabled{opacity:.45;cursor:default}
+.jlu-sheet-pagebar button{min-height:44px;height:auto;font:600 12px/1.35 var(--font-body)}
+.jlu-sheet-page-controls button[data-jlu-page]{min-width:60px}
+.jlu-sheet-zoom-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.jlu-sheet-zoom-controls #jluSheetZoomLabel{font-size:12px;min-width:44px}
+.jlu-zoom-options{min-width:0}
+.jlu-zoom-options>summary{padding:10px 8px;font-size:12px;white-space:nowrap}
+.jlu-zoom-extra{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}
+.jlu-zoom-extra #jluSheetZoomRange{width:100%;min-width:64px}
+.jlu-sheet-shell :is(summary,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(min-width:1050px){.jlu-sheet-main-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){
+ .jlu-sheet-toolbar{grid-template-columns:minmax(0,1fr);padding:8px}
+ .jlu-sheet-toolbar label{grid-column:auto}
+ .jlu-sheet-main-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #jluSheetQuickEdit{grid-column:auto;min-height:44px;font-size:13px}
+ .jlu-sheet-toolbar button,.jlu-sheet-shell .jlu-reference-quick button{font-size:13px}
+ .jlu-sheet-accounting .jlu-sheet-budget{justify-content:space-between}
+ .jlu-sheet-accounting .jlu-sheet-status{font-size:11px}
+ .jlu-tool-buttons button{flex:1 1 120px}
+ .jlu-sheet-pagebar{position:sticky;top:0;z-index:33;display:grid;grid-template-columns:minmax(0,1fr);padding:5px;gap:4px}
+ .jlu-sheet-page-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .jlu-sheet-page-controls button[data-jlu-page]{min-width:0}
+ #jluSheetPrevPage,#jluSheetNextPage{display:none}
+ .jlu-sheet-zoom-controls{display:grid;grid-template-columns:36px minmax(38px,auto) 36px minmax(0,1fr) minmax(0,1fr);gap:4px}
+ #jluSheetZoomOut,#jluSheetZoomLabel,#jluSheetZoomIn,#jluSheetZoomFit,#jluSheetMobileEditBtn{grid-column:auto}
+ #jluSheetZoomOut,#jluSheetZoomIn{font-size:20px}
+ #jluSheetZoomFit,#jluSheetMobileEditBtn{font-size:11px}
+ .jlu-zoom-options{grid-column:1/-1}
+ .jlu-zoom-options>summary{min-height:32px;padding:5px;font-size:11px}
+ .jlu-zoom-extra{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .jlu-sheet-stage{height:72dvh;min-height:350px}
+}
+@media(max-height:480px) and (pointer:coarse){.jlu-sheet-pagebar{position:relative}}

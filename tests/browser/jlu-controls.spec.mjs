@@ -1,0 +1,27 @@
+import {test,expect} from "@playwright/test";
+test("Ficha JLU: comandos frequentes visíveis e ferramentas complementares recolhidas",async({page},info)=>{
+ test.setTimeout(120000);
+ if(info.project.name==="mobile-chromium")await page.setViewportSize({width:320,height:740});
+ await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+ await expect(page.locator("#jluSheetQuickEdit")).toBeEnabled({timeout:60000});
+ for(const id of ["jluSheetQuickEdit","jluPublicGalleryOpen","jluSheetNewBtn","jluSheetPrintBtn","jluSheetSelect","jluReferenceOpen","jluReviewOpen"])await expect(page.locator("#"+id)).toBeVisible();
+ for(const id of ["jluManageTools","jluAdvancedTools","jluSharedOptions","jluZoomOptions"])expect(await page.locator("#"+id).evaluate(d=>d.open)).toBe(false);
+ for(const id of ["jluSheetDuplicateBtn","jluSheetAdjustArtBtn","jluWizardOpen","jluSharedSelect","jluSheetZoomRange"])await expect(page.locator("#"+id)).toBeHidden();
+ await page.locator("#jluManageTools summary").click();
+ for(const id of ["jluSheetDuplicateBtn","jluSheetRenameBtn","jluSheetDeleteBtn","jluSheetBackupBtn","jluSheetRecoverBtn","jluSheetAdjustArtBtn"])await expect(page.locator("#"+id)).toBeVisible();
+ await page.locator("#jluManageTools summary").click();
+ await page.locator("#jluAdvancedTools summary").click();
+ for(const id of ["jluWizardOpen","jluDossierOpen","jluEvolutionOpen","jluSessionOpen"])await expect(page.locator("#"+id)).toBeVisible();
+ await page.locator("#jluAdvancedTools summary").click();
+ await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:60000});
+ await page.locator('[data-jlu-page="3"]').click();
+ await expect(page.locator('[data-jlu-page="3"]')).toHaveAttribute("aria-current","page");
+ await page.locator("#jluZoomOptions summary").click();
+ await expect(page.locator("#jluSheetZoomRange")).toBeVisible();
+ await page.locator("#jluSheetFullPage").click();
+ await expect(page.locator("#jluSheetZoomLabel")).toHaveText("Página inteira");
+ expect(await page.locator("#jluZoomOptions").evaluate(d=>d.open)).toBe(false);
+ await page.locator("#jluSheetZoomFit").click();
+ await expect(page.locator("#jluSheetZoomLabel")).toHaveText("100%");
+ expect(await page.evaluate(()=>Math.max(0,document.documentElement.scrollWidth-innerWidth))).toBeLessThanOrEqual(4);
+});
