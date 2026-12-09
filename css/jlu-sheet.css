@@ -162,6 +162,8 @@ body.jlu-sheet-panel-open{overflow:hidden}
 #jluSheetPageHost .annotationLayer .jlu-pdf-line-entry:focus-visible{outline:none!important;background:rgba(80,80,80,.045)!important;box-shadow:inset 0 -1px 0 #909090!important}
 #jluSheetPageHost .annotationLayer input.jlu-pdf-condition:checked{border-radius:0!important;background:rgba(25,25,25,.3)!important;box-shadow:none!important}
 #jluSheetPageHost .annotationLayer .jlu-pdf-readonly{pointer-events:none}
+/* Reference consultation is interactive, but the native PDF fields remain readonly. */
+#jluSheetPageHost .annotationLayer input.jlu-pdf-readonly.jlu-pdf-line-entry{pointer-events:auto;cursor:help}
 
 /* v4.5: native widget geometry, clipped page edges and portrait framing. */
 .jlu-sheet-shell,.jlu-sheet-stage,.jlu-sheet-page-host{min-width:0!important;max-width:100%;box-sizing:border-box}

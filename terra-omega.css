@@ -8361,42 +8361,8 @@ button,
 }
 
 /* NOTICIÁRIO · identidade editorial do Farol, com as variáveis do dossiê. */
-.newsroom{max-width:100%;min-width:0}
-.newsroom-head{padding:20px 0 16px;border-bottom:3px double var(--line)}
-.newsroom-kicker{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.6px;color:var(--accent)}
-.newsroom-head h2{font-family:var(--font-title);font-size:clamp(30px,5vw,48px);line-height:1.12;color:var(--ink);margin:6px 0}
-.newsroom-head p,.newsroom-calendar>p{font-size:13px;color:var(--ink2);line-height:1.65}
-.newsroom-desk{display:flex;flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid var(--line2);padding:11px 0}
-.newsroom-desk span{font-family:var(--font-title);font-size:12px;color:var(--ink2)}
-.newsroom-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
-.newsroom-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--ink2);font-weight:700}
-.newsroom-filters input,.newsroom-filters select{width:100%;min-width:0;min-height:44px;font:inherit;font-weight:400;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:8px;border-radius:3px}
-.newsroom-status{font-size:12px;color:var(--ink2);margin:12px 0}
-.newsroom-articles,.newsroom-calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
-.newsroom-article,.newsroom-agenda-card,.newsroom-empty{padding:16px;background:var(--paper);border:1px solid var(--line2);min-width:0;overflow-wrap:anywhere}
-.newsroom-empty{grid-column:1/-1;color:var(--ink2);font-size:14px}
-.newsroom-meta{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.35px;color:var(--accent)}
-.newsroom-article h4,.newsroom-agenda-card h4{font-family:var(--font-title);color:var(--ink);font-size:18px;line-height:1.3;margin:6px 0}
-.newsroom-article p,.newsroom-agenda-card p{font-size:13px;line-height:1.65;color:var(--ink2);margin:7px 0}
-.newsroom-article details{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
-.newsroom-article summary,.newsroom-link{color:var(--accent);font-weight:700;cursor:pointer}
-.newsroom-calendar-grid{margin:14px 0}
-.newsroom-link{display:inline-block;padding:8px 0;font-size:13px}
-.newsroom :is(input,select,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:600px){.newsroom-filters{grid-template-columns:minmax(0,1fr)}.newsroom-articles,.newsroom-calendar-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* ATLAS · índice de locais, sem coordenadas ou imagens inventadas. */
-.atlas-directory{min-width:0}
-.atlas-directory-links{display:flex;flex-wrap:wrap;gap:10px 20px;margin:12px 0 20px}
-.atlas-directory-links a,.atlas-place-links a{font-size:12px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-.atlas-place-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-.atlas-place-card{background:var(--paper);border:1px solid var(--line2);padding:16px;min-width:0;overflow-wrap:anywhere}
-.atlas-place-card h3{font-family:var(--font-title);font-size:18px;line-height:1.3;color:var(--ink);margin:7px 0}
-.atlas-place-card p{font-size:13px;color:var(--ink2);line-height:1.65;margin:8px 0}
-.atlas-place-links{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2);margin-top:12px;padding-top:12px}
-.atlas-place-links strong{font-size:11px;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase}
-.atlas-directory a:focus-visible,.atlas-directory :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-@media(max-width:600px){.atlas-place-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* 5B — acabamento consultivo: tipografia e cores existentes, sem novas dependências. */
 .area-navigation-ready .tabs-nav>.area-nav-btn{
@@ -8411,19 +8377,6 @@ button,
 .area-navigation-ready .mobile-area-link.active{color:var(--ink)}
 .area-navigation-ready .breadcrumbs{line-height:1.55;letter-spacing:.65px}
 .area-navigation-ready .breadcrumbs .current{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
-.area-navigation-ready .newsroom-head,.area-navigation-ready .atlas-directory .newsroom-head{padding:8px 0 16px;margin-bottom:16px}
-.area-navigation-ready .newsroom-head h2{font-size:clamp(29px,4vw,42px);line-height:1.18;overflow-wrap:anywhere}
-.area-navigation-ready .newsroom-head p,.area-navigation-ready .newsroom-calendar>p{font-size:14px;max-width:74ch;line-height:1.65}
-.area-navigation-ready .newsroom-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
-.area-navigation-ready .newsroom-filters label{font-size:12px;gap:6px}
-.area-navigation-ready .newsroom-filters input,.area-navigation-ready .newsroom-filters select{font-size:14px;padding:10px 12px;background:var(--paper2);border-radius:4px}
-.area-navigation-ready .newsroom-status{color:var(--ink2);font-variant-numeric:tabular-nums}
-.area-navigation-ready :is(.newsroom-article,.newsroom-agenda-card,.atlas-place-card){padding:16px;line-height:1.6}
-.area-navigation-ready :is(.newsroom-article,.newsroom-agenda-card,.atlas-place-card) p{font-size:14px;line-height:1.65}
-.area-navigation-ready :is(.newsroom-meta,.atlas-place-links strong){color:var(--ink2)}
-.area-navigation-ready .atlas-place-links a,.area-navigation-ready .atlas-directory-links a,.area-navigation-ready .newsroom-link{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
-.area-navigation-ready .atlas-place-links a{align-self:flex-start;padding-block:4px;font-size:13px}
-.area-navigation-ready .atlas-directory-links a,.area-navigation-ready .newsroom-link{display:inline-flex;align-items:center;min-height:44px}
 @media(min-width:901px){
   .area-navigation-ready .mobile-area-link{min-height:42px;padding:10px 15px;line-height:1.5;font-size:13px;overflow-wrap:anywhere}
   .area-navigation-ready .mobile-area-group h3{margin-inline:15px;line-height:1.4}
@@ -8434,24 +8387,17 @@ button,
   .area-navigation-ready .mobile-area-link{font-size:14px;line-height:1.5;min-height:46px;padding-block:10px}
   .area-navigation-ready .mobile-area-group h3{font-size:12px;letter-spacing:.65px;padding-block:10px 5px}
   .area-navigation-ready .mobile-area-group{margin-bottom:5px;padding-bottom:5px}
-  .area-navigation-ready .newsroom-filters input,.area-navigation-ready .newsroom-filters select{font-size:16px}
-  .area-navigation-ready .newsroom-desk{gap:8px 14px}
 }
 @media(max-width:600px){
   .area-navigation-ready .tabs-nav{
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
     gap:0;padding:0 2px;overflow:visible;scroll-snap-type:none
   }
   .area-navigation-ready .tabs-nav>.area-nav-btn{
     min-width:0;min-height:56px;padding:7px 2px 6px;flex-direction:column;
-    gap:4px;font:700 10px/1.25 var(--font-body);letter-spacing:0;text-transform:none
+    gap:4px;font:700 12px/1.25 var(--font-body);letter-spacing:0;text-transform:none
   }
   .area-navigation-ready .area-nav-icon{font-size:17px}
   .area-navigation-ready .area-nav-label{max-width:100%;white-space:nowrap}
-  .area-navigation-ready .newsroom-filters{grid-template-columns:minmax(0,1fr);gap:10px}
-  .area-navigation-ready .newsroom-head h2{font-size:30px}
-  .area-navigation-ready .newsroom-head{padding-top:4px}
-  .area-navigation-ready :is(.atlas-place-card,.newsroom-article,.newsroom-agenda-card){padding:14px}
-  .area-navigation-ready .atlas-directory-links{gap:0 16px;margin:6px 0 16px}
 }
 @media print{.area-navigation-ready .tabs-nav>.area-nav-btn{display:none!important}}

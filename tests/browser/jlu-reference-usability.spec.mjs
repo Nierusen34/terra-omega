@@ -62,3 +62,24 @@ test("Consulta de campo no editor mantém o campo e a ficha ao retornar",async({
  await expect(editor).toBeVisible();
  await editor.locator("#jluSheetMobileClose").click();
 });
+
+test("Editor consulta armas, armaduras e apetrechos sem aplicar custo automaticamente",async({page})=>{
+ test.setTimeout(120000);
+ await mockJluEditor(page);
+ await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+ await expect(page.locator("#jluSheetQuickEdit")).toBeEnabled({timeout:60000});
+ await page.locator("#jluSheetQuickEdit").click();
+ const editor=page.locator("#jluSheetMobileEditor");
+ await editor.locator("#jluEditGroupJump").selectOption("8");
+ const field=editor.locator('[data-jlu-mobile="Powers Line 1"]'),cost=editor.locator('[data-jlu-mobile="Powers PAX 1"]');
+ const d=page.locator("#jluReferenceDialog");
+ for(const [value,title] of [["Armas à Distância — Arco Composto","Armas à Distância"],["Traje Reforçado com Kevlar","Traje Reforçado com Kevlar"],["Arpéu","Arpéu"]]){
+  await field.fill(value);await cost.fill("9");await field.focus();
+  await editor.locator("#jluEditorReferenceContext").click();
+  await expect(d.locator("[data-ref-detail] h2")).toHaveText(title);
+  await expect(d.locator("[data-ref-detail]")).toContainText("Equipamento");
+  await expect(d.getByRole("button",{name:"Preencher nome na ficha",exact:true})).toHaveCount(0);
+  await d.locator("[data-ref-close]").click();
+  await expect(field).toHaveValue(value);await expect(cost).toHaveValue("9");
+ }
+});
