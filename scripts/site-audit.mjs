@@ -57,7 +57,14 @@ try{
     await page.locator("#"+r.tab+" .sidebar.open").waitFor({state:"visible"});
     report.safeChecks.push("mobile drawer opened");
    }
-   const subButton=page.locator("#"+r.tab+' .sidebar-item[data-sub="'+r.sub+'"]');
+   const hasAreas=await page.locator("html").evaluate(n=>n.classList.contains("area-navigation-ready"));
+   if(hasAreas){
+    const labels=await page.locator(".tabs-nav .area-nav-btn").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-area")));
+    if(labels.join(",")!=="capa,cidade,atlas,universo,campanha")throw Error("Barra de áreas incompleta");
+   }
+   const subButton=mobile&&hasAreas
+     ?page.locator("#"+r.tab+' .mobile-area-link[data-destination-tab="'+r.tab+'"][data-destination-sub="'+r.sub+'"]')
+     :page.locator("#"+r.tab+' .sidebar-item[data-sub="'+r.sub+'"]');
    await subButton.click({timeout:8000});
    await page.locator("#"+r.sub+".active").waitFor({state:"visible"});
    await page.waitForFunction(expected=>window.TerraOmegaApp?.router?.current()===expected,r.route,{timeout:8000});
