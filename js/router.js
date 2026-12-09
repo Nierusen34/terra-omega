@@ -14,29 +14,150 @@ var lastTabNavigation = null;
 var lastWarning = {key:'',at:0};
 
 var SECTION_ROUTES = [
-  {route:'/capa',tab:'tab-home',sub:'sub-capa-visao',title:'Capa · Visão Geral'},
-  {route:'/capa/quadrinhos',tab:'tab-home',sub:'sub-capa-quadrinhos',title:'Capa · Quadrinhos'},
-  {route:'/capa/ficha',tab:'tab-home',sub:'sub-capa-ficha',title:'Capa · Ficha JLU'},
-  {route:'/cidade/visao-geral',tab:'tab-city',sub:'sub-visao',title:'Cidade · Visão Geral'},
-  {route:'/cidade/distritos',tab:'tab-city',sub:'sub-distritos',title:'Cidade · Distritos'},
-  {route:'/cidade/historia',tab:'tab-city',sub:'sub-historia',title:'Cidade · História'},
-  {route:'/cidade/cultura',tab:'tab-city',sub:'sub-cultura',title:'Cidade · Cultura'},
-  {route:'/cidade/eventos',tab:'tab-city',sub:'sub-eventos',title:'Cidade · Eventos'},
-  {route:'/mapas/visao-geral',tab:'tab-maps',sub:'sub-mapa-detalhado',title:'Mapas · Visão Geral'},
-  {route:'/mapas/transporte',tab:'tab-maps',sub:'sub-mapa-transporte',title:'Mapas · Transporte'},
-  {route:'/mapas/nacional',tab:'tab-maps',sub:'sub-mapa-nacional',title:'Mapas · Nacional'},
-  {route:'/mapas/criminalidade',tab:'tab-maps',sub:'sub-mapa-criminal',title:'Mapas · Criminalidade'},
-  {route:'/transporte/internas',tab:'tab-transport',sub:'sub-dist-internas',title:'Transporte · Internas'},
-  {route:'/transporte/cidades',tab:'tab-transport',sub:'sub-cidades-externas',title:'Transporte · Cidades Externas'},
-  {route:'/transporte/sistema',tab:'tab-transport',sub:'sub-sistema-transporte',title:'Transporte · Sistema'},
-  {route:'/universo/visao-geral',tab:'tab-terraz',sub:'sub-universo-visao',title:'Universo · Visão Geral'},
-  {route:'/universo/personagens',tab:'tab-terraz',sub:'sub-tz-personagens',title:'Universo · Personagens'},
-  {route:'/universo/linha-do-tempo',tab:'tab-terraz',sub:'sub-tz-timeline',title:'Universo · Linha do Tempo'},
-  {route:'/universo/equipes',tab:'tab-terraz',sub:'sub-tz-equipes',title:'Universo · Equipes'},
-  {route:'/universo/organizacoes',tab:'tab-terraz',sub:'sub-tz-organizacoes',title:'Universo · Organizações'},
-  {route:'/universo/relacoes',tab:'tab-terraz',sub:'sub-tz-relacoes',title:'Universo · Relações'},
-  {route:'/universo/sessoes',tab:'tab-terraz',sub:'sub-tz-sessoes',title:'Universo · Sessões'}
+  {
+    "route": "/capa",
+    "tab": "tab-home",
+    "sub": "sub-capa-visao",
+    "title": "Capa · Visão Geral"
+  },
+  {
+    "route": "/capa/quadrinhos",
+    "tab": "tab-home",
+    "sub": "sub-capa-quadrinhos",
+    "title": "Capa · Quadrinhos"
+  },
+  {
+    "route": "/cidade/visao-geral",
+    "tab": "tab-city",
+    "sub": "sub-visao",
+    "title": "Cidade · Visão Geral"
+  },
+  {
+    "route": "/cidade/distritos",
+    "tab": "tab-city",
+    "sub": "sub-distritos",
+    "title": "Cidade · Distritos"
+  },
+  {
+    "route": "/cidade/historia",
+    "tab": "tab-city",
+    "sub": "sub-historia",
+    "title": "Cidade · História"
+  },
+  {
+    "route": "/cidade/cultura",
+    "tab": "tab-city",
+    "sub": "sub-cultura",
+    "title": "Cidade · Cultura e Sociedade"
+  },
+  {
+    "route": "/cidade/eventos",
+    "tab": "tab-city",
+    "sub": "sub-eventos",
+    "title": "Cidade · Calendário de Eventos"
+  },
+  {
+    "route": "/atlas/vanguard-bay",
+    "tab": "tab-maps",
+    "sub": "sub-mapa-detalhado",
+    "title": "Atlas · Mapa de Vanguard Bay"
+  },
+  {
+    "route": "/atlas/nacional",
+    "tab": "tab-maps",
+    "sub": "sub-mapa-nacional",
+    "title": "Atlas · Mapa Nacional"
+  },
+  {
+    "route": "/atlas/criminalidade",
+    "tab": "tab-maps",
+    "sub": "sub-mapa-criminal",
+    "title": "Atlas · Criminalidade"
+  },
+  {
+    "route": "/atlas/transporte",
+    "tab": "tab-maps",
+    "sub": "sub-mapa-transporte",
+    "title": "Atlas · Malha e Sistema de Transporte"
+  },
+  {
+    "route": "/atlas/deslocamentos",
+    "tab": "tab-maps",
+    "sub": "sub-dist-internas",
+    "title": "Atlas · Distâncias e Deslocamentos"
+  },
+  {
+    "route": "/atlas/viagens",
+    "tab": "tab-maps",
+    "sub": "sub-cidades-externas",
+    "title": "Atlas · Viagens Externas"
+  },
+  {
+    "route": "/universo/visao-geral",
+    "tab": "tab-terraz",
+    "sub": "sub-universo-visao",
+    "title": "Universo · Visão Geral"
+  },
+  {
+    "route": "/universo/personagens",
+    "tab": "tab-terraz",
+    "sub": "sub-tz-personagens",
+    "title": "Universo · Personagens"
+  },
+  {
+    "route": "/universo/equipes",
+    "tab": "tab-terraz",
+    "sub": "sub-tz-equipes",
+    "title": "Universo · Equipes"
+  },
+  {
+    "route": "/universo/organizacoes",
+    "tab": "tab-terraz",
+    "sub": "sub-tz-organizacoes",
+    "title": "Universo · Organizações e Facções"
+  },
+  {
+    "route": "/universo/relacoes",
+    "tab": "tab-terraz",
+    "sub": "sub-tz-relacoes",
+    "title": "Universo · Relações"
+  },
+  {
+    "route": "/universo/linha-do-tempo",
+    "tab": "tab-terraz",
+    "sub": "sub-tz-timeline",
+    "title": "Universo · Linha do Tempo"
+  },
+  {
+    "route": "/campanha",
+    "tab": "tab-campaign",
+    "sub": "sub-campanha-central",
+    "title": "Campanha · Central"
+  },
+  {
+    "route": "/campanha/diario",
+    "tab": "tab-campaign",
+    "sub": "sub-tz-sessoes",
+    "title": "Campanha · Diário da Campanha"
+  },
+  {
+    "route": "/campanha/ficha",
+    "tab": "tab-campaign",
+    "sub": "sub-capa-ficha",
+    "title": "Campanha · Ficha JLU"
+  }
 ];
+var SECTION_ALIASES = {
+  "/mapas/visao-geral": "/atlas/vanguard-bay",
+  "/mapas/transporte": "/atlas/transporte",
+  "/mapas/nacional": "/atlas/nacional",
+  "/mapas/criminalidade": "/atlas/criminalidade",
+  "/transporte/internas": "/atlas/deslocamentos",
+  "/transporte/cidades": "/atlas/viagens",
+  "/transporte/sistema": "/atlas/transporte",
+  "/universo/sessoes": "/campanha/diario",
+  "/capa/ficha": "/campanha/ficha"
+};
 
 function slugify(value){
   return String(value || '')
@@ -93,7 +214,9 @@ function routeForSection(tab,sub){
 
 function sectionForRoute(route){
   route=normalizeRoute(route);
-  return SECTION_ROUTES.find(function(item){ return item.route === route; }) || null;
+  var canonical=SECTION_ALIASES[route]||route;
+  var match=SECTION_ROUTES.find(function(item){return item.route===canonical;});
+  return match?Object.assign({},match,{route:route}):null;
 }
 
 function findCharacterBySlug(slug){
@@ -237,7 +360,7 @@ function parseRoute(route){
   if(first === 'universo' && parts[1] === 'personagens' && parts[2]){
     return {kind:'character',route:'/personagens/'+slugify(parts[2]),slug:slugify(parts[2]),title:'Personagem'};
   }
-  if(first === 'universo' && parts[1] === 'sessoes' && parts[2]){
+  if((first === 'universo' && parts[1] === 'sessoes' || first==='campanha' && parts[1]==='diario') && parts[2]){
     return {kind:'session',route:'/sessoes/'+encodePart(parts[2]),id:parts[2],title:'Sessão'};
   }
   if(first === 'universo' && parts[1] === 'equipes' && parts[2]){
@@ -246,7 +369,7 @@ function parseRoute(route){
   if(first === 'universo' && parts[1] === 'organizacoes' && parts[2]){
     return {kind:'organization',route:'/organizacoes/'+slugify(parts[2]),slug:slugify(parts[2]),title:'Organização'};
   }
-  if(first === 'transporte' && parts[1] === 'cidades' && parts[2]){
+  if((first === 'transporte' && parts[1] === 'cidades' || first==='atlas' && parts[1]==='viagens') && parts[2]){
     return {kind:'city',route:'/cidades/'+slugify(parts[2]),slug:slugify(parts[2]),title:'Cidade'};
   }
   if(first === 'cidade' && parts[1] === 'distritos' && parts[2]){
@@ -413,7 +536,7 @@ function applyRoute(route,options){
     }
 
     if(parsed.kind === 'session'){
-      navigateSection('tab-terraz','sub-tz-sessoes');
+      navigateSection('tab-campaign','sub-tz-sessoes');
       var session=findSession(parsed.id);
       if(session){
         var canonical='/sessoes/'+encodePart(session.id || parsed.id);
@@ -464,7 +587,7 @@ function applyRoute(route,options){
     }
 
     if(parsed.kind === 'city'){
-      navigateSection('tab-transport','sub-cidades-externas');
+      navigateSection('tab-maps','sub-cidades-externas');
       var city=findCityBySlug(parsed.slug);
       if(city){
         var cityRoute='/cidades/'+slugify(city.city);

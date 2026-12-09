@@ -13,7 +13,7 @@ var paperConfig = {
     title:'Dossiê <span class="city">Central</span>',
     subtitle:'Terra Omega · Arquivo central do Universo Oblívio',
     section:'Arquivo de Continuidade · Terra Omega',
-    footer:'UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.1 · JAN 2027',
+    footer:'UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.3 · JAN 2027',
     edition:'✦ Arquivo Central ✦',
     context:'Terra Omega · Universo Oblívio',
     issue:'Continuidade Narrativa'
@@ -22,7 +22,7 @@ var paperConfig = {
     title:'O Farol de <span class="city">Vanguard</span>',
     subtitle:'"A verdade ilumina a Cidade Dourada"',
     section:'Dossiê Completo Universo',
-    footer:'O FAROL DE VANGUARD · Dossiê Especial · v2.1 · Jan 2027',
+    footer:'O FAROL DE VANGUARD · Dossiê Especial · v2.3 · Jan 2027',
     edition:'✦ Edição Especial ✦',
     context:'Fundação 1882 · Cidade Dourada',
     issue:'Nº 145 · Jan/2027'
@@ -40,7 +40,7 @@ var paperConfig = {
     title:'O Diário do <span class="city">Cais</span>',
     subtitle:'"O jornal do povo trabalhador"',
     section:'Caderno Cotidiano · Transporte & Serviço',
-    footer:'O DIÁRIO DO CAIS · Caderno de Serviço · v2.1 · Jan 2027',
+    footer:'O DIÁRIO DO CAIS · Caderno de Serviço · v2.3 · Jan 2027',
     edition:'Caderno Cotidiano',
     context:'O jornal do povo trabalhador',
     issue:'Transporte & Serviço'
@@ -320,8 +320,11 @@ document.querySelectorAll('.tab-btn').forEach(function(btn){
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media){
       window.TerraOmegaApp.media.hydrate(el.querySelector('.sub-content.active') || el);
     }
+    var activeSub=el?.querySelector('.sidebar-item.active');
+    publication=activeSub?.dataset.publication||publication;
+    if(t==='tab-maps')el.classList.toggle('map-broadcast-tab',publication==='vbn');
     applyPaper(p, publication);
-    syncGlobalSidebar(t, null);
+    syncGlobalSidebar(t, activeSub?.dataset.sub||null);
     closeDrawer();
     window.scrollTo(0,0);
   });
@@ -338,6 +341,10 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media) window.TerraOmegaApp.media.hydrate(el);
     if(t === 'sub-capa-quadrinhos') ensureComicReader().catch(function(error){ console.error('Terra Omega Comics:',error); });
     if(t === 'sub-capa-ficha') ensureJluSheet().catch(function(error){ console.error('Terra Omega JLU Sheet:',error); });
+    var tabBtn=document.querySelector('.tab-btn[data-tab="'+parent.id+'"]');
+    var publication=item.dataset.publication||tabBtn?.dataset.publication||'oblivio';
+    if(parent.id==='tab-maps')parent.classList.toggle('map-broadcast-tab',publication==='vbn');
+    applyPaper(tabBtn?.dataset.paper||'oblivio',publication);
     var crumb = parent.querySelector('.breadcrumbs .current');
     if(crumb) crumb.textContent = item.textContent.replace(/[^\w\sÀ-ÿ]/g,'').trim();
     syncGlobalSidebar(parent.id, t);
@@ -347,28 +354,16 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
   });
 });
 
-var globalStructure = [
-  { id:'tab-home', icon:'📰', label:'Capa', subs:[
-    {id:'sub-capa-visao', label:'Visão Geral'},{id:'sub-capa-quadrinhos', label:'Quadrinhos'},{id:'sub-capa-ficha', label:'Ficha JLU'}
-  ] },
-  { id:'tab-city', icon:'🏛️', label:'Cidade', subs:[
-    {id:'sub-visao', label:'Visão Geral'},{id:'sub-distritos', label:'Distritos'},
-    {id:'sub-historia', label:'História'},{id:'sub-cultura', label:'Cultura'},{id:'sub-eventos', label:'Eventos'}
-  ]},
-  { id:'tab-maps', icon:'🗺️', label:'Mapas', subs:[
-    {id:'sub-mapa-detalhado', label:'Visão Geral'},
-    {id:'sub-mapa-transporte', label:'Transporte'},
-    {id:'sub-mapa-nacional', label:'Mapa Nacional'},
-    {id:'sub-mapa-criminal', label:'Criminalidade'}
-  ]},
-  { id:'tab-transport', icon:'🚋', label:'Transporte', subs:[
-    {id:'sub-dist-internas', label:'Internas'},{id:'sub-cidades-externas', label:'Externas'},{id:'sub-sistema-transporte', label:'Sistema'}
-  ]},
-  { id:'tab-terraz', icon:'🌌', label:'Universo', subs:[
-    {id:'sub-universo-visao', label:'Visão Geral'},{id:'sub-tz-personagens', label:'Personagens'},
-    {id:'sub-tz-timeline', label:'Linha do Tempo'},{id:'sub-tz-equipes', label:'Equipes'},{id:'sub-tz-organizacoes', label:'Organizações'},{id:'sub-tz-relacoes', label:'Relações'},{id:'sub-tz-sessoes', label:'Sessões'}
-  ]}
-];
+// Build the global index from the same DOM as the tab and local navigation.
+var globalStructure=Array.from(document.querySelectorAll(".tabs-nav .tab-btn")).map(function(btn){
+  var id=btn.dataset.tab,root=document.getElementById(id);
+  var label=btn.textContent.trim().replace(/^\S+\s+/,"");
+  var icon=btn.textContent.trim().split(/\s+/)[0];
+  return {id:id,icon:icon,label:label,subs:Array.from(root.querySelectorAll(".sidebar-item")).map(function(sub){
+    var iconEl=sub.querySelector(".ico");
+    return {id:sub.dataset.sub,label:sub.textContent.replace(iconEl?iconEl.textContent:"","").trim()};
+  })};
+});
 
 function buildGlobalSidebar(){
   var sidebar = document.getElementById('globalSidebar');
@@ -386,7 +381,7 @@ function buildGlobalSidebar(){
     }
     html += '</div>';
   });
-  html += '<div class="gs-footer">Universo Oblívio · Terra Omega · v2.1<br>Jan 2027</div>';
+  html += '<div class="gs-footer">Universo Oblívio · Terra Omega · v2.3<br>Jan 2027</div>';
   sidebar.innerHTML = html;
   sidebar.querySelectorAll('.gs-group-btn').forEach(function(btn){
     btn.addEventListener('click', function(){

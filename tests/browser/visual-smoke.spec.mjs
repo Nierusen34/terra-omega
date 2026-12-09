@@ -119,7 +119,7 @@ test("todas as rotas principais e deep links essenciais permanecem navegáveis",
     ["/mapas/criminalidade","#sub-mapa-criminal.active"],
     ["/transporte/internas","#sub-dist-internas.active"],
     ["/transporte/cidades","#sub-cidades-externas.active"],
-    ["/transporte/sistema","#sub-sistema-transporte.active"],
+    ["/transporte/sistema","#sub-mapa-transporte.active #sub-sistema-transporte"],
     ["/universo/visao-geral","#sub-universo-visao.active"],
     ["/universo/personagens","#sub-tz-personagens.active"],
     ["/universo/linha-do-tempo","#sub-tz-timeline.active"],
@@ -1375,4 +1375,36 @@ test("Novas relações de Vanguard Bay preservam vínculos confirmados e isolame
   expect(check.school).toMatchObject({label:"ex-colegas de escola",type:"other"});
   expect(check.dislike).toMatchObject({directed:true,visibility:"spoiler"});
   expect(check.dislikeHidden).toBe(true);
+});
+
+test("Navegação Atlas e Campanha preserva rotas, conteúdo e identidades editoriais",async({page})=>{
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(()=>!!window.TerraOmegaApp?.router)).toBe(true);
+  await expect(page.locator(".tabs-nav .tab-btn")).toHaveCount(5);
+  await expect(page.locator(".tabs-nav .tab-btn")).toHaveText([/Capa/,/Cidade/,/Atlas/,/Universo/,/Campanha/]);
+  await expect(page.locator(".sidebar-item")).toHaveCount(22);
+  const routes=[
+    ["/atlas/vanguard-bay","#tab-maps","#sub-mapa-detalhado","vbn"],
+    ["/atlas/nacional","#tab-maps","#sub-mapa-nacional","vbn"],
+    ["/atlas/criminalidade","#tab-maps","#sub-mapa-criminal","vbn"],
+    ["/atlas/transporte","#tab-maps","#sub-mapa-transporte","vbn"],
+    ["/atlas/deslocamentos","#tab-maps","#sub-dist-internas","cais"],
+    ["/atlas/viagens","#tab-maps","#sub-cidades-externas","cais"],
+    ["/campanha","#tab-campaign","#sub-campanha-central","oblivio"],
+    ["/campanha/diario","#tab-campaign","#sub-tz-sessoes","oblivio"],
+    ["/campanha/ficha","#tab-campaign","#sub-capa-ficha","oblivio"]
+  ];
+  for(const [route,tab,sub,pub] of routes){
+    await page.evaluate(r=>window.TerraOmegaApp.router.go(r),route);
+    await expect(page.locator(tab)).toHaveClass(/active/);
+    await expect(page.locator(sub)).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-publication",pub);
+  }
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/transporte/sistema"));
+  await expect(page.locator("#sub-sistema-transporte")).toBeVisible();
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/universo/sessoes"));
+  await expect(page.locator("#tab-campaign #campaignSessions")).toBeVisible();
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/capa/ficha"));
+  await expect(page.locator("#tab-campaign #sub-capa-ficha")).toBeVisible();
+  await expect(page.locator("#campaignHub")).toHaveCount(1);
 });
