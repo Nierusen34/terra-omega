@@ -317,7 +317,6 @@ function ensureEditorialSection(key){
     if(key==='news')script.src='js/news.js';
     else if(key==='places')script.src='js/atlas-places.js';
     else if(key==='cosmology')script.src='js/cosmology.js';
-    else if(key==='missions')script.src='js/missions.js';
     else{reject(new Error('Seção desconhecida'));return;}
     script.addEventListener('load',resolve,{once:true});
     script.addEventListener('error',function(){
@@ -326,7 +325,7 @@ function ensureEditorialSection(key){
     document.head.appendChild(script);
   }).catch(function(error){
     delete editorialLoads[key];
-    var status=document.getElementById(key==='news'?'newsStatus':key==='places'?'atlasPlaceStatus':key==='cosmology'?'cosmologyStatus':'missionStatus');
+    var status=document.getElementById(key==='news'?'newsStatus':key==='places'?'atlasPlaceStatus':'cosmologyStatus');
     if(status)status.textContent='Não foi possível carregar. Reabra a seção para tentar novamente.';
     console.warn('Terra Omega:',error);
   });
@@ -348,7 +347,6 @@ document.querySelectorAll('.tab-btn').forEach(function(btn){
     if(el&&el.querySelector('#sub-noticiario.active'))ensureEditorialSection('news');
     if(el&&el.querySelector('#sub-atlas-locais.active'))ensureEditorialSection('places');
     if(el&&el.querySelector('#sub-cosmologia.active'))ensureEditorialSection('cosmology');
-    if(el&&el.querySelector('#sub-missoes.active'))ensureEditorialSection('missions');
     applyPaper(p, publication);
     syncGlobalSidebar(t, null);
     closeDrawer();
@@ -368,7 +366,6 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
     if(t === 'sub-noticiario') ensureEditorialSection('news');
     if(t === 'sub-atlas-locais') ensureEditorialSection('places');
     if(t === 'sub-cosmologia') ensureEditorialSection('cosmology');
-    if(t === 'sub-missoes') ensureEditorialSection('missions');
     if(t === 'sub-capa-quadrinhos') ensureComicReader().catch(function(error){ console.error('Terra Omega Comics:',error); });
     if(t === 'sub-capa-ficha') ensureJluSheet().catch(function(error){ console.error('Terra Omega JLU Sheet:',error); });
     var crumb = parent.querySelector('.breadcrumbs .current');
@@ -415,7 +412,6 @@ var globalStructure = [
   ]},
   {id:'campanha',icon:'🎲',label:'Campanha',subs:[
     {tab:'tab-terraz',id:'sub-tz-sessoes',label:'Sessões'},
-    {tab:'tab-terraz',id:'sub-missoes',label:'Missões'},
     {tab:'tab-home',id:'sub-capa-ficha',label:'Ficha JLU'}
   ]}
 ];

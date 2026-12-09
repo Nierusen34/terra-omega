@@ -38,8 +38,7 @@ var SECTION_ROUTES = [
   {route:'/universo/organizacoes',tab:'tab-terraz',sub:'sub-tz-organizacoes',title:'Universo · Organizações'},
   {route:'/universo/relacoes',tab:'tab-terraz',sub:'sub-tz-relacoes',title:'Universo · Relações'},
   {route:'/universo/cosmologia',tab:'tab-terraz',sub:'sub-cosmologia',title:'Universo · Cosmologia'},
-  {route:'/universo/sessoes',tab:'tab-terraz',sub:'sub-tz-sessoes',title:'Campanha · Sessões'},
-  {route:'/campanha/missoes',tab:'tab-terraz',sub:'sub-missoes',title:'Campanha · Missões'}
+  {route:'/universo/sessoes',tab:'tab-terraz',sub:'sub-tz-sessoes',title:'Campanha · Sessões'}
 ];
 
 function slugify(value){

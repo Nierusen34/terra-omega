@@ -38,7 +38,7 @@ test("índice mobile permite alternar áreas sem etapas intermediárias",async({
     await expect(menu).toHaveAttribute("aria-expanded","true");
     const drawer=page.locator(".tab-content.active .sidebar.open");
     await expect(drawer.locator(".mobile-area-group")).toHaveCount(5);
-    await expect(drawer.locator(".mobile-area-link")).toHaveCount(26);
+    await expect(drawer.locator(".mobile-area-link")).toHaveCount(25);
     await drawer.locator('[data-destination-sub="'+sub+'"]').click();
     await expect.poll(()=>route(page)).toBe(path);
     await expect(menu).toHaveAttribute("aria-expanded","false");
@@ -71,7 +71,7 @@ test("Atlas e Campanha compartilham menu contextual, trilha e títulos",async({p
   await expect(crumb()).toContainText("Campanha");
   await expect(page).toHaveTitle("Campanha · Sessões · Terra Omega");
   if(info.project.name==="desktop-chromium"){
-    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(3);
+    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(2);
     await active().locator('.mobile-area-link[data-destination-sub="sub-capa-ficha"]').click();
     await expect.poll(()=>route(page)).toBe("/capa/ficha");
     await expect(crumb()).toContainText("Campanha");

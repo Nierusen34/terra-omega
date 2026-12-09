@@ -787,7 +787,7 @@
   </div>
   <div class="home-protagonists-grid" id="homeProtagonistsGrid" aria-live="polite"></div>
 </section>
-<section class="campaign-hub" id="campaignHub" aria-labelledby="campaignHubTitle"><div class="campaign-hub-heading"><div><div class="home-protagonists-kicker">✦ Continuidade da campanha</div><h3 id="campaignHubTitle">Central da campanha</h3><p>Últimas sessões públicas, personagens e acontecimentos registrados. Sem conteúdo exclusivo do Mestre.</p></div><div class="campaign-hub-shortcuts"><button type="button" id="campaignHubJournal">Diário de sessões →</button><a href="#/campanha/missoes">Missões →</a></div></div><div id="campaignHubContent" aria-live="polite"></div></section>
+<section class="campaign-hub" id="campaignHub" aria-labelledby="campaignHubTitle"><div class="campaign-hub-heading"><div><div class="home-protagonists-kicker">✦ Continuidade da campanha</div><h3 id="campaignHubTitle">Central da campanha</h3><p>Últimas sessões públicas, personagens e acontecimentos registrados. Sem conteúdo exclusivo do Mestre.</p></div><button type="button" id="campaignHubJournal">Diário de sessões →</button></div><div id="campaignHubContent" aria-live="polite"></div></section>
 <div class="stats-row">
 <div class="stat-card"><span data-edit-id="tz-0005" data-legacy-edit-id="e_4" class="stat-num">2.06M</span><span data-edit-id="tz-0006" data-legacy-edit-id="e_5" class="stat-label">Habitantes</span></div>
 <div class="stat-card"><span data-edit-id="tz-0007" data-legacy-edit-id="e_6" class="stat-num">7</span><span data-edit-id="tz-0008" data-legacy-edit-id="e_7" class="stat-label">Distritos</span></div>
@@ -1330,7 +1330,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <button class="sidebar-item" data-sub="sub-tz-relacoes"><span class="ico">🔗</span>Relações</button>
 <button class="sidebar-item" data-sub="sub-cosmologia"><span class="ico">✦</span>Cosmologia</button>
 <button class="sidebar-item" data-sub="sub-tz-sessoes"><span class="ico">📓</span>Sessões</button>
-<button class="sidebar-item" data-sub="sub-missoes"><span class="ico">🎯</span>Missões</button>
 </div>
 <div class="content-area">
 
@@ -1696,25 +1695,9 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
-<div class="sub-content" id="sub-missoes">
-<section class="mission-directory" aria-labelledby="missionTitle">
-<header class="newsroom-head"><span class="newsroom-kicker">UNIVERSO OBLÍVIO · CENTRAL DA CAMPANHA</span><h2 id="missionTitle">Missões</h2><p>Acompanhe os objetivos e aventuras oficialmente divulgados aos jogadores.</p></header>
-<div class="atlas-directory-links"><a href="#/universo/sessoes">Diário de Sessões →</a><a href="#/atlas/pontos-de-interesse">Pontos de Interesse →</a><button type="button" id="missionMasterBtn" hidden>Gerenciar objetivos privados no Painel do Mestre</button></div>
-<div class="mission-overview" id="missionOverview" aria-label="Resumo das missões públicas"></div>
-<div class="newsroom-filters">
-<label>Buscar missão<input id="missionSearch" type="search" autocomplete="off" placeholder="Título ou objetivo"></label>
-<label>Tipo<select id="missionType"><option value="">Todos os tipos</option><option value="main">Principal</option><option value="side">Secundária</option><option value="individual">Individual</option></select></label>
-<label>Estado<select id="missionState"><option value="">Todos os estados</option><option value="available">Disponível</option><option value="active">Em andamento</option><option value="paused">Pausada</option><option value="completed">Concluída</option><option value="failed">Não concluída</option></select></label>
-</div>
-<p id="missionStatus" class="newsroom-status" role="status" aria-live="polite">Carregando missões…</p>
-<div id="missionResults" class="mission-grid"></div>
-<p class="mission-footnote">O progresso indica objetivos narrativos registrados, não uma regra do Sistema Entropia. O catálogo público não apresenta planos ocultos, recompensas não reveladas ou objetivos privados.</p>
-</section></div>
-
 <div class="sub-content" id="sub-tz-sessoes">
 <div class="section-title">📓 Diário da Campanha</div>
 <div class="info-box"><div class="label">🗂 Histórico vivo</div>Registre sessões reais da campanha com personagens, locais e consequências. Esta área começa vazia para não transformar acontecimentos de lore em sessões sem confirmação.</div>
-<div class="atlas-directory-links"><a href="#/campanha/missoes">Consultar missões da campanha →</a></div>
 <div class="campaign-toolbar">
   <span id="campaignSessionCount">0 sessões registradas</span>
   <button id="addSessionBtn" class="campaign-add-btn" disabled>＋ Registrar sessão</button>
