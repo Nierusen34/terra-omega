@@ -1,9 +1,23 @@
 # Escopo do Dossiê Terra Omega
 
-Diretriz reafirmada pelo responsável em 08/12/2026: o site é uma ferramenta de consulta e documentação do Universo Oblívio, não uma mesa virtual ou sistema de condução de partidas.
+Diretriz reafirmada pelo responsável em 08/12/2026: o site é uma ferramenta de consulta e documentação do Universo Oblívio, não uma mesa virtual ou sistema de condução de partidas. Priorizar fluidez, leveza, estabilidade e consulta intuitiva no navegador desktop, celular e PWA.
 
-- Retirada integral da expansão Missões (4D), inclusive rota, interface, dados vazios, atalhos, cache e testes específicos. Preservados Diário de Sessões, Ficha JLU e Painel do Mestre preexistentes.
-- Permanecem as expansões de consulta: Noticiário, Pontos de Interesse e Cosmologia.
-- Mistérios, se mantidos no roadmap, devem funcionar exclusivamente como arquivo narrativo de consulta, com registros autorizados e separação entre informação pública e conteúdo do Mestre. Não implementar rastreamento de investigação, tarefas, progresso, condições de sucesso, recompensas ou mecânicas de mesa.
-- Não expandir para VTT, iniciativa, combate, fichas interativas adicionais, controle de turnos ou automações de jogo sem solicitação explícita. A ficha JLU já existente permanece como ferramenta de referência.
-- Antes de publicar, executar a auditoria cumulativa e confirmar compatibilidade dos endereços existentes. Nenhuma mudança de produção nesta revisão de escopo.
+## Estrutura aprovada (24 destinos)
+- Capa: Visão Geral, Quadrinhos.
+- Cidade: Visão Geral, Distritos, História, Cultura, Eventos, Noticiário.
+- Atlas: Mapa de Vanguard Bay, Mapa de Transporte, Mapa Nacional, Criminalidade, Pontos de Interesse, Distâncias Internas, Cidades Externas, Sistema de Transporte.
+- Universo: Visão Geral, Personagens, Linha do Tempo, Equipes, Organizações, Relações.
+- Campanha: Sessões, Ficha JLU.
+
+## Remoções e preservação
+- Missões (4D) e Cosmologia (4C) integralmente retiradas: rotas, interfaces, módulos, arquivos de dados redundantes, estilos, cache e testes específicos.
+- Mistérios (4E) cancelado; não criar seção independente. Pistas e revelações privadas continuam no Painel do Mestre existente.
+- Os fatos cosmológicos continuam nas fontes originais (Visão Geral do Universo e Linha do Tempo); nenhum registro canônico é apagado.
+- Permanecem Noticiário e Pontos de Interesse, com carregamento sob demanda. Preservados Diário de Sessões, Ficha JLU, Grafo de Relações, Painel do Mestre, dados canônicos, imagens, privacidade e links anteriores.
+- Não expandir para VTT, iniciativa, combate, controle de turnos, tarefas, progresso de missão, recompensas ou automações de jogo sem solicitação explícita.
+
+## Próxima etapa: auditoria e refinamento
+- Priorizar aprofundamento de áreas existentes em vez de novas seções.
+- Manter o orçamento máximo de 40 scripts no carregamento inicial; evitar novos módulos no boot e dependências desnecessárias. Verificar a atualização do service worker e descarte de caches antigos.
+- Validar navegação e retorno, busca, links, grafo, carregamento de imagens, leitura, responsividade, PWA e desempenho; comparar métricas reais antes/depois sem alegar ganhos não medidos.
+- Executar auditoria cumulativa desktop e mobile antes de integrar/publicar. Sem alteração de produção nesta revisão de escopo.

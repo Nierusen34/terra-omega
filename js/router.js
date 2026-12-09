@@ -37,7 +37,6 @@ var SECTION_ROUTES = [
   {route:'/universo/equipes',tab:'tab-terraz',sub:'sub-tz-equipes',title:'Universo · Equipes'},
   {route:'/universo/organizacoes',tab:'tab-terraz',sub:'sub-tz-organizacoes',title:'Universo · Organizações'},
   {route:'/universo/relacoes',tab:'tab-terraz',sub:'sub-tz-relacoes',title:'Universo · Relações'},
-  {route:'/universo/cosmologia',tab:'tab-terraz',sub:'sub-cosmologia',title:'Universo · Cosmologia'},
   {route:'/universo/sessoes',tab:'tab-terraz',sub:'sub-tz-sessoes',title:'Campanha · Sessões'}
 ];
 
