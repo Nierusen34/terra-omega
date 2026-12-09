@@ -2666,6 +2666,33 @@ async function checkPortraitMetadataCache(){
 }
 await checkPortraitMetadataCache();
 
+async function checkImmutablePdfAndPublicHealth(){
+  const sw=read("sw.js"),scope="https://example.test/project/";
+  const self={registration:{scope},location:{origin:"https://example.test"},addEventListener(){}};
+  let stored=null,fetches=0;
+  const response={ok:true,headers:{get:()=>""},clone(){return this;}};
+  const cache={match:async()=>stored,put:async(key,value)=>{stored=value;}};
+  const policy=new Function("self","URL","caches","fetch",sw+"\nreturn {originalPdfPart,originalPdfCache,privateRequest};")(self,URL,{open:async()=>cache},async()=>{fetches++;return response;});
+  const req={url:scope+"data/jlu-original/part-00.b64",cache:"force-cache",method:"GET",headers:{has:()=>false}};
+  if(!policy.originalPdfPart(new URL(req.url))||policy.originalPdfPart(new URL(scope+"data/jlu-original/part-16.b64"))||policy.originalPdfPart(new URL(req.url+"?v=1"))||policy.originalPdfPart(new URL("https://other.test/data/jlu-original/part-00.b64"))){fail("PWA: limite das partes oficiais");return;}
+  await policy.originalPdfCache(req);await policy.originalPdfCache(req);
+  if(fetches!==1){fail("PWA: PDF oficial foi baixado novamente");return;}
+  await policy.originalPdfCache({...req,cache:"reload"});
+  if(fetches!==2||!policy.privateRequest({...req,headers:{has:()=>true}},new URL(req.url))){fail("PWA: recuperação de cache e isolamento");return;}
+  const sheet=read("js/jlu-sheet.js");
+  if(!sheet.includes('readVerifiedPdf("reload")')||!sheet.includes('hash==="9a85731b155c541119bee1ac30c0c3552311044f62ee171b31a77301bfa5b911"')){fail("PWA: integridade e recuperação do PDF");return;}
+  const backend=read("js/backend-client.js");
+  let calls=0,broken=false;
+  const health=new Function("request",backend.slice(backend.indexOf("var healthPending=null;"),backend.indexOf("async function publicJson("))+";return health;")(async(path,options,auth)=>{calls++;if(path!=="/api/health"||auth!==false||broken)throw Error("mock");return {ok:true};});
+  await Promise.all([health(),health(),health()]);
+  if(calls!==1){fail("Backend: health concorrente não deduplicado");return;}
+  broken=true;try{await health();}catch{}
+  broken=false;await health();
+  if(calls!==3){fail("Backend: health não recupera após falha");return;}
+  pass("PWA: PDF oficial cache-first, reload de recuperação, integridade e health concorrente");
+}
+await checkImmutablePdfAndPublicHealth();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

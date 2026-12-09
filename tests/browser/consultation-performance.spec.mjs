@@ -111,3 +111,17 @@ test("Busca local materializa cronologia antes de procurar texto",async({page})=
   await expect.poll(()=>page.locator("#timelineData .timeline-event").count()).toBeGreaterThan(0);
   await expect.poll(()=>page.locator("#timelineData mark.search-hit").count()).toBeGreaterThan(0);
 });
+
+
+test("PWA preserva parte do PDF oficial em cache e fora da rede",async({page})=>{
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await expect.poll(()=>page.evaluate(async()=>{await navigator.serviceWorker.ready;return Boolean(navigator.serviceWorker.controller);}),{timeout:30000}).toBe(true);
+  const part="data/jlu-original/part-00.b64";
+  const original=await page.evaluate(async path=>(await (await fetch(path,{cache:"force-cache"})).text()).length,part);
+  expect(original).toBeGreaterThan(400000);
+  await page.context().setOffline(true);
+  try{
+    const cached=await page.evaluate(async path=>(await (await fetch(path,{cache:"force-cache"})).text()).length,part);
+    expect(cached).toBe(original);
+  }finally{await page.context().setOffline(false);}
+});

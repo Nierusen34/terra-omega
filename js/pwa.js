@@ -7,6 +7,9 @@ var showToast=core&&core.showToast?core.showToast:function(){};
 var deferredPrompt=null;
 var registration=null;
 var refreshing=false;
+var updatePending=null;
+var lastAutomaticUpdate=0;
+var UPDATE_INTERVAL=60000;
 
 function standalone(){
   return window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches ||
@@ -105,6 +108,17 @@ function syncNetwork(){
   setDisabled("#publishBtn,#adminLoginBtn,[data-admin-action='publish'],#backupExportComplete,#backupExportPublicJson",offline);
   document.dispatchEvent(new CustomEvent("terra-omega:network-changed",{detail:{online:!offline}}));
 }
+function checkUpdate(force){
+  if(!registration||!navigator.onLine)return Promise.resolve();
+  if(updatePending)return updatePending;
+  if(!force&&Date.now()-lastAutomaticUpdate<UPDATE_INTERVAL)return Promise.resolve();
+  lastAutomaticUpdate=Date.now();
+  var pending=registration.update().finally(function(){
+    if(updatePending===pending)updatePending=null;
+  });
+  updatePending=pending;
+  return pending;
+}
 async function register(){
   if(!("serviceWorker" in navigator))return;
   try{
@@ -123,7 +137,8 @@ async function register(){
       if(refreshing)location.reload();
     });
 
-    if(navigator.onLine)registration.update().catch(function(){});
+    // register already checks for updates.
+    lastAutomaticUpdate=Date.now();
   }catch(error){
     console.warn("Terra Omega PWA:",error);
   }
@@ -145,10 +160,12 @@ function setup(){
   });
   document.addEventListener("visibilitychange",function(){
     if(document.visibilityState==="visible"&&navigator.onLine&&registration){
-      registration.update().catch(function(){});
+      checkUpdate(false).catch(function(){});
     }
   });
-  var observer=new MutationObserver(syncNetwork);
+  var observer=new MutationObserver(function(){
+    if(!navigator.onLine)setDisabled("#publishBtn,#adminLoginBtn,[data-admin-action='publish'],#backupExportComplete,#backupExportPublicJson",true);
+  });
   var admin=document.getElementById("adminPanel");
   if(admin)observer.observe(admin,{childList:true,subtree:true});
 }
@@ -164,6 +181,6 @@ window.TerraOmegaApp.pwa={
   isStandalone:standalone,
   isOnline:function(){return navigator.onLine;},
   registration:function(){return registration;},
-  checkUpdate:function(){return registration?registration.update():Promise.resolve();}
+  checkUpdate:function(){return checkUpdate(true);}
 };
 })();

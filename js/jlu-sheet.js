@@ -942,16 +942,24 @@ async function originalPdf(){
   if(pdfOriginal)return pdfOriginal;
   if(originalPdfPromise)return originalPdfPromise;
   originalPdfPromise=(async()=>{
-  const parts=await Promise.all(Array.from({length:16},async (_,i)=>{
-    const res=await fetch("data/jlu-original/part-"+String(i).padStart(2,"0")+".b64",{cache:"force-cache"});
-    if(!res.ok)throw Error("Parte do PDF indisponível: "+i);
-    return (await res.text()).trim();
-  }));
-  const binary=atob(parts.join(""));
-  const bytes=new Uint8Array(binary.length);
-  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
-  if(bytes.length!==5729109||hash!=="9a85731b155c541119bee1ac30c0c3552311044f62ee171b31a77301bfa5b911")throw Error("Integridade do PDF original não conferida.");
+  async function readVerifiedPdf(cacheMode){
+    const parts=await Promise.all(Array.from({length:16},async (_,i)=>{
+      const res=await fetch("data/jlu-original/part-"+String(i).padStart(2,"0")+".b64",{cache:cacheMode});
+      if(!res.ok)throw Error("Parte do PDF indisponível: "+i);
+      return (await res.text()).trim();
+    }));
+    try{
+      const binary=atob(parts.join(""));
+      const bytes=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
+      if(bytes.length===5729109&&hash==="9a85731b155c541119bee1ac30c0c3552311044f62ee171b31a77301bfa5b911")return bytes;
+    }catch(error){}
+    return null;
+  }
+  let bytes=await readVerifiedPdf("force-cache");
+  if(!bytes&&navigator.onLine)bytes=await readVerifiedPdf("reload");
+  if(!bytes)throw Error("Integridade do PDF original não conferida.");
   return pdfOriginal=bytes;
   })().catch(e=>{originalPdfPromise=null;throw e;});
   return originalPdfPromise;
