@@ -17,7 +17,11 @@ function scheduleTableMeasure(){
     // Hidden sections have no layout; measure only tables in the visible page.
     var active=document.querySelector('.tab-content.active .sub-content.active');
     if(!active)return;
-    var widths=Array.from(active.querySelectorAll('.mobile-table-scroll')).map(function(wrapper){
+    var wrappers=Array.from(active.querySelectorAll('.mobile-table-scroll'));
+    document.querySelectorAll('.mobile-table-scroll').forEach(function(wrapper){
+      if(!active.contains(wrapper)&&wrapper.closest('.show,[open]')&&wrapper.getClientRects().length)wrappers.push(wrapper);
+    });
+    var widths=wrappers.map(function(wrapper){
       return [wrapper,wrapper.scrollWidth> wrapper.clientWidth+4];
     });
     widths.forEach(function(pair){pair[0].classList.toggle('is-scrollable',pair[1]);});
