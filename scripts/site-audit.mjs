@@ -1,10 +1,10 @@
 import { chromium } from "@playwright/test";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 
-const base="https://terra-omega-rpg.vercel.app/";
+const base=new URL(process.env.AUDIT_BASE_URL||"https://terra-omega-rpg.vercel.app/").href;
 const targets=(process.env.AUDIT_ROUTE||"/capa,/capa/ficha,/universo/relacoes").split(",").map(x=>x.trim()).filter(Boolean);
 const mobile=process.env.AUDIT_DEVICE==="mobile";
-const out="test-results/site-audit";
+const out="test-results/site-audit/"+(mobile?"mobile":"desktop");
 await mkdir(out,{recursive:true});
 const router=await readFile("js/router.js","utf8");
 const routes=[...router.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)].map(m=>({route:m[1],tab:m[2],sub:m[3],title:m[4]}));
@@ -57,7 +57,15 @@ try{
     await page.locator("#"+r.tab+" .sidebar.open").waitFor({state:"visible"});
     report.safeChecks.push("mobile drawer opened");
    }
-   const subButton=page.locator("#"+r.tab+' .sidebar-item[data-sub="'+r.sub+'"]');
+   const hasAreas=await page.locator("html").evaluate(n=>n.classList.contains("area-navigation-ready"));
+   if(hasAreas){
+    const labels=await page.locator(".tabs-nav .area-nav-btn").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-area")));
+    if(labels.join(",")!=="capa,cidade,atlas,universo,campanha")throw Error("Barra de áreas incompleta");
+   }
+   const contextReady=hasAreas&&await page.locator("#"+r.tab+" .mobile-area-group.context-active").count()===1;
+   const subButton=hasAreas&&(mobile||contextReady)
+     ?page.locator("#"+r.tab+' .mobile-area-link[data-destination-tab="'+r.tab+'"][data-destination-sub="'+r.sub+'"]')
+     :page.locator("#"+r.tab+' .sidebar-item[data-sub="'+r.sub+'"]');
    await subButton.click({timeout:8000});
    await page.locator("#"+r.sub+".active").waitFor({state:"visible"});
    await page.waitForFunction(expected=>window.TerraOmegaApp?.router?.current()===expected,r.route,{timeout:8000});

@@ -16,26 +16,28 @@ var lastWarning = {key:'',at:0};
 var SECTION_ROUTES = [
   {route:'/capa',tab:'tab-home',sub:'sub-capa-visao',title:'Capa · Visão Geral'},
   {route:'/capa/quadrinhos',tab:'tab-home',sub:'sub-capa-quadrinhos',title:'Capa · Quadrinhos'},
-  {route:'/capa/ficha',tab:'tab-home',sub:'sub-capa-ficha',title:'Capa · Ficha JLU'},
+  {route:'/capa/ficha',tab:'tab-home',sub:'sub-capa-ficha',title:'Campanha · Ficha JLU'},
   {route:'/cidade/visao-geral',tab:'tab-city',sub:'sub-visao',title:'Cidade · Visão Geral'},
   {route:'/cidade/distritos',tab:'tab-city',sub:'sub-distritos',title:'Cidade · Distritos'},
   {route:'/cidade/historia',tab:'tab-city',sub:'sub-historia',title:'Cidade · História'},
   {route:'/cidade/cultura',tab:'tab-city',sub:'sub-cultura',title:'Cidade · Cultura'},
   {route:'/cidade/eventos',tab:'tab-city',sub:'sub-eventos',title:'Cidade · Eventos'},
-  {route:'/mapas/visao-geral',tab:'tab-maps',sub:'sub-mapa-detalhado',title:'Mapas · Visão Geral'},
-  {route:'/mapas/transporte',tab:'tab-maps',sub:'sub-mapa-transporte',title:'Mapas · Transporte'},
-  {route:'/mapas/nacional',tab:'tab-maps',sub:'sub-mapa-nacional',title:'Mapas · Nacional'},
-  {route:'/mapas/criminalidade',tab:'tab-maps',sub:'sub-mapa-criminal',title:'Mapas · Criminalidade'},
-  {route:'/transporte/internas',tab:'tab-transport',sub:'sub-dist-internas',title:'Transporte · Internas'},
-  {route:'/transporte/cidades',tab:'tab-transport',sub:'sub-cidades-externas',title:'Transporte · Cidades Externas'},
-  {route:'/transporte/sistema',tab:'tab-transport',sub:'sub-sistema-transporte',title:'Transporte · Sistema'},
+  {route:'/cidade/noticiario',tab:'tab-city',sub:'sub-noticiario',title:'Cidade · Noticiário'},
+  {route:'/mapas/visao-geral',tab:'tab-maps',sub:'sub-mapa-detalhado',title:'Atlas · Mapa de Vanguard Bay'},
+  {route:'/mapas/transporte',tab:'tab-maps',sub:'sub-mapa-transporte',title:'Atlas · Mapa de Transporte'},
+  {route:'/mapas/nacional',tab:'tab-maps',sub:'sub-mapa-nacional',title:'Atlas · Mapa Nacional'},
+  {route:'/mapas/criminalidade',tab:'tab-maps',sub:'sub-mapa-criminal',title:'Atlas · Criminalidade'},
+  {route:'/atlas/pontos-de-interesse',tab:'tab-maps',sub:'sub-atlas-locais',title:'Atlas · Pontos de Interesse'},
+  {route:'/transporte/internas',tab:'tab-transport',sub:'sub-dist-internas',title:'Atlas · Distâncias Internas'},
+  {route:'/transporte/cidades',tab:'tab-transport',sub:'sub-cidades-externas',title:'Atlas · Cidades Externas'},
+  {route:'/transporte/sistema',tab:'tab-transport',sub:'sub-sistema-transporte',title:'Atlas · Sistema de Transporte'},
   {route:'/universo/visao-geral',tab:'tab-terraz',sub:'sub-universo-visao',title:'Universo · Visão Geral'},
   {route:'/universo/personagens',tab:'tab-terraz',sub:'sub-tz-personagens',title:'Universo · Personagens'},
   {route:'/universo/linha-do-tempo',tab:'tab-terraz',sub:'sub-tz-timeline',title:'Universo · Linha do Tempo'},
   {route:'/universo/equipes',tab:'tab-terraz',sub:'sub-tz-equipes',title:'Universo · Equipes'},
   {route:'/universo/organizacoes',tab:'tab-terraz',sub:'sub-tz-organizacoes',title:'Universo · Organizações'},
   {route:'/universo/relacoes',tab:'tab-terraz',sub:'sub-tz-relacoes',title:'Universo · Relações'},
-  {route:'/universo/sessoes',tab:'tab-terraz',sub:'sub-tz-sessoes',title:'Universo · Sessões'}
+  {route:'/universo/sessoes',tab:'tab-terraz',sub:'sub-tz-sessoes',title:'Campanha · Sessões'}
 ];
 
 function slugify(value){

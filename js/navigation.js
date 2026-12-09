@@ -308,6 +308,29 @@ window.TerraOmegaApp.ensureComicStyles=ensureComicStyles;
 window.TerraOmegaApp.ensureComicPhysics=ensureComicPhysics;
 window.TerraOmegaApp.ensureJluSheet=ensureJluSheet;
 
+// Optional public sections load only when opened; their scripts are precached for PWA use.
+var editorialLoads={};
+function ensureEditorialSection(key){
+  if(editorialLoads[key])return editorialLoads[key];
+  editorialLoads[key]=new Promise(function(resolve,reject){
+    var script=document.createElement('script');
+    if(key==='news')script.src='js/news.js';
+    else if(key==='places')script.src='js/atlas-places.js';
+    else{reject(new Error('Seção desconhecida'));return;}
+    script.addEventListener('load',resolve,{once:true});
+    script.addEventListener('error',function(){
+      script.remove();reject(new Error('Falha ao carregar a seção.'));
+    },{once:true});
+    document.head.appendChild(script);
+  }).catch(function(error){
+    delete editorialLoads[key];
+    var status=document.getElementById(key==='news'?'newsStatus':'atlasPlaceStatus');
+    if(status)status.textContent='Não foi possível carregar. Reabra a seção para tentar novamente.';
+    console.warn('Terra Omega:',error);
+  });
+  return editorialLoads[key];
+}
+
 document.querySelectorAll('.tab-btn').forEach(function(btn){
   btn.addEventListener('click', function(){
     var t = btn.getAttribute('data-tab');
@@ -320,6 +343,9 @@ document.querySelectorAll('.tab-btn').forEach(function(btn){
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media){
       window.TerraOmegaApp.media.hydrate(el.querySelector('.sub-content.active') || el);
     }
+    if(el&&el.querySelector('#sub-noticiario.active'))ensureEditorialSection('news');
+    if(el&&el.querySelector('#sub-atlas-locais.active'))ensureEditorialSection('places');
+    if(el&&el.querySelector('#sub-tz-relacoes.active')&&window.TerraOmegaApp.graph)window.TerraOmegaApp.graph.render();
     applyPaper(p, publication);
     syncGlobalSidebar(t, null);
     closeDrawer();
@@ -336,6 +362,8 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
     item.classList.add('active');
     var el = document.getElementById(t); if(el) el.classList.add('active');
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media) window.TerraOmegaApp.media.hydrate(el);
+    if(t === 'sub-noticiario') ensureEditorialSection('news');
+    if(t === 'sub-atlas-locais') ensureEditorialSection('places');
     if(t === 'sub-capa-quadrinhos') ensureComicReader().catch(function(error){ console.error('Terra Omega Comics:',error); });
     if(t === 'sub-capa-ficha') ensureJluSheet().catch(function(error){ console.error('Terra Omega JLU Sheet:',error); });
     var crumb = parent.querySelector('.breadcrumbs .current');
@@ -347,75 +375,208 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
   });
 });
 
+// Presentation groups only: canonical tab/sub IDs remain unchanged.
 var globalStructure = [
-  { id:'tab-home', icon:'📰', label:'Capa', subs:[
-    {id:'sub-capa-visao', label:'Visão Geral'},{id:'sub-capa-quadrinhos', label:'Quadrinhos'},{id:'sub-capa-ficha', label:'Ficha JLU'}
-  ] },
-  { id:'tab-city', icon:'🏛️', label:'Cidade', subs:[
-    {id:'sub-visao', label:'Visão Geral'},{id:'sub-distritos', label:'Distritos'},
-    {id:'sub-historia', label:'História'},{id:'sub-cultura', label:'Cultura'},{id:'sub-eventos', label:'Eventos'}
+  {id:'capa',icon:'📰',label:'Capa',subs:[
+    {tab:'tab-home',id:'sub-capa-visao',label:'Visão Geral'},
+    {tab:'tab-home',id:'sub-capa-quadrinhos',label:'Quadrinhos'}
   ]},
-  { id:'tab-maps', icon:'🗺️', label:'Mapas', subs:[
-    {id:'sub-mapa-detalhado', label:'Visão Geral'},
-    {id:'sub-mapa-transporte', label:'Transporte'},
-    {id:'sub-mapa-nacional', label:'Mapa Nacional'},
-    {id:'sub-mapa-criminal', label:'Criminalidade'}
+  {id:'cidade',icon:'🏛️',label:'Cidade',subs:[
+    {tab:'tab-city',id:'sub-visao',label:'Visão Geral'},
+    {tab:'tab-city',id:'sub-distritos',label:'Distritos'},
+    {tab:'tab-city',id:'sub-historia',label:'História'},
+    {tab:'tab-city',id:'sub-cultura',label:'Cultura'},
+    {tab:'tab-city',id:'sub-eventos',label:'Eventos'},
+    {tab:'tab-city',id:'sub-noticiario',label:'Noticiário'}
   ]},
-  { id:'tab-transport', icon:'🚋', label:'Transporte', subs:[
-    {id:'sub-dist-internas', label:'Internas'},{id:'sub-cidades-externas', label:'Externas'},{id:'sub-sistema-transporte', label:'Sistema'}
+  {id:'atlas',icon:'🗺️',label:'Atlas',subs:[
+    {tab:'tab-maps',id:'sub-mapa-detalhado',label:'Mapa de Vanguard Bay'},
+    {tab:'tab-maps',id:'sub-mapa-transporte',label:'Mapa de Transporte'},
+    {tab:'tab-maps',id:'sub-mapa-nacional',label:'Mapa Nacional'},
+    {tab:'tab-maps',id:'sub-mapa-criminal',label:'Criminalidade'},
+    {tab:'tab-maps',id:'sub-atlas-locais',label:'Pontos de Interesse'},
+    {tab:'tab-transport',id:'sub-dist-internas',label:'Distâncias Internas'},
+    {tab:'tab-transport',id:'sub-cidades-externas',label:'Cidades Externas'},
+    {tab:'tab-transport',id:'sub-sistema-transporte',label:'Sistema de Transporte'}
   ]},
-  { id:'tab-terraz', icon:'🌌', label:'Universo', subs:[
-    {id:'sub-universo-visao', label:'Visão Geral'},{id:'sub-tz-personagens', label:'Personagens'},
-    {id:'sub-tz-timeline', label:'Linha do Tempo'},{id:'sub-tz-equipes', label:'Equipes'},{id:'sub-tz-organizacoes', label:'Organizações'},{id:'sub-tz-relacoes', label:'Relações'},{id:'sub-tz-sessoes', label:'Sessões'}
+  {id:'universo',icon:'🌌',label:'Universo',subs:[
+    {tab:'tab-terraz',id:'sub-universo-visao',label:'Visão Geral'},
+    {tab:'tab-terraz',id:'sub-tz-personagens',label:'Personagens'},
+    {tab:'tab-terraz',id:'sub-tz-timeline',label:'Linha do Tempo'},
+    {tab:'tab-terraz',id:'sub-tz-equipes',label:'Equipes'},
+    {tab:'tab-terraz',id:'sub-tz-organizacoes',label:'Organizações'},
+    {tab:'tab-terraz',id:'sub-tz-relacoes',label:'Relações'}
+  ]},
+  {id:'campanha',icon:'🎲',label:'Campanha',subs:[
+    {tab:'tab-terraz',id:'sub-tz-sessoes',label:'Sessões'},
+    {tab:'tab-home',id:'sub-capa-ficha',label:'Ficha JLU'}
   ]}
 ];
+
+function findNavigationGroup(tab, sub){
+  return globalStructure.find(function(group){
+    return group.subs.some(function(item){return item.tab===tab && item.id===sub;});
+  }) || globalStructure.find(function(group){
+    return group.subs.some(function(item){return item.tab===tab;});
+  }) || null;
+}
+
+function openIndexDestination(tab, sub){
+  var tabBtn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+  var tabContent = document.getElementById(tab);
+  if(!tabBtn || !tabContent) return;
+  var subBtn = tabContent.querySelector('.sidebar-item[data-sub="' + sub + '"]');
+  if(!subBtn) return;
+  if(!tabBtn.classList.contains('active')) tabBtn.click();
+  subBtn.click();
+}
 
 function buildGlobalSidebar(){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
   var html = '<div class="gs-title">📑 Índice</div>';
   globalStructure.forEach(function(group){
+    var first=group.subs[0];
     html += '<div class="gs-group" data-group="' + group.id + '">';
-    html += '<button class="gs-group-btn" data-tab="' + group.id + '"><span style="margin-right:6px">' + group.icon + '</span>' + group.label + '</button>';
-    if(group.subs.length > 0){
-      html += '<div class="gs-sub">';
-      group.subs.forEach(function(sub){
-        html += '<button class="gs-sub-btn" data-tab="' + group.id + '" data-sub="' + sub.id + '">' + sub.label + '</button>';
-      });
-      html += '</div>';
-    }
-    html += '</div>';
+    html += '<button type="button" class="gs-group-btn" data-tab="' + first.tab + '" data-sub="' + first.id + '" aria-expanded="false"><span style="margin-right:6px">' + group.icon + '</span>' + group.label + '</button>';
+    html += '<div class="gs-sub">';
+    group.subs.forEach(function(sub){
+      html += '<button type="button" class="gs-sub-btn" data-tab="' + sub.tab + '" data-sub="' + sub.id + '">' + sub.label + '</button>';
+    });
+    html += '</div></div>';
   });
   html += '<div class="gs-footer">Universo Oblívio · Terra Omega · v2.1<br>Jan 2027</div>';
   sidebar.innerHTML = html;
-  sidebar.querySelectorAll('.gs-group-btn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var tab = btn.getAttribute('data-tab');
-      var tabBtn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
-      if(tabBtn) tabBtn.click();
+  sidebar.querySelectorAll('.gs-group-btn,.gs-sub-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      openIndexDestination(btn.getAttribute('data-tab'),btn.getAttribute('data-sub'));
     });
   });
-  sidebar.querySelectorAll('.gs-sub-btn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var tab = btn.getAttribute('data-tab');
-      var sub = btn.getAttribute('data-sub');
-      var tabBtn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
-      if(tabBtn) tabBtn.click();
-      setTimeout(function(){
-        var subBtn = document.querySelector('.sidebar-item[data-sub="' + sub + '"]');
-        if(subBtn) subBtn.click();
-      }, 120);
+}
+
+// The presentation layer is independent of the canonical router and its controls.
+var sharedAreaIndex=null;
+function buildAreaNavigation(){
+  var bar=document.querySelector('.tabs-nav');
+  if(!bar) return;
+  var buttons=document.createDocumentFragment();
+  globalStructure.forEach(function(group){
+    var button=document.createElement('button');
+    button.type='button';
+    button.className='area-nav-btn';
+    button.setAttribute('data-area',group.id);
+    var icon=document.createElement('span');icon.className='area-nav-icon';icon.setAttribute('aria-hidden','true');icon.textContent=group.icon;
+    var label=document.createElement('span');label.className='area-nav-label';label.textContent=group.label;
+    button.append(icon,label);
+    button.addEventListener('click',function(){
+      openIndexDestination(group.subs[0].tab,group.subs[0].id);
     });
+    buttons.appendChild(button);
+  });
+  bar.appendChild(buttons);
+  bar.setAttribute('role','navigation');
+  bar.setAttribute('aria-label','Áreas de Terra Omega');
+  var sidebar=document.querySelector('.tab-content.active .sidebar');
+  if(!sidebar)return;
+  // One shared contextual index instead of five identical DOM trees.
+  var index=document.createElement('nav');
+  index.className='mobile-area-index';
+  index.setAttribute('aria-label','Índice de Terra Omega');
+  globalStructure.forEach(function(group){
+    var section=document.createElement('section');
+    section.className='mobile-area-group';
+    section.setAttribute('data-area',group.id);
+    var heading=document.createElement('h3');
+    heading.textContent=group.icon+' '+group.label;
+    section.appendChild(heading);
+    group.subs.forEach(function(sub){
+      var button=document.createElement('button');
+      button.type='button';
+      button.className='mobile-area-link';
+      button.setAttribute('data-destination-tab',sub.tab);
+      button.setAttribute('data-destination-sub',sub.id);
+      button.textContent=sub.label;
+      section.appendChild(button);
+    });
+    index.appendChild(section);
+  });
+  index.addEventListener('click',function(event){
+    var button=event.target.closest('.mobile-area-link');
+    if(button&&index.contains(button))openIndexDestination(button.getAttribute('data-destination-tab'),button.getAttribute('data-destination-sub'));
+  });
+  sidebar.appendChild(index);
+  sharedAreaIndex=index;
+  document.documentElement.classList.add('area-navigation-ready');
+  var menu=document.getElementById('menuBtn');
+  if(menu){menu.setAttribute('aria-label','Abrir índice de navegação');menu.setAttribute('aria-expanded','false');}
+}
+
+function syncAreaNavigation(group,tab,sub){
+  document.querySelectorAll('.area-nav-btn').forEach(function(button){
+    var active=!!group && button.getAttribute('data-area')===group.id;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.mobile-area-link').forEach(function(button){
+    var active=button.getAttribute('data-destination-tab')===tab && button.getAttribute('data-destination-sub')===sub;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
+}
+
+// Contextual menus and breadcrumb share the same public destination registry.
+function syncAreaContext(group,tab,sub){
+  if(!group)return;
+  document.querySelectorAll('.mobile-area-group').forEach(function(section){
+    section.classList.toggle('context-active',section.getAttribute('data-area')===group.id);
+  });
+  var root=document.getElementById(tab);
+  var crumb=root&&root.querySelector('.breadcrumbs');
+  var destination=group.subs.find(function(item){return item.tab===tab&&item.id===sub;});
+  if(crumb&&destination){
+    // Preserve the masthead/publication identity; only change the navigation trail.
+    var area=document.createElement('span');
+    area.className='breadcrumb-area';
+    area.textContent=group.label;
+    var current=document.createElement('span');
+    current.className='current';
+    current.setAttribute('aria-current','page');
+    current.textContent=destination.label;
+    crumb.replaceChildren(document.createTextNode('Universo Oblívio › '),area,document.createTextNode(' › '),current);
+  }
+}
+
+function getPublicAreas(){
+  return globalStructure.map(function(group){
+    return {id:group.id,label:group.label,icon:group.icon,subs:group.subs.map(function(item){
+      return {tab:item.tab,id:item.id,label:item.label};
+    })};
   });
 }
 
 function syncGlobalSidebar(activeTab, activeSub){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
-  sidebar.querySelectorAll('.gs-group-btn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === activeTab); });
-  sidebar.querySelectorAll('.gs-group').forEach(function(g){ g.classList.toggle('expanded', g.getAttribute('data-group') === activeTab); });
+  var tabContent=document.getElementById(activeTab);
+  var targetSidebar=tabContent&&tabContent.querySelector('.sidebar');
+  if(sharedAreaIndex&&targetSidebar&&sharedAreaIndex.parentNode!==targetSidebar)targetSidebar.appendChild(sharedAreaIndex);
+  if(!activeSub && tabContent){
+    var activeItem=tabContent.querySelector('.sidebar-item.active');
+    activeSub=activeItem && activeItem.getAttribute('data-sub');
+  }
+  var group=findNavigationGroup(activeTab,activeSub);
+  syncAreaNavigation(group,activeTab,activeSub);
+  syncAreaContext(group,activeTab,activeSub);
+  sidebar.querySelectorAll('.gs-group').forEach(function(g){
+    var active=!!group && g.getAttribute('data-group')===group.id;
+    g.classList.toggle('expanded',active);
+    var btn=g.querySelector('.gs-group-btn');
+    if(btn){btn.classList.toggle('active',active);btn.setAttribute('aria-expanded',String(active));}
+  });
   sidebar.querySelectorAll('.gs-sub-btn').forEach(function(b){
-    b.classList.toggle('active', b.getAttribute('data-sub') === activeSub && b.getAttribute('data-tab') === activeTab);
+    var active=b.getAttribute('data-sub')===activeSub && b.getAttribute('data-tab')===activeTab;
+    b.classList.toggle('active',active);
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
 }
 
@@ -444,6 +605,9 @@ function openDrawer(){
   sidebar.style.transition = '';
   sidebar.style.transform = '';
   sidebar.classList.add('open');
+  if(menuBtn) menuBtn.setAttribute('aria-expanded','true');
+  var current=sidebar.querySelector('.mobile-area-link.active');
+  if(current) sidebar.scrollTop=Math.max(0,current.offsetTop-100);
 
   if(overlay){
     overlay.style.opacity = '';
@@ -454,6 +618,7 @@ function openDrawer(){
 }
 
 function closeDrawer(){
+  if(menuBtn) menuBtn.setAttribute('aria-expanded','false');
   document.querySelectorAll('.sidebar.open').forEach(function(s){
     s.style.transition = '';
     s.style.transform = '';
@@ -468,7 +633,10 @@ function closeDrawer(){
   document.body.style.overflow = '';
 }
 
-if(menuBtn) menuBtn.addEventListener('click', openDrawer);
+if(menuBtn) menuBtn.addEventListener('click', function(){
+  var sidebar=currentDrawerSidebar();
+  if(sidebar && sidebar.classList.contains('open')) closeDrawer();else openDrawer();
+});
 if(overlay) overlay.addEventListener('click', closeDrawer);
 
 (function setupDrawerSwipe(){
@@ -665,6 +833,7 @@ function initInteractiveTimeline(){
 
 
 
+try { buildAreaNavigation(); } catch(e){ console.error('buildAreaNavigation:',e); }
 try { buildGlobalSidebar(); } catch(e){ console.error('buildGlobalSidebar:', e); }
 try { initInteractiveTimeline(); } catch(e){ console.error('initInteractiveTimeline:', e); }
 try { syncGlobalSidebar('tab-home', null); } catch(e){ console.error('syncGlobalSidebar:', e); }
@@ -687,7 +856,8 @@ window.TerraOmegaApp.navigation = {
   closeDrawer: closeDrawer,
   openLightbox: openLightbox,
   closeLightbox: closeLightbox,
-  syncSidebar: syncGlobalSidebar
+  syncSidebar: syncGlobalSidebar,
+  getPublicAreas: getPublicAreas
 };
 
 })();

@@ -8280,3 +8280,178 @@ button,
 .graph-label-controls .graph-label-status{margin:0;font-size:11px;min-width:0}
 @media(max-width:760px){.graph-label-controls{padding:4px 8px;gap:6px}.graph-label-controls #graphDetailedLabels{min-height:40px;max-width:46%;white-space:normal}.graph-label-controls .graph-label-status{font-size:10px}}
 .relations-layout.graph-fullscreen .graph-label-controls{flex:0 0 auto;min-height:0}
+
+
+/* ===== ROADMAP: CINCO ÁREAS · BARRA E ÍNDICE MOBILE =====
+   Os controles originais permanecem no DOM para preservar o roteador.
+   A interface nova só substitui os controles após inicialização. */
+.area-nav-btn,.mobile-area-index{display:none}
+.area-navigation-ready .tabs-nav>.tab-btn{display:none!important}
+.area-navigation-ready .tabs-nav>.area-nav-btn{
+  display:block;flex:1;min-width:110px;position:relative;
+  font-family:var(--font-title);font-size:13px;font-weight:700;
+  color:var(--ink2);background:transparent;border:0;
+  border-bottom:3px solid transparent;padding:14px 10px;
+  cursor:pointer;letter-spacing:1px;text-transform:uppercase;
+  transition:color .2s,border-color .2s,background .2s;
+}
+.area-nav-btn:hover,.area-navigation-ready .area-nav-btn.active{color:var(--accent)}
+.area-navigation-ready .area-nav-btn.active{
+  border-bottom-color:var(--accent);
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--accent) 4%,transparent))
+}
+.area-nav-btn:focus-visible,.mobile-area-link:focus-visible{
+  outline:2px solid var(--accent);outline-offset:-3px
+}
+@media(max-width:900px){
+  .area-navigation-ready .tabs-nav>.area-nav-btn{
+    flex:0 0 auto;min-width:104px;min-height:48px;font-size:11px;
+    padding:12px 10px;scroll-snap-align:start;white-space:nowrap
+  }
+  .area-navigation-ready .tab-content .sidebar>.sidebar-item{display:none!important}
+  .area-navigation-ready .tab-content .sidebar>.mobile-area-index{
+    display:block;padding:0 0 calc(94px + env(safe-area-inset-bottom));
+    text-align:left
+  }
+  .area-navigation-ready .tab-content .sidebar{
+    width:300px;max-width:85vw;padding-top:calc(20px + env(safe-area-inset-top))
+  }
+  .mobile-area-group{padding:0 0 9px;border-bottom:1px solid var(--line2);margin-bottom:9px}
+  .mobile-area-group h3{
+    font-family:var(--font-title);font-size:12px;color:var(--ink2);
+    letter-spacing:1px;text-transform:uppercase;padding:8px 18px 4px
+  }
+  .mobile-area-link{
+    display:block;width:100%;min-height:44px;text-align:left;
+    font-family:var(--font-body);font-size:13px;line-height:1.4;
+    background:transparent;color:var(--ink2);border:0;border-left:3px solid transparent;
+    padding:10px 18px 10px 28px;cursor:pointer
+  }
+  .mobile-area-link.active{
+    color:var(--accent);border-left-color:var(--accent);font-weight:700;
+    background:color-mix(in srgb,var(--accent) 8%,transparent)
+  }
+}
+@media(prefers-reduced-motion:reduce){.area-nav-btn{transition:none!important}}
+@media print{.area-nav-btn,.mobile-area-index{display:none!important}}
+
+
+/* ROADMAP: menus contextuais de desktop, sem alterar os controles do roteador. */
+.breadcrumb-area{color:var(--ink2);font-weight:700}
+@media(min-width:901px){
+  .area-navigation-ready .tab-content .sidebar>.sidebar-item{display:none!important}
+  .area-navigation-ready .tab-content .sidebar>.mobile-area-index{display:block}
+  .area-navigation-ready .mobile-area-group{display:none}
+  .area-navigation-ready .mobile-area-group.context-active{display:block}
+  .mobile-area-group h3{
+    margin:0 18px 12px;padding:0 0 9px;border-bottom:1px solid var(--line2);
+    color:var(--accent);font-family:var(--font-title);font-size:13px;
+    letter-spacing:.8px;text-transform:uppercase
+  }
+  .mobile-area-link{
+    display:block;width:100%;background:transparent;border:0;border-left:3px solid transparent;
+    text-align:left;padding:11px 18px;color:var(--ink2);font-family:var(--font-title);
+    font-size:12px;font-weight:700;letter-spacing:.35px;line-height:1.45;cursor:pointer
+  }
+  .mobile-area-link:hover,.mobile-area-link.active{color:var(--accent)}
+  .mobile-area-link.active{
+    border-left-color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 8%,transparent)
+  }
+}
+
+/* NOTICIÁRIO · identidade editorial do Farol, com as variáveis do dossiê. */
+.newsroom{max-width:100%;min-width:0}
+.newsroom-head{padding:20px 0 16px;border-bottom:3px double var(--line)}
+.newsroom-kicker{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.6px;color:var(--accent)}
+.newsroom-head h2{font-family:var(--font-title);font-size:clamp(30px,5vw,48px);line-height:1.12;color:var(--ink);margin:6px 0}
+.newsroom-head p,.newsroom-calendar>p{font-size:13px;color:var(--ink2);line-height:1.65}
+.newsroom-desk{display:flex;flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid var(--line2);padding:11px 0}
+.newsroom-desk span{font-family:var(--font-title);font-size:12px;color:var(--ink2)}
+.newsroom-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.newsroom-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--ink2);font-weight:700}
+.newsroom-filters input,.newsroom-filters select{width:100%;min-width:0;min-height:44px;font:inherit;font-weight:400;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:8px;border-radius:3px}
+.newsroom-status{font-size:12px;color:var(--ink2);margin:12px 0}
+.newsroom-articles,.newsroom-calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.newsroom-article,.newsroom-agenda-card,.newsroom-empty{padding:16px;background:var(--paper);border:1px solid var(--line2);min-width:0;overflow-wrap:anywhere}
+.newsroom-empty{grid-column:1/-1;color:var(--ink2);font-size:14px}
+.newsroom-meta{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.35px;color:var(--accent)}
+.newsroom-article h4,.newsroom-agenda-card h4{font-family:var(--font-title);color:var(--ink);font-size:18px;line-height:1.3;margin:6px 0}
+.newsroom-article p,.newsroom-agenda-card p{font-size:13px;line-height:1.65;color:var(--ink2);margin:7px 0}
+.newsroom-article details{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
+.newsroom-article summary,.newsroom-link{color:var(--accent);font-weight:700;cursor:pointer}
+.newsroom-calendar-grid{margin:14px 0}
+.newsroom-link{display:inline-block;padding:8px 0;font-size:13px}
+.newsroom :is(input,select,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.newsroom-filters{grid-template-columns:minmax(0,1fr)}.newsroom-articles,.newsroom-calendar-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ATLAS · índice de locais, sem coordenadas ou imagens inventadas. */
+.atlas-directory{min-width:0}
+.atlas-directory-links{display:flex;flex-wrap:wrap;gap:10px 20px;margin:12px 0 20px}
+.atlas-directory-links a,.atlas-place-links a{font-size:12px;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.atlas-place-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.atlas-place-card{background:var(--paper);border:1px solid var(--line2);padding:16px;min-width:0;overflow-wrap:anywhere}
+.atlas-place-card h3{font-family:var(--font-title);font-size:18px;line-height:1.3;color:var(--ink);margin:7px 0}
+.atlas-place-card p{font-size:13px;color:var(--ink2);line-height:1.65;margin:8px 0}
+.atlas-place-links{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line2);margin-top:12px;padding-top:12px}
+.atlas-place-links strong{font-size:11px;color:var(--ink3);letter-spacing:.4px;text-transform:uppercase}
+.atlas-directory a:focus-visible,.atlas-directory :is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.atlas-place-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* 5B — acabamento consultivo: tipografia e cores existentes, sem novas dependências. */
+.area-navigation-ready .tabs-nav>.area-nav-btn{
+  display:flex;align-items:center;justify-content:center;gap:7px;
+  min-height:48px;line-height:1.25;letter-spacing:.65px
+}
+.area-nav-icon{flex:none;line-height:1;font-size:15px}
+.area-nav-label{min-width:0}
+.area-navigation-ready .tabs-nav>.area-nav-btn.active{
+  color:var(--ink);background:color-mix(in srgb,var(--accent) 8%,var(--paper))
+}
+.area-navigation-ready .mobile-area-link.active{color:var(--ink)}
+.area-navigation-ready .breadcrumbs{line-height:1.55;letter-spacing:.65px}
+.area-navigation-ready .breadcrumbs .current{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+.area-navigation-ready .newsroom-head,.area-navigation-ready .atlas-directory .newsroom-head{padding:8px 0 16px;margin-bottom:16px}
+.area-navigation-ready .newsroom-head h2{font-size:clamp(29px,4vw,42px);line-height:1.18;overflow-wrap:anywhere}
+.area-navigation-ready .newsroom-head p,.area-navigation-ready .newsroom-calendar>p{font-size:14px;max-width:74ch;line-height:1.65}
+.area-navigation-ready .newsroom-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
+.area-navigation-ready .newsroom-filters label{font-size:12px;gap:6px}
+.area-navigation-ready .newsroom-filters input,.area-navigation-ready .newsroom-filters select{font-size:14px;padding:10px 12px;background:var(--paper2);border-radius:4px}
+.area-navigation-ready .newsroom-status{color:var(--ink2);font-variant-numeric:tabular-nums}
+.area-navigation-ready :is(.newsroom-article,.newsroom-agenda-card,.atlas-place-card){padding:16px;line-height:1.6}
+.area-navigation-ready :is(.newsroom-article,.newsroom-agenda-card,.atlas-place-card) p{font-size:14px;line-height:1.65}
+.area-navigation-ready :is(.newsroom-meta,.atlas-place-links strong){color:var(--ink2)}
+.area-navigation-ready .atlas-place-links a,.area-navigation-ready .atlas-directory-links a,.area-navigation-ready .newsroom-link{color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+.area-navigation-ready .atlas-place-links a{align-self:flex-start;padding-block:4px;font-size:13px}
+.area-navigation-ready .atlas-directory-links a,.area-navigation-ready .newsroom-link{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:901px){
+  .area-navigation-ready .mobile-area-link{min-height:42px;padding:10px 15px;line-height:1.5;font-size:13px;overflow-wrap:anywhere}
+  .area-navigation-ready .mobile-area-group h3{margin-inline:15px;line-height:1.4}
+}
+@media(max-width:900px){
+  .area-navigation-ready .tabs-nav>.area-nav-btn{min-height:48px}
+  .area-navigation-ready .breadcrumbs{white-space:normal;overflow-wrap:anywhere;overflow-x:visible;font-size:10px;padding:9px 14px}
+  .area-navigation-ready .mobile-area-link{font-size:14px;line-height:1.5;min-height:46px;padding-block:10px}
+  .area-navigation-ready .mobile-area-group h3{font-size:12px;letter-spacing:.65px;padding-block:10px 5px}
+  .area-navigation-ready .mobile-area-group{margin-bottom:5px;padding-bottom:5px}
+  .area-navigation-ready .newsroom-filters input,.area-navigation-ready .newsroom-filters select{font-size:16px}
+  .area-navigation-ready .newsroom-desk{gap:8px 14px}
+}
+@media(max-width:600px){
+  .area-navigation-ready .tabs-nav{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:0;padding:0 2px;overflow:visible;scroll-snap-type:none
+  }
+  .area-navigation-ready .tabs-nav>.area-nav-btn{
+    min-width:0;min-height:56px;padding:7px 2px 6px;flex-direction:column;
+    gap:4px;font:700 10px/1.25 var(--font-body);letter-spacing:0;text-transform:none
+  }
+  .area-navigation-ready .area-nav-icon{font-size:17px}
+  .area-navigation-ready .area-nav-label{max-width:100%;white-space:nowrap}
+  .area-navigation-ready .newsroom-filters{grid-template-columns:minmax(0,1fr);gap:10px}
+  .area-navigation-ready .newsroom-head h2{font-size:30px}
+  .area-navigation-ready .newsroom-head{padding-top:4px}
+  .area-navigation-ready :is(.atlas-place-card,.newsroom-article,.newsroom-agenda-card){padding:14px}
+  .area-navigation-ready .atlas-directory-links{gap:0 16px;margin:6px 0 16px}
+}
+@media print{.area-navigation-ready .tabs-nav>.area-nav-btn{display:none!important}}
