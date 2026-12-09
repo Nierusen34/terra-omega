@@ -307,3 +307,31 @@ body.jlu-sheet-panel-open{overflow:hidden}
 #jluPublicGalleryOpen{border-color:var(--accent)}
 #jluSheetQuickEdit:disabled{opacity:.6;cursor:wait}
 @media(max-width:760px){.jlu-sheet-shell .jlu-shared-library-bar{padding:8px}.jlu-sheet-shell .jlu-shared-library-bar select{font-size:16px}.jlu-sheet-shell .jlu-shared-library-bar button{font:600 12px/1.3 var(--font-body);min-height:44px}}
+
+/* Biblioteca: índice leve, cópias locais separadas das publicações. */
+#jluPublicGallery{margin:auto;width:min(920px,96vw);max-height:92dvh;overscroll-behavior:contain}
+#jluPublicGallery .jlu-tool-body{gap:12px}
+.jlu-library-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#jluPublicGallery .jlu-library-tabs button{min-height:44px;font-weight:700}
+#jluPublicGallery .jlu-library-tabs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 -3px var(--accent);color:var(--ink)}
+.jlu-library-description,.jlu-library-status{font-size:13px;line-height:1.5;color:var(--ink2);margin:0}
+.jlu-library-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+#jluPublicGallery .jlu-library-filters :is(input,select,button){min-width:0;width:100%;min-height:44px;font:400 14px/1.35 var(--font-body)}
+#jluPublicGallery .jlu-public-gallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}
+#jluPublicGallery .jlu-public-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;background:var(--paper2)}
+#jluPublicGallery .jlu-public-card h3{font:700 18px/1.3 var(--font-title);margin:0}
+#jluPublicGallery .jlu-public-card p{margin:0;font-size:13px;line-height:1.4}
+.jlu-library-tier,.jlu-library-copy{color:var(--ink2)}
+.jlu-library-subtitle{color:var(--ink2)}
+.jlu-library-actions{display:flex;flex-wrap:wrap;width:100%;gap:6px;margin-top:auto;padding-top:8px}
+#jluPublicGallery .jlu-library-actions button{min-height:44px;margin:0;flex:1 1 auto;font-weight:600;white-space:normal}
+#jluPublicGallery .jlu-library-primary{border-color:var(--accent);font-weight:700}
+#jluPublicGallery :is(input,select,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#jluPublicGallery [hidden]{display:none!important}
+@media(max-width:650px){
+ #jluPublicGallery{padding:12px;max-height:94dvh}
+ #jluPublicGallery .jlu-library-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #jluPublicGallery .jlu-library-filters input,#jluPublicGallery .jlu-library-filters button{grid-column:1/-1}
+ #jluPublicGallery .jlu-library-filters :is(input,select){font-size:16px}
+ #jluPublicGallery .jlu-public-gallery{grid-template-columns:minmax(0,1fr)}
+}
