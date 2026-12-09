@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261207-sheet-native-v5rc22-superpowers10";
+var VERSION="20261208-sheet-fluidez-rc1";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
@@ -129,6 +129,7 @@ function set(name,value,options){
   const next=value==null?"":String(value);
   if(name==="Tier"&&!Object.hasOwn(TIER_RULES,next))return;
   const changed=s.fields[name]!==next;
+  if(!changed)return;
   const costKey=referenceCostField(name);
   if(changed&&costKey&&s.kitCredit?.field===name&&refMatch(next,"Poder")?.name!==s.kitCredit.name)delete s.kitCredit;
   if(changed&&name==="Origin"&&s.kitCredit){delete s.kitCredit;}
@@ -145,7 +146,6 @@ function set(name,value,options){
     applyTierDefaults(next);
   }
   recalc();
-  syncNativeFields();
   renderCover();renderBudget();renderMobileEditorValues();updateReferenceHint();persist(options&&options.immediate);
 }
 function permanentBonuses(fields){
@@ -838,9 +838,7 @@ function imageFromData(data){
   return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error("Imagem inválida"));img.src=data;});
 }
 async function pdfWithArt(art,placement=artSettings(activeSheet()),cover=coverSettings(activeSheet())){
-  const original=await originalPdf();
-  // Load once during the online opening so the PWA can cache this dependency.
-  const lib=await import(PDFLIB_URL);
+  const [original,lib]=await Promise.all([originalPdf(),import(PDFLIB_URL)]);
   // Always prepare the cover numeric widgets, including an uncustomized sheet.
   const pdf=await lib.PDFDocument.load(original.slice(),{updateMetadata:false});
   if(art){
@@ -916,17 +914,24 @@ async function discoverNativeFonts(pageNumber){
   }
   syncNativeFields();
 }
+let originalPdfPromise=null;
 async function originalPdf(){
   if(pdfOriginal)return pdfOriginal;
+  if(originalPdfPromise)return originalPdfPromise;
+  originalPdfPromise=(async()=>{
   const parts=await Promise.all(Array.from({length:16},async (_,i)=>{
     const res=await fetch("data/jlu-original/part-"+String(i).padStart(2,"0")+".b64",{cache:"force-cache"});
     if(!res.ok)throw Error("Parte do PDF indisponível: "+i);
     return (await res.text()).trim();
   }));
-  const bytes=Uint8Array.from(atob(parts.join("")),c=>c.charCodeAt(0));
+  const binary=atob(parts.join(""));
+  const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
   if(bytes.length!==5729109||hash!=="9a85731b155c541119bee1ac30c0c3552311044f62ee171b31a77301bfa5b911")throw Error("Integridade do PDF original não conferida.");
   return pdfOriginal=bytes;
+  })().catch(e=>{originalPdfPromise=null;throw e;});
+  return originalPdfPromise;
 }
 async function downloadNativePdf(){
   try{
@@ -1088,6 +1093,8 @@ function syncLiveCover(values){
 function syncNativeFields(){
  if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
  const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
+ const host=el("jluSheetPageHost"),nodesById=new Map();
+ if(host)host.querySelectorAll("[data-element-id]").forEach(node=>{const id=node.dataset.elementId;let list=nodesById.get(id);if(!list){list=[];nodesById.set(id,list);}list.push(node);});
  syncLiveCover(values);
  for(const [name,widgets] of Object.entries(nativeFields)){
   if(!Object.hasOwn(values,name))continue;
@@ -1101,7 +1108,7 @@ function syncNativeFields(){
     const coverPage=el("jluSheetPageHost")?.querySelector('.page[data-page-number="1"]');
     if(coverPage)for(const section of coverPage.querySelectorAll('.annotationLayer section[data-annotation-id="'+CSS.escape(w.id)+'"]'))section.classList.add("jlu-cover-native-number-hidden");
    }
-   const nodes=document.querySelectorAll('#jluSheetPageHost [data-element-id="'+CSS.escape(w.id)+'"]');
+   const nodes=nodesById.get(w.id)||[];
    for(const node of nodes){
     styleNativeWidget(node,name,w,option);
     if(button&&node.matches("input")){node.dataset.jluOption=String(option);node.value=String(option);node.checked=selected;}
@@ -1125,21 +1132,32 @@ function nativeChange(event){
   set(node.name,value);
   fitNativeText(node);
 }
+let nativeRuntimePromise=null;
+function prepareNativeRuntime(){
+  if(!nativeRuntimePromise)nativeRuntimePromise=(async()=>{
+    const style=new Promise((resolve,reject)=>{
+      const existing=el("jluPdfViewerStyles");
+      if(existing){resolve();return;}
+      const link=document.createElement("link");link.id="jluPdfViewerStyles";link.rel="stylesheet";link.href=PDFJS_BASE+"web/pdf_viewer.css";
+      link.onload=resolve;link.onerror=()=>{link.remove();reject(Error("Estilos do PDF indisponíveis"));};
+      document.head.appendChild(link);
+    });
+    const modules=import(PDFJS_BASE+"build/pdf.mjs").then(async lib=>{
+      globalThis.pdfjsLib=lib;
+      lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
+      return [lib,await import(PDFJS_BASE+"web/pdf_viewer.mjs")];
+    });
+    const [, , pair]=await Promise.all([style,originalPdf(),modules,import(PDFLIB_URL)]);
+    return pair;
+  })().catch(error=>{nativeRuntimePromise=null;throw error;});
+  return nativeRuntimePromise;
+}
 async function initNative(){
   const host=el("jluSheetPageHost");
   if(!host)return;
   if(!nativeViewer){
     host.innerHTML="<p class='jlu-native-loading'>Carregando o PDF original…</p>";
-    await originalPdf();
-    if(!document.getElementById("jluPdfViewerStyles")){
-      const link=document.createElement("link");link.id="jluPdfViewerStyles";link.rel="stylesheet";link.href=PDFJS_BASE+"web/pdf_viewer.css";
-      document.head.appendChild(link);
-      await new Promise((resolve,reject)=>{link.onload=resolve;link.onerror=reject;});
-    }
-    const lib=await import(PDFJS_BASE+"build/pdf.mjs");nativeLib=lib;
-    globalThis.pdfjsLib=lib;
-    lib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+"build/pdf.worker.mjs";
-    const view=await import(PDFJS_BASE+"web/pdf_viewer.mjs");
+    const [lib,view]=await prepareNativeRuntime();nativeLib=lib;
     host.replaceChildren();
     const container=document.createElement("div");container.className="jlu-native-container";
     const viewer=document.createElement("div");viewer.className="pdfViewer";container.appendChild(viewer);host.appendChild(container);
@@ -1169,7 +1187,7 @@ function renderPage(){
     const host=el("jluSheetPageHost");if(host)host.textContent="Não foi possível abrir a ficha original. Reabra a aba para tentar novamente.";
     setStatus("Falha ao carregar PDF original","error");
   });
-  nativeInitPromise.then(async()=>{if(nativeViewer){await refreshNativeDocument();nativeSheetId=activeId;syncNativeFields();nativeViewer.currentPageNumber=currentPage;updatePageButtons();}}).catch(error=>{console.error(error);setStatus("Falha ao atualizar a arte da ficha","error");});
+  nativeInitPromise.then(async()=>{if(nativeViewer){if(!nativeDoc||nativeReload||currentPage===1)await refreshNativeDocument();nativeSheetId=activeId;syncNativeFields();nativeViewer.currentPageNumber=currentPage;updatePageButtons();}}).catch(error=>{console.error(error);setStatus("Falha ao atualizar a arte da ficha","error");});
 }
 let coverRefreshTimer=null;
 function scheduleCoverRefresh(){
@@ -1511,15 +1529,30 @@ function mobileControl(name){
     var displayOpts=opts.slice();if(name==="Damage Stat")displayOpts.unshift("Off");if(name==="Damage Dice"&&!val)displayOpts.unshift("");
     return '<label><span>'+escapeHtml(labelFor(name))+'</span><select data-jlu-mobile="'+escapeHtml(name)+'">'+displayOpts.map(function(o){var label=name==="Tier"?o:(name==="Damage Stat"?(o==="Off"?"Nenhum":ATTR_LABELS[Number(o)-1]||o):(name==="Damage Dice"&&o===""?"Padrão (d6)":o));return'<option value="'+escapeHtml(o)+'" '+(val===o?"selected":"")+'>'+escapeHtml(label)+'</option>';}).join("")+'</select></label>';
   }
+  if(spec.multiline&&!disabled)return '<label class="jlu-mobile-long"><span>'+escapeHtml(labelFor(name))+'</span><textarea rows="2" data-jlu-mobile="'+escapeHtml(name)+'">'+escapeHtml(val)+'</textarea></label>';
   return '<label><span>'+escapeHtml(labelFor(name))+'</span><input type="text" data-jlu-mobile="'+escapeHtml(name)+'" value="'+escapeHtml(val)+'" '+(disabled?"readonly":"")+'></label>';
 }
 function renderMobileEditor(){
-  var host=el("jluSheetMobileFields");if(!host||!schema)return;
-  host.innerHTML=mobileGroups().map(function(group){return '<details class="jlu-mobile-group" '+(group[0]==="Dados"?"open":"")+'><summary>'+escapeHtml(group[0])+'</summary><div class="jlu-mobile-grid">'+group[1].map(mobileControl).join("")+'</div></details>';}).join("");
-  host.querySelectorAll("[data-jlu-mobile]").forEach(function(ctrl){
-    var name=ctrl.getAttribute("data-jlu-mobile");
-    ["input","change"].forEach(function(evt){ctrl.addEventListener(evt,function(){var v=ctrl.type==="checkbox"?(ctrl.checked?"Yes":"Off"):ctrl.value;if(!CALCULATED.has(name)&&!fieldSpec(name)?.readonly){set(name,v);refTrack(ctrl);}});});
-  });
+  var host=el("jluSheetMobileFields");if(!host||!schema||!el("jluSheetMobileEditor")?.classList.contains("open"))return;
+  if(host.childElementCount){renderMobileEditorValues();return;}
+  host.innerHTML=mobileGroups().map(function(group,i){return '<details id="jluEditGroup'+i+'" class="jlu-mobile-group" '+(i===0?"open":"")+'><summary>'+escapeHtml(group[0])+'</summary><div class="jlu-mobile-grid">'+group[1].map(mobileControl).join("")+'</div></details>';}).join("");
+  var jump=el("jluEditGroupJump");
+  if(jump)jump.replaceChildren(new Option("Ir para uma seção…",""),...mobileGroups().map((g,i)=>new Option(g[0],String(i))));
+}
+function openFieldEditor(){
+  if(!schema||!state)return;
+  const panel=el("jluSheetMobileEditor");
+  panel?.classList.add("open");document.body.classList.add("jlu-sheet-panel-open");
+  renderMobileEditor();el("jluSheetMobileClose")?.focus();
+}
+function closeFieldEditor(){
+  el("jluSheetMobileEditor")?.classList.remove("open");document.body.classList.remove("jlu-sheet-panel-open");
+  if(saveTimer)persist(true);
+}
+function mobileFieldChanged(event){
+  var ctrl=event.target,name=ctrl?.getAttribute?.("data-jlu-mobile");
+  if(!name||CALCULATED.has(name)||fieldSpec(name)?.readonly)return;
+  set(name,ctrl.type==="checkbox"?(ctrl.checked?"Yes":"Off"):ctrl.value);refTrack(ctrl);
 }
 function renderMobileEditorValues(){var host=el("jluSheetMobileFields");if(!host)return;host.querySelectorAll("[data-jlu-mobile]").forEach(function(ctrl){var name=ctrl.getAttribute("data-jlu-mobile"),val=get(name);if(ctrl.type==="checkbox")ctrl.checked=val==="Yes";else if(document.activeElement!==ctrl)ctrl.value=val;});}
 function highlightPanelField(name){var panel=el("jluSheetMobileEditor");if(!panel)return;var ctrl=panel.querySelector('[data-jlu-mobile="'+CSS.escape(name)+'"]');if(!ctrl)return;var details=ctrl.closest("details");if(details)details.open=true;}
@@ -1681,7 +1714,7 @@ function refMatch(text,kind){
 }
 async function loadReference(){
   if(referenceData)return referenceData;
-  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;updateReferenceHint();if(schema&&activeSheet()){recalc();syncNativeFields();renderBudget();renderMobileEditorValues();}return x;}).catch(e=>{referenceLoad=null;throw e;});
+  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;if(mounted&&schema&&state&&activeSheet()){updateReferenceHint();recalc();syncNativeFields();renderBudget();renderMobileEditorValues();}return x;}).catch(e=>{referenceLoad=null;throw e;});
   return referenceLoad;
 }
 function updateReferenceHint(){
@@ -2423,22 +2456,36 @@ function bind(){
   bindPinchZoom();
   el("jluSheetZoomFit")?.addEventListener("click",function(){setZoom(1);});
   el("jluSheetFullPage")?.addEventListener("click",()=>{fitEntirePage=true;applyZoom();});
-  el("jluSheetMobileEditBtn")?.addEventListener("click",function(){el("jluSheetMobileEditor")?.classList.add("open");document.body.classList.add("jlu-sheet-panel-open");});
-  el("jluSheetMobileClose")?.addEventListener("click",function(){el("jluSheetMobileEditor")?.classList.remove("open");document.body.classList.remove("jlu-sheet-panel-open");});
+  el("jluSheetMobileEditBtn")?.addEventListener("click",openFieldEditor);
+  el("jluSheetQuickEdit")?.addEventListener("click",openFieldEditor);
+  el("jluSheetMobileClose")?.addEventListener("click",closeFieldEditor);
+  el("jluSheetMobileFields")?.addEventListener("input",mobileFieldChanged);
+  el("jluSheetMobileFields")?.addEventListener("change",mobileFieldChanged);
+  el("jluEditGroupJump")?.addEventListener("change",e=>{if(e.target.value==="")return;const group=el("jluEditGroup"+e.target.value);if(group){group.open=true;group.scrollIntoView({block:"start",behavior:"instant"});}});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&el("jluSheetMobileEditor")?.classList.contains("open"))closeFieldEditor();});
   el("jluSheetPrintBtn")?.addEventListener("click",downloadNativePdf);
   bindSheetResize();
   window.addEventListener("pagehide",()=>{if(saveTimer)persist(true);});
 }
+let sheetMountPromise=null;
 async function mount(){
-  bind();
-  if(!schema){
-    var res=await fetch("data/jlu-sheet-schema.json?v="+encodeURIComponent(VERSION),{cache:"force-cache"});
-    if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
-    schema=decodeSchema(await res.json());loadState();await restoreIndexedState();await loadReference().catch(console.warn);recalc();
-  }
-  bindShared();renderSheetList();renderPage();renderBudget();renderMobileEditor();loadReference().catch(console.warn);refreshShared();await nativeInitPromise;
-  const requested=window.TerraOmegaApp.pendingJluSheetId;
-  if(requested){delete window.TerraOmegaApp.pendingJluSheetId;await openShared(requested);}
+  if(sheetMountPromise)return sheetMountPromise;
+  sheetMountPromise=(async()=>{
+    // Start PDF runtime, schema, local storage and reference downloads concurrently.
+    // Keep calculations gated on the reference and restored state, as before.
+    prepareNativeRuntime().catch(()=>{});
+    if(!schema){
+      const catalog=loadReference().catch(console.warn);
+      var res=await fetch("data/jlu-sheet-schema.json?v="+encodeURIComponent(VERSION),{cache:"force-cache"});
+      if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
+      schema=decodeSchema(await res.json());loadState();await restoreIndexedState();await catalog;recalc();
+    }
+    bind();bindShared();renderSheetList();renderBudget();refreshShared();
+    const requested=window.TerraOmegaApp.pendingJluSheetId;
+    if(requested){delete window.TerraOmegaApp.pendingJluSheetId;await openShared(requested);}
+    renderPage();renderMobileEditor();await nativeInitPromise;
+  })().finally(()=>{sheetMountPromise=null;});
+  return sheetMountPromise;
 }
 window.TerraOmegaApp.jluSheet={mount:mount,version:VERSION};
 })();
