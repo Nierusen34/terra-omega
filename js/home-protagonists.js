@@ -80,6 +80,14 @@ function render(){
     clone.setAttribute('title','Abrir ' + name + ' em Personagens');
 
     clone.querySelectorAll('.fav-btn').forEach(function(button){ button.remove(); });
+    // cloneNode copies attributes, not event listeners or IntersectionObserver registrations.
+    clone.querySelectorAll('[data-portrait-error-bound]').forEach(function(img){
+      img.removeAttribute('data-portrait-error-bound');
+    });
+    clone.querySelectorAll('[data-auto-observed]').forEach(function(wrapper){
+      wrapper.removeAttribute('data-auto-observed');
+      if(wrapper.getAttribute('data-auto-state')==='loading')wrapper.setAttribute('data-auto-state','idle');
+    });
 
     var badge = document.createElement('span');
     badge.className = 'home-protagonist-badge';

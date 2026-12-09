@@ -3849,20 +3849,6 @@ button.timeline-chip:hover{border-color:var(--accent);color:var(--accent)}
   .relations-hero h3{font-size:17px}
   .relations-toolbar{grid-template-columns:1fr}
   .relations-toolbar>*{grid-column:1!important}
-  .graph-nucleus-picker{position:static}
-  .graph-nucleus-menu{
-    position:fixed;
-    z-index:10310;
-    left:12px;
-    right:12px;
-    bottom:calc(12px + env(safe-area-inset-bottom,0px));
-    top:auto;
-    width:auto;
-    max-height:min(70dvh,520px);
-    overflow:auto;
-    overscroll-behavior:contain;
-    touch-action:pan-y;
-  }
   .ge-nucleus-checklist{grid-template-columns:1fr}
   .relations-note{align-items:flex-start;flex-direction:column}
   #graphEditorModal{padding:0}
@@ -3902,8 +3888,7 @@ button.timeline-chip:hover{border-color:var(--accent);color:var(--accent)}
 .graph-nucleus-mobile-controls{
   display:grid;
 }
-.graph-nucleus-mobile-controls[hidden],
-.graph-nucleus-picker[hidden]{
+.graph-nucleus-mobile-controls[hidden]{
   display:none!important;
 }
 .graph-nucleus-mobile-controls label{
@@ -6532,129 +6517,6 @@ body.graph-fullscreen-open{
 
 
 /* ===== TRELLO 2D · RELAÇÕES E POLIMENTO ===== */
-.graph-nucleus-picker{
-  position:relative;
-  min-width:0;
-}
-#graphNucleusMenuBtn{
-  width:100%;
-  white-space:nowrap;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-}
-#graphNucleusMenuBtn.active{
-  border-color:var(--accent2);
-  color:var(--accent2);
-  background:color-mix(in srgb,var(--accent2) 9%,var(--paper3));
-}
-.graph-nucleus-menu{
-  position:absolute;
-  z-index:80;
-  top:calc(100% + 6px);
-  right:0;
-  width:min(340px,calc(100vw - 28px));
-  border:1px solid var(--line);
-  background:var(--paper);
-  box-shadow:0 18px 40px rgba(0,0,0,.18);
-}
-.graph-nucleus-menu[hidden]{display:none}
-.graph-nucleus-menu-head{
-  padding:11px 12px 9px;
-  border-bottom:1px solid var(--line2);
-}
-.graph-nucleus-menu-head strong{
-  display:block;
-  font-family:var(--font-title);
-  font-size:11px;
-  color:var(--ink);
-}
-.graph-nucleus-menu-head span{
-  display:block;
-  margin-top:3px;
-  font-size:8px;
-  line-height:1.45;
-  color:var(--ink3);
-}
-.graph-nucleus-options{
-  max-height:310px;
-  overflow:auto;
-  padding:7px;
-}
-.graph-nucleus-option{
-  width:100%;
-  display:grid;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-  grid-template-columns:20px minmax(0,1fr);
-  align-items:center;
-  gap:8px;
-  min-height:0!important;
-  padding:8px 9px!important;
-  border:1px solid transparent!important;
-  background:transparent!important;
-  text-align:left;
-  text-transform:none!important;
-}
-.graph-nucleus-option:hover,
-.graph-nucleus-option.active{
-  border-color:var(--line)!important;
-  background:var(--paper3)!important;
-  transform:none!important;
-}
-.graph-nucleus-option.active{color:var(--accent)!important}
-.graph-nucleus-option>span:last-child{min-width:0}
-.graph-nucleus-option strong{
-  display:block;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  font-family:var(--font-body);
-  font-size:9px;
-  color:var(--ink);
-}
-.graph-nucleus-option small{
-  display:block;
-  margin-top:2px;
-  font-size:6.5px;
-  color:var(--ink3);
-}
-.graph-nucleus-dot{
-  width:12px;height:12px;
-  border-radius:50%;
-  border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);
-  justify-self:center;
-}
-.graph-nucleus-dot.all{
-  width:auto;height:auto;border:0;
-  color:var(--accent);
-  font-size:14px;
-}
-.graph-nucleus-mode{
-  padding:10px 12px 11px;
-  border-top:1px solid var(--line2);
-  background:var(--paper3);
-}
-.graph-nucleus-mode>span{
-  display:block;
-  margin-bottom:6px;
-  font-family:'Share Tech Mono',monospace;
-  font-size:6.5px;
-  letter-spacing:.9px;
-  text-transform:uppercase;
-  color:var(--ink3);
-}
-.graph-nucleus-mode label{
-  display:flex;
-  align-items:center;
-  gap:7px;
-  margin:5px 0;
-  font-size:8px;
-  color:var(--ink2);
-  cursor:pointer;
-}
-.graph-nucleus-mode input{accent-color:var(--accent)}
-.graph-nucleus-mode input:disabled+*{opacity:.5}
-
 .ge-nucleus-box{
   padding:11px;
   border:1px solid var(--line);

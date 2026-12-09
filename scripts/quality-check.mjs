@@ -891,7 +891,7 @@ function checkGraph(data){
     fail("Backend não anuncia Biblioteca de Mídia e imagens independentes do grafo.");
   }
   for(const id of [
-    "graphEntityFilter","graphRelationFilter","graphNucleusMenuBtn","graphNucleusMenu","graphNucleusOptions",
+    "graphEntityFilter","graphRelationFilter","graphNucleusMobileSelect","graphNucleusMobileMode",
     "graphCanvasTitle","graphCanvasHint","graphNucleusBadge","graphInspector","graphEditorList","graphEditorDetail",
     "graphZoomOut","graphZoomRange","graphZoomLabel","graphZoomIn","graphFitBtn","graphFocusBtn",
     "graphViewResetBtn","graphInspectorToggleBtn","graphFullscreenBtn",
@@ -1674,7 +1674,7 @@ function checkOrganizationEditor(data){
     fail("API de Organizações não oferece CRUD estruturado/proteção do grafo.");
   }
   if(!health.includes("organization_editor_v1:true") ||
-     !health.includes("serverless_functions:9") ||
+     !health.includes("serverless_functions:10") ||
      !health.includes('organizations:["data/organizations.js","organizations"]')){
     fail("Backend não anuncia ou não atualiza organizações em runtime.");
   }
@@ -1757,8 +1757,17 @@ function checkJluSheet(){
 
 function checkCanonicalRendererResilience(){
   const renderer=read("js/data-renderer.js");
-  if(!renderer.includes("var edit=item && item.edit ? item.edit : {};")){
-    fail("Renderizador da Linha do Tempo não tolera eventos sem metadados de edição.");
+  const timeline=read("js/timeline-manager.js");
+  const eventSource=timeline.slice(timeline.indexOf("function renderEvent("),timeline.indexOf("function renderPeriod("));
+  const helperSource=timeline.slice(timeline.indexOf("function editableHtml("),timeline.indexOf("function staticEvents("));
+  try{
+    const esc=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    const render=new Function("window","liveDrafts","categoryConfig","routeForEvent","escapeHtml","escapeAttr","renderConnections","authenticated",helperSource+eventSource+";return renderEvent;")({TerraOmegaData:{}},{},{history:{icon:"",label:"História"}},()=>"/linha-do-tempo/teste",esc,esc,()=>"",()=>false);
+    const html=render({id:"teste",category:"history",source:"lore",visibility:"public",year:"2027",text:"Evento sem metadados"}, {});
+    if(!html.includes("Evento sem metadados")||!html.includes("2027")||html.includes("data-edit-id="))throw Error("Evento inválido");
+    pass("Linha do Tempo atual tolera eventos sem metadados de edição");
+  }catch(error){
+    fail("Renderizador da Linha do Tempo não tolera eventos sem metadados de edição: "+error.message);
   }
   if(!renderer.includes("safeRender('Cidades Externas',renderExternalCitiesData)") ||
      !renderer.includes("safeRender('Equipes',renderTeamsData)") ||
@@ -2234,8 +2243,8 @@ function checkJluLiveTotals(){
  const start=source.indexOf("function recalc()"),end=source.indexOf("function validateSheet(",start);
  const f={Tier:"D","Resolve Base":"12","Resolve Mod":"0","Damage Dice":"D6","Damage Stat":"1","PAX TOTAL":"40","Attribute Modifier 1":"4","Attribute Base 2":"3","Attribute Base 4":"3","Attribute Modifier 4":"2","Attribute Base 6":"3"};
  const sheet={fields:f};
- const run=new Function("activeSheet","trim","num","TIER_RULES","permanentBonuses","normalizeLetters","schema","validateSheet","exoForceReview",source.slice(start,end)+";recalc();");
- run(()=>sheet,x=>String(x??"").trim(),x=>Number(x)||0,{D:{attack:1,defense:15,die:"D6",resolve:12}},()=>({power:0,resistance:0,defense:0}),x=>String(x||""),{fields:[]},()=>[],()=>({exempt:false,warning:""}));
+ const run=new Function("activeSheet","trim","num","TIER_RULES","permanentBonuses","schema","validateSheet","exoForceReview",source.slice(start,end)+";recalc();");
+ run(()=>sheet,x=>String(x??"").trim(),x=>Number(x)||0,{D:{attack:1,defense:15,die:"D6",resolve:12}},()=>({power:0,resistance:0,defense:0}),{fields:[]},()=>[],()=>({exempt:false,warning:""}));
  const expected={"Attribute Total 1":"4","Attribute Total 2":"3","Attribute Total 3":"0","Attribute Total 4":"5","Attribute Total 5":"0","Attribute Total 6":"3","Resolve Spirit":"8","Resolve Total":"20","Attack Total":"4","Defense Total":"15","Block Total":"20","Dodge Total":"15","Damage Total":"1d6 + 4"};
  for(const [k,v] of Object.entries(expected))if(f[k]!==v)fail("JLU: "+k+" esperado "+v+" recebido "+f[k]);
  if(!source.includes("syncCalculatedOverlay(name,w,value)")||!read("css/jlu-sheet.css").includes(".jlu-calculated-live"))fail("JLU: camada de totais ausente");
@@ -2418,7 +2427,7 @@ function checkJluPassiveReviewAndThumbs(){
  const passive=new Function("refNorm","refGrade",s.slice(s.indexOf("function permanentBonuses("),s.indexOf("function recalc("))+";return permanentBonuses;")(norm,grade);
  const b=passive(f);
  if(b.agilityAdvisory!==6||!b.speedConflict)fail("JLU: poderes de velocidade");
- if(!m.includes('u.searchParams.set("thumb","1")')||!a.includes('readBinaryFile("images/thumbnails/"+file.sha+".webp")')||!a.includes("return res.status(200).send(file.buffer)")||!read("scripts/build-portrait-thumbnails.py").includes("git"))fail("Miniaturas: derivação ou fallback ausente");
+ if(!m.includes('u.searchParams.set("thumb","1")')||!a.includes('const thumbPath="images/thumbnails/"+original.sha+".webp"')||!a.includes("readBinaryFile(thumbPath,head)")||!a.includes("return res.status(200).send(file.buffer)")||!read("scripts/build-portrait-thumbnails.py").includes("git"))fail("Miniaturas: derivação ou fallback ausente");
  else pass("Miniaturas por SHA da imagem original, com fallback");
 }
 checkJluPassiveReviewAndThumbs();
@@ -2570,6 +2579,123 @@ function checkRetiredConsultationSections(){
   pass("Consulta: duas seções redundantes retiradas; links antigos e dados canônicos preservados");
 }
 checkRetiredConsultationSections();
+
+async function checkRuntimeRevisionCache(){
+  const source=read("api/health.js");
+  const start=source.indexOf("const RUNTIME_FILES ="),end=source.indexOf("export default async function handler");
+  let head="a".repeat(40),headCalls=0,reads=0,failRead=false;
+  const runtime=new Function("getHead","readTextFile","parseDataAssignment",source.slice(start,end)+";return runtimePayload;")(
+    async()=>{headCalls++;return head;},
+    async(path,revision)=>{reads++;if(failRead)throw Error("synthetic GitHub failure");return {content:revision+":"+path};},
+    (content,property)=>({content,property})
+  );
+  const [a,b]=await Promise.all([runtime(),runtime()]);
+  if(a!==b||reads!==9||headCalls!==2||Object.keys(a.data).length!==9||a.sha!==head){fail("Runtime: compartilhamento de revisão pública");return;}
+  const again=await runtime();
+  if(again!==a||reads!==9||headCalls!==3){fail("Runtime: releitura desnecessária");return;}
+  head="b".repeat(40);
+  const changed=await runtime();
+  if(changed.sha!==head||changed===a||reads!==18||headCalls!==4){fail("Runtime: atualização por nova revisão");return;}
+  head="c".repeat(40);failRead=true;
+  let rejected=false;try{await runtime();}catch{rejected=true;}
+  failRead=false;const recovered=await runtime();
+  if(!rejected||recovered.sha!==head||reads!==36||headCalls!==6){fail("Runtime: recuperação de falha ou invalidação");return;}
+  if(!source.includes('res.setHeader("Cache-Control","no-store, max-age=0")')){fail("Runtime: política no-store");return;}
+  pass("Runtime: revisão imutável, nove arquivos públicos, deduplicação, atualização e recuperação");
+}
+await checkRuntimeRevisionCache();
+
+function checkRetiredGraphControls(){
+  const html=read("index.html"),graph=read("js/graph.js"),css=read("terra-omega.css"),jlu=read("js/jlu-sheet.js");
+  const obsolete=/graphNucleus(?:Picker|MenuBtn|MenuOpen|Menu|Options)|renderNucleusOptions|toggleNucleusMenu|useNativeMobileNucleusControls|syncNucleusControlSurface|graph-nucleus-(?:picker|menu|option|dot|mode)(?![\w-])/;
+  if(obsolete.test(html)||obsolete.test(graph)||obsolete.test(css)||
+     !html.includes('id="graphNucleusMobileSelect"')||!html.includes('id="graphNucleusMobileMode"')||
+     !graph.includes('setGraphNucleus(mobileNucleus.value||"all"')||!graph.includes('setGraphNucleusMode(mobileNucleusMode.value')||
+     /function (?:normalizeLetters|highlightPanelField|rollJlu|readGraphScale)\(/.test(jlu+graph)){
+    fail("Limpeza: controles obsoletos ou seletor nativo");return;
+  }
+  pass("Limpeza: seletor nativo único do grafo e helpers privados sem consumidores retirados");
+}
+checkRetiredGraphControls();
+
+function checkDeferredTimeline(){
+  const timeline=read("js/timeline-manager.js"),renderer=read("js/data-renderer.js"),navigation=read("js/navigation.js"),search=read("js/search.js");
+  if(renderer.includes("function renderTimelineData(")||
+     !timeline.includes("eventsCache=allEvents();\nif(authenticated())render();")||
+     !timeline.includes("if(!timelineRendered) render();")||
+     !timeline.includes("if(authenticated()&&!timelineRendered)render();")||
+     !timeline.includes("function focus(id){\n  ensureRendered();")||
+     !navigation.includes("t === 'sub-tz-timeline'")||
+     !navigation.includes("timeline?.ensureRendered()")||
+     !search.includes("timeline?.ensureRendered()")){
+    fail("Boot: materialização tardia da cronologia e caminhos de consulta/edição");return;
+  }
+  const editor=read("js/editor.js");
+  if(!editor.includes("window.TerraOmegaApp.timeline?.ensureRendered();\ninitEditables();\napplyPublishedOverrides();\nloadEdits();")){
+    fail("Boot: cronologia precisa preceder baseline e restauração de rascunhos do editor");return;
+  }
+  pass("Boot: cronologia indexada, DOM sob demanda, busca local, deep links e editor preservados");
+}
+checkDeferredTimeline();
+
+async function checkPortraitMetadataCache(){
+  const source=read("api/media.js");
+  const code=source.slice(source.indexOf("let portraitMetadata=null;"),source.indexOf("export default async function handler"));
+  const originalPath="images/characters/teste.jpg",a="a".repeat(40),b="b".repeat(40),c="c".repeat(40),d="d".repeat(40);
+  let head=a,lists=0,headCalls=0,failList=false,missing=false,reads=[];
+  const thumbnail=new Function("getHead","listSnapshotEntries","readBinaryFile","console",code+";return readPublicPortraitThumbnail;")(
+    async()=>{headCalls++;return head;},
+    async revision=>{
+      lists++;if(failList)throw Error("mock");
+      const sha=revision===a?b:c;
+      return [{path:originalPath,sha,size:1000},{path:"images/thumbnails/"+sha+".webp",sha:d,size:100},{path:"data/private-x.enc.json",sha:d,size:200}].filter(row=>!missing||!row.path.includes("thumbnails"));
+    },
+    async(path,revision)=>{reads.push([path,revision]);return {sha:d,buffer:{length:100}};},
+    {warn:()=>{}}
+  );
+  const [one,two]=await Promise.all([thumbnail(originalPath),thumbnail(originalPath)]);
+  if(!one||!two||lists!==1||headCalls!==2||reads.length!==2||reads.some(([p,r])=>p!=="images/thumbnails/"+b+".webp"||r!==a)){fail("Miniaturas: leitura direta e deduplicação de metadados");return;}
+  head=b;await thumbnail(originalPath);
+  if(lists!==2||reads.at(-1)[0]!=="images/thumbnails/"+c+".webp"||reads.at(-1)[1]!==b){fail("Miniaturas: invalidação por revisão");return;}
+  head=c;missing=true;
+  if(await thumbnail(originalPath)!==null||reads.length!==3){fail("Miniaturas: ausência deve usar fallback");return;}
+  head=d;failList=true;
+  if(await thumbnail(originalPath)!==null){fail("Miniaturas: falha deve usar fallback");return;}
+  missing=false;failList=false;
+  if(!await thumbnail(originalPath)||lists!==5){fail("Miniaturas: recuperação após falha");return;}
+  if(await thumbnail("data/private-x.enc.json")!==null){fail("Miniaturas: índice público não pode conter dados privados");return;}
+  const handler=source.slice(source.indexOf("export default async function handler"),source.indexOf('if(req.method !== "POST"'));
+  if(!handler.includes("readPublicPortraitThumbnail(path)")||handler.indexOf("readPublicPortraitThumbnail(path)")>handler.indexOf("readBinaryFile(path)")){fail("Miniaturas: original não pode ser lido primeiro");return;}
+  pass("Miniaturas: consulta de metadados por revisão, original sob demanda e fallback testados");
+}
+await checkPortraitMetadataCache();
+
+async function checkImmutablePdfAndPublicHealth(){
+  const sw=read("sw.js"),scope="https://example.test/project/";
+  const self={registration:{scope},location:{origin:"https://example.test"},addEventListener(){}};
+  let stored=null,fetches=0;
+  const response={ok:true,headers:{get:()=>""},clone(){return this;}};
+  const cache={match:async()=>stored,put:async(key,value)=>{stored=value;}};
+  const policy=new Function("self","URL","caches","fetch",sw+"\nreturn {originalPdfPart,originalPdfCache,privateRequest};")(self,URL,{open:async()=>cache},async()=>{fetches++;return response;});
+  const req={url:scope+"data/jlu-original/part-00.b64",cache:"force-cache",method:"GET",headers:{has:()=>false}};
+  if(!policy.originalPdfPart(new URL(req.url))||policy.originalPdfPart(new URL(scope+"data/jlu-original/part-16.b64"))||policy.originalPdfPart(new URL(req.url+"?v=1"))||policy.originalPdfPart(new URL("https://other.test/data/jlu-original/part-00.b64"))){fail("PWA: limite das partes oficiais");return;}
+  await policy.originalPdfCache(req);await policy.originalPdfCache(req);
+  if(fetches!==1){fail("PWA: PDF oficial foi baixado novamente");return;}
+  await policy.originalPdfCache({...req,cache:"reload"});
+  if(fetches!==2||!policy.privateRequest({...req,headers:{has:()=>true}},new URL(req.url))){fail("PWA: recuperação de cache e isolamento");return;}
+  const sheet=read("js/jlu-sheet.js");
+  if(!sheet.includes('readVerifiedPdf("reload")')||!sheet.includes('hash==="9a85731b155c541119bee1ac30c0c3552311044f62ee171b31a77301bfa5b911"')){fail("PWA: integridade e recuperação do PDF");return;}
+  const backend=read("js/backend-client.js");
+  let calls=0,broken=false;
+  const health=new Function("request",backend.slice(backend.indexOf("var healthPending=null;"),backend.indexOf("async function publicJson("))+";return health;")(async(path,options,auth)=>{calls++;if(path!=="/api/health"||auth!==false||broken)throw Error("mock");return {ok:true};});
+  await Promise.all([health(),health(),health()]);
+  if(calls!==1){fail("Backend: health concorrente não deduplicado");return;}
+  broken=true;try{await health();}catch{}
+  broken=false;await health();
+  if(calls!==3){fail("Backend: health não recupera após falha");return;}
+  pass("PWA: PDF oficial cache-first, reload de recuperação, integridade e health concorrente");
+}
+await checkImmutablePdfAndPublicHealth();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);

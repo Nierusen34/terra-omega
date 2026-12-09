@@ -367,6 +367,8 @@ function clearLocalHighlights(){
 }
 
 function searchLocalDocument(query){
+  // Local search walks DOM text, so materialize the deferred timeline before scanning.
+  window.TerraOmegaApp?.timeline?.ensureRendered();
   clearLocalHighlights();
   var skipSelectors = '#globalSidebar, #searchPanel, .masthead, .topbar, .tabs-nav, .page-footer, .sidebar, .breadcrumbs, #fandomModal, #fichaModal, #confirmModal, #lightbox, #favoritesPanel, #graphEditorModal, .changelog, #toastContainer';
   var regex = new RegExp(escapeRegex(query), 'gi');

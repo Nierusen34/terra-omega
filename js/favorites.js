@@ -13,7 +13,6 @@ var escapeAttr = core.escapeAttr;
 var FAV_KEY = 'terraOmega_favorites';
 function getFavorites(){ try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch(e){ return []; } }
 function saveFavorites(list){ try { localStorage.setItem(FAV_KEY, JSON.stringify(list)); } catch(e){ console.error(e); } }
-function isFavorite(name){ return getFavorites().indexOf(name) !== -1; }
 
 function removeFavorite(name){
   var favs = getFavorites();
@@ -43,13 +42,14 @@ function toggleFavorite(name, event){
 }
 
 function updateAllCardFavorites(){
+  var favorites=new Set(getFavorites());
   document.querySelectorAll('.card').forEach(function(card){
     var name = getCardName(card);
     if(!name) return;
-    if(isFavorite(name)) card.classList.add('is-favorite');
-    else card.classList.remove('is-favorite');
+    var active=favorites.has(name);
+    card.classList.toggle('is-favorite',active);
     var btn = card.querySelector('.fav-btn');
-    if(btn) btn.textContent = isFavorite(name) ? '★' : '☆';
+    if(btn) btn.textContent = active ? '★' : '☆';
   });
 }
 
@@ -62,6 +62,7 @@ function getCardName(card){
 }
 
 function attachFavoriteButtons(){
+  var favorites=new Set(getFavorites());
   document.querySelectorAll('.card').forEach(function(card){
     var name = getCardName(card);
     if(!name) return;
@@ -69,7 +70,7 @@ function attachFavoriteButtons(){
     var btn = document.createElement('button');
     btn.className = 'fav-btn';
     btn.setAttribute('aria-label', 'Marcar como favorito');
-    btn.textContent = isFavorite(name) ? '★' : '☆';
+    btn.textContent = favorites.has(name) ? '★' : '☆';
     btn.addEventListener('click', function(e){ toggleFavorite(name, e); });
     card.appendChild(btn);
   });

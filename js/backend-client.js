@@ -101,8 +101,15 @@ function logout(){
   setToken('');
 }
 
-async function health(){
-  return request('/api/health',{method:'GET'},false);
+// Share only simultaneous public health checks.
+var healthPending=null;
+function health(){
+  if(healthPending)return healthPending;
+  var pending=request('/api/health',{method:'GET'},false).finally(function(){
+    if(healthPending===pending)healthPending=null;
+  });
+  healthPending=pending;
+  return pending;
 }
 
 async function publicJson(url,options){

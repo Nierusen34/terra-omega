@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.2.3-consulta-rc2";
+const VERSION="terra-omega-pwa-v2.2.3-checkup-rc7";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -122,6 +122,21 @@ async function networkFirst(request,fallback){
   }
 }
 
+// Only the 16 fixed official PDF parts; the assembled PDF is SHA-256 checked.
+function originalPdfPart(url){
+  if(url.origin!==self.location.origin||url.search)return false;
+  return Array.from({length:16},(_,i)=>scoped("./data/jlu-original/part-"+String(i).padStart(2,"0")+".b64")).includes(url.href);
+}
+async function originalPdfCache(request){
+  const cache=await caches.open(CORE_CACHE);
+  if(request.cache!=="reload"&&request.cache!=="no-cache"&&request.cache!=="no-store"){
+    const hit=await cache.match(request);
+    if(cacheable(hit))return hit;
+  }
+  const response=await fetch(request);
+  return putSafe(cache,request,response);
+}
+
 async function imageCacheFirst(request){
   const cache=await caches.open(IMAGE_CACHE);
   const hit=await cache.match(request);
@@ -205,6 +220,11 @@ self.addEventListener("fetch",event=>{
     if(translationAsset(url)){
       event.respondWith(translationCacheFirst(request));
     }
+    return;
+  }
+
+  if(originalPdfPart(url)){
+    event.respondWith(originalPdfCache(request));
     return;
   }
 
