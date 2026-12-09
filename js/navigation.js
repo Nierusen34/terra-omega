@@ -486,6 +486,36 @@ function syncAreaNavigation(group,tab,sub){
   });
 }
 
+// Contextual menus and breadcrumb share the same public destination registry.
+function syncAreaContext(group,tab,sub){
+  if(!group)return;
+  document.querySelectorAll('.mobile-area-group').forEach(function(section){
+    section.classList.toggle('context-active',section.getAttribute('data-area')===group.id);
+  });
+  var root=document.getElementById(tab);
+  var crumb=root&&root.querySelector('.breadcrumbs');
+  var destination=group.subs.find(function(item){return item.tab===tab&&item.id===sub;});
+  if(crumb&&destination){
+    // Preserve the masthead/publication identity; only change the navigation trail.
+    var area=document.createElement('span');
+    area.className='breadcrumb-area';
+    area.textContent=group.label;
+    var current=document.createElement('span');
+    current.className='current';
+    current.setAttribute('aria-current','page');
+    current.textContent=destination.label;
+    crumb.replaceChildren(document.createTextNode('Universo Oblívio › '),area,document.createTextNode(' › '),current);
+  }
+}
+
+function getPublicAreas(){
+  return globalStructure.map(function(group){
+    return {id:group.id,label:group.label,icon:group.icon,subs:group.subs.map(function(item){
+      return {tab:item.tab,id:item.id,label:item.label};
+    })};
+  });
+}
+
 function syncGlobalSidebar(activeTab, activeSub){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
@@ -496,6 +526,7 @@ function syncGlobalSidebar(activeTab, activeSub){
   }
   var group=findNavigationGroup(activeTab,activeSub);
   syncAreaNavigation(group,activeTab,activeSub);
+  syncAreaContext(group,activeTab,activeSub);
   sidebar.querySelectorAll('.gs-group').forEach(function(g){
     var active=!!group && g.getAttribute('data-group')===group.id;
     g.classList.toggle('expanded',active);
@@ -785,7 +816,8 @@ window.TerraOmegaApp.navigation = {
   closeDrawer: closeDrawer,
   openLightbox: openLightbox,
   closeLightbox: closeLightbox,
-  syncSidebar: syncGlobalSidebar
+  syncSidebar: syncGlobalSidebar,
+  getPublicAreas: getPublicAreas
 };
 
 })();
