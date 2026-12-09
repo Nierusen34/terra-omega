@@ -2516,6 +2516,20 @@ function checkFiveAreaNavigation(){
   api.open("tab-terraz","sub-tz-sessoes");
   api.open("tab-terraz","sub-inexistente");
   if(calls.join(",")!=="tab,sub,sub"){fail("Índice: delegação ou destino inválido");return;}
+  const routeText=read("js/router.js");
+  const routes=[...routeText.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)];
+  const validTitles=routes.length===22&&routes.every(([,route,tab,sub,title])=>{
+    const group=api.find(tab,sub),item=group?.subs.find(s=>s.tab===tab&&s.id===sub);
+    return item&&title===group.label+" · "+item.label;
+  });
+  const shortcuts=JSON.parse(read("manifest.webmanifest")).shortcuts;
+  if(!validTitles||!shortcuts.every(s=>routes.some(r=>"./#"+r[1]===s.url))||
+     !shortcuts.some(s=>s.short_name==="Atlas")||!shortcuts.some(s=>s.short_name==="Ficha JLU")||
+     !nav.includes("syncAreaContext(group,activeTab,activeSub)")||
+     !read("js/command-palette.js").includes("a.navigation.getPublicAreas()")){
+    fail("Consolidação: divergência de rotas, títulos, atalhos ou Central de Comandos");return;
+  }
+  pass("Consolidação: títulos das 22 rotas, atalhos PWA e índice público");
   pass("Índice: cinco áreas, 22 destinos únicos e delegação para os controles existentes");
 }
 checkFiveAreaNavigation();
