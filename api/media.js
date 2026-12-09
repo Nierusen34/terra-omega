@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { applyCors } from "./_lib/cors.js";
 import { requireEditor } from "./_lib/auth.js";
-import { getHead, readTextFile, readBinaryFile, commitFiles } from "./_lib/github.js";
+import { getHead, readTextFile, readBinaryFile, commitFiles, listSnapshotEntries } from "./_lib/github.js";
 import { parseDataAssignment, renderCharacterMedia, renderMediaLibrary } from "./_lib/data-files.js";
 import {
   PRIVATE_CHARACTER_DATA_PATH,
@@ -637,6 +637,45 @@ function uniqueLibraryId(label,assets,currentId){
   return base+"-"+suffix;
 }
 
+// Cache only public image metadata for one immutable Git revision per instance.
+let portraitMetadata=null;
+async function publicPortraitIndex(head){
+  if(portraitMetadata?.head===head)return portraitMetadata.promise;
+  const entry={head,promise:null};
+  entry.promise=listSnapshotEntries(head).then(rows=>{
+    const index=new Map();
+    for(const row of rows){
+      if(/^images\/(?:characters|library)\/[a-z0-9._-]+\.(?:png|jpe?g|webp)$/i.test(row.path)||
+         /^images\/thumbnails\/[a-f0-9]{40}\.webp$/.test(row.path)){
+        if(/^[a-f0-9]{40}$/.test(row.sha||"")&&Number.isSafeInteger(row.size)&&row.size>0)index.set(row.path,{sha:row.sha,size:row.size});
+      }
+    }
+    return index;
+  }).catch(error=>{
+    if(portraitMetadata===entry)portraitMetadata=null;
+    throw error;
+  });
+  portraitMetadata=entry;
+  return entry.promise;
+}
+async function readPublicPortraitThumbnail(path){
+  // Only after the public path allowlist in the GET handler.
+  try{
+    const head=await getHead();
+    const index=await publicPortraitIndex(head);
+    const original=index.get(path);
+    if(!original)return null;
+    const thumbPath="images/thumbnails/"+original.sha+".webp";
+    const meta=index.get(thumbPath);
+    if(!meta||meta.size>=original.size)return null;
+    const thumb=await readBinaryFile(thumbPath,head);
+    if(thumb.sha===meta.sha&&thumb.buffer.length===meta.size&&thumb.buffer.length<original.size)return thumb;
+  }catch(error){
+    if(error.status!==404)console.warn("Miniatura indisponível, usando original.");
+  }
+  return null;
+}
+
 export default async function handler(req,res){
   if(applyCors(req,res)) return;
 
@@ -655,18 +694,16 @@ export default async function handler(req,res){
     }
 
     try {
+      if(String(req.query?.thumb||"")==="1"){
+        const thumb=await readPublicPortraitThumbnail(path);
+        if(thumb){
+          res.setHeader("Content-Type","image/webp");
+          res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
+          return res.status(200).send(thumb.buffer);
+        }
+      }
       const file = await readBinaryFile(path);
       const ext = path.split(".").pop().toLowerCase();
-      if(String(req.query?.thumb||"")==="1"&&/^[a-f0-9]{40}$/.test(file.sha||"")){
-        try{
-          const thumb=await readBinaryFile("images/thumbnails/"+file.sha+".webp");
-          if(thumb.buffer.length>0&&thumb.buffer.length<file.buffer.length){
-            res.setHeader("Content-Type","image/webp");
-            res.setHeader("Cache-Control","public, max-age=300, s-maxage=300");
-            return res.status(200).send(thumb.buffer);
-          }
-        }catch(error){if(error.status!==404)console.warn("Miniatura indisponível, usando original.");}
-      }
       res.setHeader("Content-Type",MIME_BY_EXT[ext] || "application/octet-stream");
       res.setHeader("Cache-Control","public, max-age=60, s-maxage=60");
       return res.status(200).send(file.buffer);

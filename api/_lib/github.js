@@ -333,8 +333,8 @@ export async function readTextFile(path,ref=branch()){
 }
 
 
-export async function readBinaryFile(path){
-  const data = await request("/repos/" + repo() + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(branch()));
+export async function readBinaryFile(path,ref=branch()){
+  const data = await request("/repos/" + repo() + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ref));
   if(!data || data.type !== "file") throw new Error("Arquivo não encontrado: " + path);
   return {
     sha:data.sha,

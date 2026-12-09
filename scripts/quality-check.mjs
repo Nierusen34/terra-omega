@@ -2427,7 +2427,7 @@ function checkJluPassiveReviewAndThumbs(){
  const passive=new Function("refNorm","refGrade",s.slice(s.indexOf("function permanentBonuses("),s.indexOf("function recalc("))+";return permanentBonuses;")(norm,grade);
  const b=passive(f);
  if(b.agilityAdvisory!==6||!b.speedConflict)fail("JLU: poderes de velocidade");
- if(!m.includes('u.searchParams.set("thumb","1")')||!a.includes('readBinaryFile("images/thumbnails/"+file.sha+".webp")')||!a.includes("return res.status(200).send(file.buffer)")||!read("scripts/build-portrait-thumbnails.py").includes("git"))fail("Miniaturas: derivação ou fallback ausente");
+ if(!m.includes('u.searchParams.set("thumb","1")')||!a.includes('const thumbPath="images/thumbnails/"+original.sha+".webp"')||!a.includes("readBinaryFile(thumbPath,head)")||!a.includes("return res.status(200).send(file.buffer)")||!read("scripts/build-portrait-thumbnails.py").includes("git"))fail("Miniaturas: derivação ou fallback ausente");
  else pass("Miniaturas por SHA da imagem original, com fallback");
 }
 checkJluPassiveReviewAndThumbs();
@@ -2633,6 +2633,38 @@ function checkDeferredTimeline(){
   pass("Boot: cronologia indexada, DOM sob demanda, busca local, deep links e editor preservados");
 }
 checkDeferredTimeline();
+
+async function checkPortraitMetadataCache(){
+  const source=read("api/media.js");
+  const code=source.slice(source.indexOf("let portraitMetadata=null;"),source.indexOf("export default async function handler"));
+  const originalPath="images/characters/teste.jpg",a="a".repeat(40),b="b".repeat(40),c="c".repeat(40),d="d".repeat(40);
+  let head=a,lists=0,headCalls=0,failList=false,missing=false,reads=[];
+  const thumbnail=new Function("getHead","listSnapshotEntries","readBinaryFile","console",code+";return readPublicPortraitThumbnail;")(
+    async()=>{headCalls++;return head;},
+    async revision=>{
+      lists++;if(failList)throw Error("mock");
+      const sha=revision===a?b:c;
+      return [{path:originalPath,sha,size:1000},{path:"images/thumbnails/"+sha+".webp",sha:d,size:100},{path:"data/private-x.enc.json",sha:d,size:200}].filter(row=>!missing||!row.path.includes("thumbnails"));
+    },
+    async(path,revision)=>{reads.push([path,revision]);return {sha:d,buffer:{length:100}};},
+    {warn:()=>{}}
+  );
+  const [one,two]=await Promise.all([thumbnail(originalPath),thumbnail(originalPath)]);
+  if(!one||!two||lists!==1||headCalls!==2||reads.length!==2||reads.some(([p,r])=>p!=="images/thumbnails/"+b+".webp"||r!==a)){fail("Miniaturas: leitura direta e deduplicação de metadados");return;}
+  head=b;await thumbnail(originalPath);
+  if(lists!==2||reads.at(-1)[0]!=="images/thumbnails/"+c+".webp"||reads.at(-1)[1]!==b){fail("Miniaturas: invalidação por revisão");return;}
+  head=c;missing=true;
+  if(await thumbnail(originalPath)!==null||reads.length!==3){fail("Miniaturas: ausência deve usar fallback");return;}
+  head=d;failList=true;
+  if(await thumbnail(originalPath)!==null){fail("Miniaturas: falha deve usar fallback");return;}
+  missing=false;failList=false;
+  if(!await thumbnail(originalPath)||lists!==5){fail("Miniaturas: recuperação após falha");return;}
+  if(await thumbnail("data/private-x.enc.json")!==null){fail("Miniaturas: índice público não pode conter dados privados");return;}
+  const handler=source.slice(source.indexOf("export default async function handler"),source.indexOf('if(req.method !== "POST"'));
+  if(!handler.includes("readPublicPortraitThumbnail(path)")||handler.indexOf("readPublicPortraitThumbnail(path)")>handler.indexOf("readBinaryFile(path)")){fail("Miniaturas: original não pode ser lido primeiro");return;}
+  pass("Miniaturas: consulta de metadados por revisão, original sob demanda e fallback testados");
+}
+await checkPortraitMetadataCache();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);
