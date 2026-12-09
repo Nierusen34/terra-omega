@@ -2490,6 +2490,36 @@ checkVercel();
 checkMediaCollisionRouting();
 checkSensitivePublicPatterns();
 
+function checkFiveAreaNavigation(){
+  const nav=read("js/navigation.js"),html=read("index.html");
+  const begin=nav.indexOf("var globalStructure = ["),end=nav.indexOf("function buildGlobalSidebar",begin);
+  if(begin<0||end<0){fail("Índice: estrutura de apresentação ausente");return;}
+  const calls=[];
+  let active=false;
+  const subBtn={click(){calls.push("sub");}};
+  const tabBtn={classList:{contains(){return active;}},click(){calls.push("tab");active=true;}};
+  const tabContent={querySelector(selector){return selector.includes("sub-tz-sessoes")?subBtn:null;}};
+  const document={querySelector(){return tabBtn;},getElementById(){return tabContent;}};
+  const api=new Function("document",nav.slice(begin,end)+";return {groups:globalStructure,find:findNavigationGroup,open:openIndexDestination};")(document);
+  const pairs=api.groups.flatMap(g=>g.subs.map(s=>s.id));
+  const actual=[...html.matchAll(/class="sidebar-item(?: active)?" data-sub="([^"]+)"/g)].map(m=>m[1]);
+  const expected=["capa","cidade","atlas","universo","campanha"];
+  if(JSON.stringify(api.groups.map(g=>g.id))!==JSON.stringify(expected)||
+     pairs.length!==actual.length||new Set(pairs).size!==actual.length||actual.some(id=>!pairs.includes(id))||
+     api.find("tab-home","sub-capa-ficha")?.id!=="campanha"||
+     api.find("tab-terraz","sub-tz-sessoes")?.id!=="campanha"||
+     api.find("tab-transport","sub-dist-internas")?.id!=="atlas"||
+     api.find("tab-terraz","sub-tz-relacoes")?.id!=="universo"){
+    fail("Índice: grupos, cobertura ou resolução de rotas");return;
+  }
+  api.open("tab-terraz","sub-tz-sessoes");
+  api.open("tab-terraz","sub-tz-sessoes");
+  api.open("tab-terraz","sub-inexistente");
+  if(calls.join(",")!=="tab,sub,sub"){fail("Índice: delegação ou destino inválido");return;}
+  pass("Índice: cinco áreas, 22 destinos únicos e delegação para os controles existentes");
+}
+checkFiveAreaNavigation();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
