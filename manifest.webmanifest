@@ -41,14 +41,19 @@
       "url": "./#/universo/personagens"
     },
     {
-      "name": "Mapas",
-      "short_name": "Mapas",
+      "name": "Atlas",
+      "short_name": "Atlas",
       "url": "./#/mapas/visao-geral"
     },
     {
-      "name": "Sessões",
+      "name": "Campanha · Sessões",
       "short_name": "Sessões",
       "url": "./#/universo/sessoes"
+    },
+    {
+      "name": "Campanha · Ficha JLU",
+      "short_name": "Ficha JLU",
+      "url": "./#/capa/ficha"
     }
   ]
 }
