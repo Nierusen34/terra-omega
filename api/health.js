@@ -15,20 +15,27 @@ const RUNTIME_FILES = {
   timeline:["data/timeline.js","timeline"]
 };
 
+// Only public runtime files, keyed by an immutable Git revision. Always check
+// HEAD first; never cache authentication, private data, or mutable branch reads.
+let runtimeSnapshot = null;
+
 async function runtimePayload(){
   const head = await getHead();
-  const entries = await Promise.all(
+  if(runtimeSnapshot && runtimeSnapshot.head === head) return runtimeSnapshot.promise;
+
+  const entry = {head,promise:null};
+  entry.promise = Promise.all(
     Object.entries(RUNTIME_FILES).map(async ([key,[path,property]])=>{
       const file = await readTextFile(path,head);
       return [key,parseDataAssignment(file.content,property)];
     })
-  );
-
-  return {
-    ok:true,
-    sha:head,
-    data:Object.fromEntries(entries)
-  };
+  ).then(entries=>({ok:true,sha:head,data:Object.fromEntries(entries)}))
+    .catch(error=>{
+      if(runtimeSnapshot === entry) runtimeSnapshot = null;
+      throw error;
+    });
+  runtimeSnapshot = entry;
+  return entry.promise;
 }
 
 export default async function handler(req,res){
@@ -116,7 +123,7 @@ export default async function handler(req,res){
     graph_independent_media:true,
     organization_editor_v1:true,
     api_consolidation_v1:true,
-    serverless_functions:9,
+    serverless_functions:10,
     development_branch:"dev",
     admin_lazy_loading:true,
     admin_foundation_v1:true,

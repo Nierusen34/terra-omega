@@ -97,14 +97,14 @@ Algumas funções continuam em `window` exclusivamente por compatibilidade com l
 A camada final antes do PWA inclui:
 
 - **Busca Global 2.0** no runtime público, acionada por `Ctrl+K`;
-- **Modo Sessão** no lazy loader administrativo, com estado temporário em `sessionStorage`;
+- **Modo Sessão** foi posteriormente retirado; não faz parte do runtime atual;
 - **Backup e Exportação** no lazy loader, reutilizando `/api/publish`.
 
 A Fase 14 não aumenta a contagem serverless.
 
 ## Carregamento em etapas (dezembro de 2026)
 
-Visitantes não carregam ferramentas administrativas. Abrir a Administração sem autenticação carrega apenas `js/admin-panel.js`. Após login, a suíte completa é baixada com preloads em paralelo e executada na ordem original de dependências. `adminLoader.load()` permanece compatível com os atalhos e editores existentes. A divisão por ferramenta individual exige revisão adicional dos pontos de entrada e dependências compartilhadas.
+Visitantes não carregam ferramentas administrativas. Abrir a Administração sem autenticação carrega apenas `js/admin-panel.js`. Após login, o núcleo administrativo é carregado com preloads em paralelo; ferramentas adicionais são carregadas sob demanda. `adminLoader.load()` permanece compatível com os atalhos e editores existentes. A divisão por ferramenta individual exige revisão adicional dos pontos de entrada e dependências compartilhadas.
 
 ### Segunda etapa: ferramentas individuais
 

@@ -1674,7 +1674,7 @@ function checkOrganizationEditor(data){
     fail("API de Organizações não oferece CRUD estruturado/proteção do grafo.");
   }
   if(!health.includes("organization_editor_v1:true") ||
-     !health.includes("serverless_functions:9") ||
+     !health.includes("serverless_functions:10") ||
      !health.includes('organizations:["data/organizations.js","organizations"]')){
     fail("Backend não anuncia ou não atualiza organizações em runtime.");
   }
@@ -2570,6 +2570,31 @@ function checkRetiredConsultationSections(){
   pass("Consulta: duas seções redundantes retiradas; links antigos e dados canônicos preservados");
 }
 checkRetiredConsultationSections();
+
+async function checkRuntimeRevisionCache(){
+  const source=read("api/health.js");
+  const start=source.indexOf("const RUNTIME_FILES ="),end=source.indexOf("export default async function handler");
+  let head="a".repeat(40),headCalls=0,reads=0,failRead=false;
+  const runtime=new Function("getHead","readTextFile","parseDataAssignment",source.slice(start,end)+";return runtimePayload;")(
+    async()=>{headCalls++;return head;},
+    async(path,revision)=>{reads++;if(failRead)throw Error("synthetic GitHub failure");return {content:revision+":"+path};},
+    (content,property)=>({content,property})
+  );
+  const [a,b]=await Promise.all([runtime(),runtime()]);
+  if(a!==b||reads!==9||headCalls!==2||Object.keys(a.data).length!==9||a.sha!==head){fail("Runtime: compartilhamento de revisão pública");return;}
+  const again=await runtime();
+  if(again!==a||reads!==9||headCalls!==3){fail("Runtime: releitura desnecessária");return;}
+  head="b".repeat(40);
+  const changed=await runtime();
+  if(changed.sha!==head||changed===a||reads!==18||headCalls!==4){fail("Runtime: atualização por nova revisão");return;}
+  head="c".repeat(40);failRead=true;
+  let rejected=false;try{await runtime();}catch{rejected=true;}
+  failRead=false;const recovered=await runtime();
+  if(!rejected||recovered.sha!==head||reads!==36||headCalls!==6){fail("Runtime: recuperação de falha ou invalidação");return;}
+  if(!source.includes('res.setHeader("Cache-Control","no-store, max-age=0")')){fail("Runtime: política no-store");return;}
+  pass("Runtime: revisão imutável, nove arquivos públicos, deduplicação, atualização e recuperação");
+}
+await checkRuntimeRevisionCache();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);
