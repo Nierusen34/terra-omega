@@ -58,3 +58,16 @@ test("Indicador de tabela horizontal acompanha a seção visível",async({page},
   await page.evaluate(()=>window.TerraOmegaApp.router.go("/cidade/cultura"));
   await expect(table).toHaveClass(/is-scrollable/);
 });
+
+test("Um único índice contextual acompanha a área ativa",async({page})=>{
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  const index=page.locator(".mobile-area-index");
+  await expect(index).toHaveCount(1);
+  await expect(index.locator(".mobile-area-link")).toHaveCount(24);
+  for(const path of ["/cidade/distritos","/atlas/pontos-de-interesse","/universo/relacoes","/universo/sessoes","/capa/ficha","/capa"]){
+    await page.evaluate(r=>window.TerraOmegaApp.router.go(r),path);
+    await expect(page.locator(".tab-content.active .sidebar .mobile-area-index")).toHaveCount(1);
+    await expect(index).toHaveCount(1);
+    await expect(index.locator('[aria-current="page"]')).toHaveCount(1);
+  }
+});

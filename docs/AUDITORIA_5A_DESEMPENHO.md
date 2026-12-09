@@ -5,5 +5,6 @@
 - Auditoria existente aceita AUDIT_BASE_URL para executar em ambiente de teste sem enviar alterações à produção; relatórios separados por dispositivo.
 - Teste de navegador cobre 24 destinos, estado do grafo antes/depois da primeira consulta, tabela mobile, registra métricas de DOM, recursos, duração de navegação e overflow. As durações são de laboratório, não métricas de usuários reais.
 - Cache PWA atualizado. Nenhum novo módulo no boot, dependência, conteúdo, regra ou imagem.
+- Índice contextual único, movido para o tab ativo, com delegação de cliques: 120 botões gerados anteriormente passam a 24 (96 botões redundantes eliminados), sem alterar as rotas nem a interface.
 ## Validação
 Quality Gate e Playwright precisam passar no commit cumulativo; não publicar se existirem regressões. Não afirmar ganho percentual de velocidade sem comparação medida em condições equivalentes. A revisão visual completa, teste físico de celular e publicação são etapas posteriores.

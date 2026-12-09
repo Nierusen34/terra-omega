@@ -455,6 +455,7 @@ function buildGlobalSidebar(){
 }
 
 // The presentation layer is independent of the canonical router and its controls.
+var sharedAreaIndex=null;
 function buildAreaNavigation(){
   var bar=document.querySelector('.tabs-nav');
   if(!bar) return;
@@ -473,31 +474,36 @@ function buildAreaNavigation(){
   bar.appendChild(buttons);
   bar.setAttribute('role','navigation');
   bar.setAttribute('aria-label','Áreas de Terra Omega');
-  document.querySelectorAll('.tab-content .sidebar').forEach(function(sidebar){
-    var index=document.createElement('nav');
-    index.className='mobile-area-index';
-    index.setAttribute('aria-label','Índice de Terra Omega');
-    globalStructure.forEach(function(group){
-      var section=document.createElement('section');
-      section.className='mobile-area-group';
-      section.setAttribute('data-area',group.id);
-      var heading=document.createElement('h3');
-      heading.textContent=group.icon+' '+group.label;
-      section.appendChild(heading);
-      group.subs.forEach(function(sub){
-        var button=document.createElement('button');
-        button.type='button';
-        button.className='mobile-area-link';
-        button.setAttribute('data-destination-tab',sub.tab);
-        button.setAttribute('data-destination-sub',sub.id);
-        button.textContent=sub.label;
-        button.addEventListener('click',function(){openIndexDestination(sub.tab,sub.id);});
-        section.appendChild(button);
-      });
-      index.appendChild(section);
+  var sidebar=document.querySelector('.tab-content.active .sidebar');
+  if(!sidebar)return;
+  // One shared contextual index instead of five identical DOM trees.
+  var index=document.createElement('nav');
+  index.className='mobile-area-index';
+  index.setAttribute('aria-label','Índice de Terra Omega');
+  globalStructure.forEach(function(group){
+    var section=document.createElement('section');
+    section.className='mobile-area-group';
+    section.setAttribute('data-area',group.id);
+    var heading=document.createElement('h3');
+    heading.textContent=group.icon+' '+group.label;
+    section.appendChild(heading);
+    group.subs.forEach(function(sub){
+      var button=document.createElement('button');
+      button.type='button';
+      button.className='mobile-area-link';
+      button.setAttribute('data-destination-tab',sub.tab);
+      button.setAttribute('data-destination-sub',sub.id);
+      button.textContent=sub.label;
+      section.appendChild(button);
     });
-    sidebar.appendChild(index);
+    index.appendChild(section);
   });
+  index.addEventListener('click',function(event){
+    var button=event.target.closest('.mobile-area-link');
+    if(button&&index.contains(button))openIndexDestination(button.getAttribute('data-destination-tab'),button.getAttribute('data-destination-sub'));
+  });
+  sidebar.appendChild(index);
+  sharedAreaIndex=index;
   document.documentElement.classList.add('area-navigation-ready');
   var menu=document.getElementById('menuBtn');
   if(menu){menu.setAttribute('aria-label','Abrir índice de navegação');menu.setAttribute('aria-expanded','false');}
@@ -550,6 +556,8 @@ function syncGlobalSidebar(activeTab, activeSub){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
   var tabContent=document.getElementById(activeTab);
+  var targetSidebar=tabContent&&tabContent.querySelector('.sidebar');
+  if(sharedAreaIndex&&targetSidebar&&sharedAreaIndex.parentNode!==targetSidebar)targetSidebar.appendChild(sharedAreaIndex);
   if(!activeSub && tabContent){
     var activeItem=tabContent.querySelector('.sidebar-item.active');
     activeSub=activeItem && activeItem.getAttribute('data-sub');
