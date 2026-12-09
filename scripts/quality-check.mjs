@@ -2534,6 +2534,29 @@ function checkFiveAreaNavigation(){
 }
 checkFiveAreaNavigation();
 
+function checkNewsroom(){
+  const news=read("js/news.js"),html=read("index.html"),sw=read("sw.js");
+  const begin=news.indexOf("var publications="),end=news.indexOf("function node(",begin);
+  if(begin<0||end<0){fail("Noticiário: validação ausente");return;}
+  const api=new Function(news.slice(begin,end)+";return {approvedArticles,filterArticles};")();
+  const a={id:"test-public",status:"published",visibility:"public",publication:"farol",category:"cultura",date:"2027-01-01",title:"Edição sintética",summary:"Teste de seleção",body:["Parágrafo de teste"],source:"Fixture sintética"};
+  const records=[a,{...a,id:"test-new",date:"2027-01-02",publication:"vbn"},{...a,id:"test-master",visibility:"master"},{...a,id:"test-spoiler",visibility:"spoiler"},{...a,id:"test-draft",status:"draft"},{...a,id:"test-missing",visibility:undefined},{...a,id:"test-invalid-date",date:"2027-02-30"},{...a,id:"test-vehicle",publication:"toString"},{...a,id:"test-body",body:[]},{...a,id:"test-source",source:""},{...a}];
+  const sandbox={window:{TerraOmegaData:{}}};
+  vm.runInNewContext(read("data/news.js"),sandbox);
+  const stored=sandbox.window.TerraOmegaData.newsArticles;
+  const valid=Array.isArray(stored)&&api.approvedArticles(stored).length===stored.length;
+  if(!valid||api.approvedArticles(records).map(x=>x.id).join(",")!=="test-new,test-public"||
+    api.filterArticles(records,"edicao sintetica","farol","cultura").map(x=>x.id).join()!=="test-public"||
+    api.filterArticles(records,"inexistente","","").length!==0||
+    api.filterArticles(records,"","vbn","cidade").length!==0||
+    !html.includes('id="sub-noticiario"')||!html.includes('src="data/news.js"')||
+    !html.includes('src="js/news.js"')||!sw.includes('"./data/news.js"')||!sw.includes('"./js/news.js"')){
+    fail("Noticiário: validação de registros, filtros, rota ou cache");return;
+  }
+  pass("Noticiário: somente matérias explicitamente públicas e publicadas, datas, filtros, deduplicação e cache");
+}
+checkNewsroom();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
