@@ -303,6 +303,7 @@ document.querySelectorAll('.tab-btn').forEach(function(btn){
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media){
       window.TerraOmegaApp.media.hydrate(el.querySelector('.sub-content.active') || el);
     }
+    if(el&&el.querySelector('#sub-tz-timeline.active'))window.TerraOmegaApp.timeline?.ensureRendered();
     if(el&&el.querySelector('#sub-tz-relacoes.active')&&window.TerraOmegaApp.graph)window.TerraOmegaApp.graph.render();
     applyPaper(p, publication);
     syncGlobalSidebar(t, null);
@@ -320,6 +321,7 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
     item.classList.add('active');
     var el = document.getElementById(t); if(el) el.classList.add('active');
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media) window.TerraOmegaApp.media.hydrate(el);
+    if(t === 'sub-tz-timeline') window.TerraOmegaApp.timeline?.ensureRendered();
     if(t === 'sub-capa-quadrinhos') ensureComicReader().catch(function(error){ console.error('Terra Omega Comics:',error); });
     if(t === 'sub-capa-ficha') ensureJluSheet().catch(function(error){ console.error('Terra Omega JLU Sheet:',error); });
     var crumb = parent.querySelector('.breadcrumbs .current');

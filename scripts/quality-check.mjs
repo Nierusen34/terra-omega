@@ -2609,6 +2609,22 @@ function checkRetiredGraphControls(){
 }
 checkRetiredGraphControls();
 
+function checkDeferredTimeline(){
+  const timeline=read("js/timeline-manager.js"),renderer=read("js/data-renderer.js"),navigation=read("js/navigation.js"),search=read("js/search.js");
+  if(renderer.includes("function renderTimelineData(")||
+     !timeline.includes("eventsCache=allEvents();\nif(authenticated())render();")||
+     !timeline.includes("if(!timelineRendered) render();")||
+     !timeline.includes("if(authenticated()&&!timelineRendered)render();")||
+     !timeline.includes("function focus(id){\n  ensureRendered();")||
+     !navigation.includes("t === 'sub-tz-timeline'")||
+     !navigation.includes("timeline?.ensureRendered()")||
+     !search.includes("timeline?.ensureRendered()")){
+    fail("Boot: materialização tardia da cronologia e caminhos de consulta/edição");return;
+  }
+  pass("Boot: cronologia indexada, DOM sob demanda, busca local, deep links e editor preservados");
+}
+checkDeferredTimeline();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

@@ -115,32 +115,6 @@ function renderAnnualEventsData(){
   body.innerHTML = html;
 }
 
-function renderTimelineData(){
-  var root = document.getElementById('timelineData');
-  if(!root || root.children.length > 0) return;
-
-  var groups = window.TerraOmegaData && window.TerraOmegaData.timeline;
-  if(!Array.isArray(groups)){
-    console.error('Terra Omega: data/timeline.js não foi carregado.');
-    return;
-  }
-
-  var html = '';
-  groups.forEach(function(group){
-    html += '<div class="subsection-title">' + escapeHtml(group.title) + '</div>';
-    html += '<div class="timeline">';
-    group.items.forEach(function(item){
-      html += '<div class="timeline-item">';
-      var edit=item && item.edit ? item.edit : {};
-      html += '<div' + editAttrs(edit.year) + ' class="timeline-year">' + escapeHtml(item.year) + '</div>';
-      html += '<div' + editAttrs(edit.text) + ' class="timeline-text">' + escapeHtml(item.text) + '</div>';
-      html += '</div>';
-    });
-    html += '</div>';
-  });
-  root.innerHTML = html;
-}
-
 function renderExternalCitiesData(){
   var body = document.getElementById('externalCitiesBody');
   if(!body || body.children.length > 0) return;
@@ -372,7 +346,6 @@ function safeRender(label,fn){
 function renderCanonicalData(){
   safeRender('Distritos',renderDistrictData);
   safeRender('Eventos anuais',renderAnnualEventsData);
-  safeRender('Linha do Tempo',renderTimelineData);
   safeRender('Cidades Externas',renderExternalCitiesData);
   safeRender('Equipes',renderTeamsData);
   safeRender('Organizações',renderOrganizationsData);

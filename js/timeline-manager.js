@@ -19,6 +19,8 @@ var categoryOrder=["history","pre-campaign","campaign","current","future"];
 var activeCategory="all";
 var query="";
 var eventsCache=[];
+var timelineRendered=false;
+var refreshTimer=null;
 var liveDrafts={};
 
 function router(){ return window.TerraOmegaApp && window.TerraOmegaApp.router; }
@@ -501,6 +503,8 @@ function render(){
   var root=document.getElementById("timelineData");
   if(!root) return;
 
+  if(refreshTimer!==null){clearTimeout(refreshTimer);refreshTimer=null;}
+  timelineRendered=true;
   captureLiveDrafts();
   var drafts=localDrafts();
   eventsCache=allEvents();
@@ -536,7 +540,19 @@ function render(){
   document.dispatchEvent(new CustomEvent("terra-omega:timeline-rendered",{detail:{count:eventsCache.length}}));
 }
 
+// Keep the data index available to global search and route resolution.
+function ensureRendered(){
+  if(!timelineRendered) render();
+}
+function refresh(){
+  eventsCache=allEvents();
+  const section=document.getElementById("sub-tz-timeline");
+  if(timelineRendered || authenticated() || (section?.classList.contains("active") && section.closest(".tab-content.active"))){
+    if(refreshTimer===null)refreshTimer=setTimeout(function(){refreshTimer=null;render();},0);
+  }
+}
 function focus(id){
+  ensureRendered();
   id=String(id || "");
   var root=document.getElementById("timelineData");
   if(!root) return false;
@@ -717,20 +733,27 @@ function setupControls(){
 [
   "terra-omega:sessions-rendered",
   "terra-omega:runtime-data-loaded",
-  "terra-omega:auth-changed",
   "terra-omega:private-content-loaded",
   "terra-omega:private-content-cleared"
 ].forEach(function(name){
-  document.addEventListener(name,function(){ setTimeout(render,0); });
+  document.addEventListener(name,refresh);
+});
+
+// Editors need every stable edit ID in the DOM before their baseline is captured.
+document.addEventListener("terra-omega:auth-changed",function(){
+  if(authenticated()&&!timelineRendered)render();
+  else refresh();
 });
 
 document.addEventListener("terra-omega:visibility-changed",function(){
+  if(!timelineRendered)return;
   renderFilters();
   applyFilters();
 });
 
 window.TerraOmegaApp.timeline={
   render:render,
+  ensureRendered:ensureRendered,
   focus:focus,
   labelFor:labelFor,
   getEvent:getEvent,
@@ -743,6 +766,7 @@ window.TerraOmegaApp.timeline={
 };
 
 setupControls();
-render();
+eventsCache=allEvents();
+if(authenticated())render();
 
 })();

@@ -87,3 +87,27 @@ test("Grafo usa somente o seletor nativo de núcleos e mantém os filtros",async
   await select.selectOption("all");
   await expect(mode).toBeDisabled();
 });
+
+
+test("Cronologia não monta DOM no início, mas mantém índice e link direto",async({page})=>{
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  const timeline=page.locator("#timelineData");
+  await expect.poll(()=>page.evaluate(()=>window.TerraOmegaApp.timeline.events().length)).toBeGreaterThan(0);
+  await expect(timeline.locator(".timeline-event")).toHaveCount(0);
+  const event=await page.evaluate(()=>window.TerraOmegaApp.timeline.events().find(e=>e.visibility==="public"&&e.source!=="session")?.id);
+  expect(event).toBeTruthy();
+  await page.evaluate(id=>window.TerraOmegaApp.router.go("/linha-do-tempo/"+id),event);
+  await expect(timeline.locator('[data-timeline-id="'+event+'"]')).toBeVisible();
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/capa"));
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/universo/linha-do-tempo"));
+  await expect(timeline.locator('[data-timeline-id="'+event+'"]')).toBeVisible();
+});
+
+test("Busca local materializa cronologia antes de procurar texto",async({page})=>{
+  await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#timelineData .timeline-event")).toHaveCount(0);
+  await page.evaluate(()=>window.switchSearchMode("local"));
+  await page.locator("#searchInput").fill("Vanguard");
+  await expect.poll(()=>page.locator("#timelineData .timeline-event").count()).toBeGreaterThan(0);
+  await expect.poll(()=>page.locator("#timelineData mark.search-hit").count()).toBeGreaterThan(0);
+});
