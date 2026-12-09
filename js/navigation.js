@@ -347,64 +347,79 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
   });
 });
 
+// Presentation groups only: canonical tab/sub IDs remain unchanged.
 var globalStructure = [
-  { id:'tab-home', icon:'📰', label:'Capa', subs:[
-    {id:'sub-capa-visao', label:'Visão Geral'},{id:'sub-capa-quadrinhos', label:'Quadrinhos'},{id:'sub-capa-ficha', label:'Ficha JLU'}
-  ] },
-  { id:'tab-city', icon:'🏛️', label:'Cidade', subs:[
-    {id:'sub-visao', label:'Visão Geral'},{id:'sub-distritos', label:'Distritos'},
-    {id:'sub-historia', label:'História'},{id:'sub-cultura', label:'Cultura'},{id:'sub-eventos', label:'Eventos'}
+  {id:'capa',icon:'📰',label:'Capa',subs:[
+    {tab:'tab-home',id:'sub-capa-visao',label:'Visão Geral'},
+    {tab:'tab-home',id:'sub-capa-quadrinhos',label:'Quadrinhos'}
   ]},
-  { id:'tab-maps', icon:'🗺️', label:'Mapas', subs:[
-    {id:'sub-mapa-detalhado', label:'Visão Geral'},
-    {id:'sub-mapa-transporte', label:'Transporte'},
-    {id:'sub-mapa-nacional', label:'Mapa Nacional'},
-    {id:'sub-mapa-criminal', label:'Criminalidade'}
+  {id:'cidade',icon:'🏛️',label:'Cidade',subs:[
+    {tab:'tab-city',id:'sub-visao',label:'Visão Geral'},
+    {tab:'tab-city',id:'sub-distritos',label:'Distritos'},
+    {tab:'tab-city',id:'sub-historia',label:'História'},
+    {tab:'tab-city',id:'sub-cultura',label:'Cultura'},
+    {tab:'tab-city',id:'sub-eventos',label:'Eventos'}
   ]},
-  { id:'tab-transport', icon:'🚋', label:'Transporte', subs:[
-    {id:'sub-dist-internas', label:'Internas'},{id:'sub-cidades-externas', label:'Externas'},{id:'sub-sistema-transporte', label:'Sistema'}
+  {id:'atlas',icon:'🗺️',label:'Atlas',subs:[
+    {tab:'tab-maps',id:'sub-mapa-detalhado',label:'Mapa de Vanguard Bay'},
+    {tab:'tab-maps',id:'sub-mapa-transporte',label:'Mapa de Transporte'},
+    {tab:'tab-maps',id:'sub-mapa-nacional',label:'Mapa Nacional'},
+    {tab:'tab-maps',id:'sub-mapa-criminal',label:'Criminalidade'},
+    {tab:'tab-transport',id:'sub-dist-internas',label:'Distâncias Internas'},
+    {tab:'tab-transport',id:'sub-cidades-externas',label:'Cidades Externas'},
+    {tab:'tab-transport',id:'sub-sistema-transporte',label:'Sistema de Transporte'}
   ]},
-  { id:'tab-terraz', icon:'🌌', label:'Universo', subs:[
-    {id:'sub-universo-visao', label:'Visão Geral'},{id:'sub-tz-personagens', label:'Personagens'},
-    {id:'sub-tz-timeline', label:'Linha do Tempo'},{id:'sub-tz-equipes', label:'Equipes'},{id:'sub-tz-organizacoes', label:'Organizações'},{id:'sub-tz-relacoes', label:'Relações'},{id:'sub-tz-sessoes', label:'Sessões'}
+  {id:'universo',icon:'🌌',label:'Universo',subs:[
+    {tab:'tab-terraz',id:'sub-universo-visao',label:'Visão Geral'},
+    {tab:'tab-terraz',id:'sub-tz-personagens',label:'Personagens'},
+    {tab:'tab-terraz',id:'sub-tz-timeline',label:'Linha do Tempo'},
+    {tab:'tab-terraz',id:'sub-tz-equipes',label:'Equipes'},
+    {tab:'tab-terraz',id:'sub-tz-organizacoes',label:'Organizações'},
+    {tab:'tab-terraz',id:'sub-tz-relacoes',label:'Relações'}
+  ]},
+  {id:'campanha',icon:'🎲',label:'Campanha',subs:[
+    {tab:'tab-terraz',id:'sub-tz-sessoes',label:'Sessões'},
+    {tab:'tab-home',id:'sub-capa-ficha',label:'Ficha JLU'}
   ]}
 ];
+
+function findNavigationGroup(tab, sub){
+  return globalStructure.find(function(group){
+    return group.subs.some(function(item){return item.tab===tab && item.id===sub;});
+  }) || globalStructure.find(function(group){
+    return group.subs.some(function(item){return item.tab===tab;});
+  }) || null;
+}
+
+function openIndexDestination(tab, sub){
+  var tabBtn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+  var tabContent = document.getElementById(tab);
+  if(!tabBtn || !tabContent) return;
+  var subBtn = tabContent.querySelector('.sidebar-item[data-sub="' + sub + '"]');
+  if(!subBtn) return;
+  if(!tabBtn.classList.contains('active')) tabBtn.click();
+  subBtn.click();
+}
 
 function buildGlobalSidebar(){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
   var html = '<div class="gs-title">📑 Índice</div>';
   globalStructure.forEach(function(group){
+    var first=group.subs[0];
     html += '<div class="gs-group" data-group="' + group.id + '">';
-    html += '<button class="gs-group-btn" data-tab="' + group.id + '"><span style="margin-right:6px">' + group.icon + '</span>' + group.label + '</button>';
-    if(group.subs.length > 0){
-      html += '<div class="gs-sub">';
-      group.subs.forEach(function(sub){
-        html += '<button class="gs-sub-btn" data-tab="' + group.id + '" data-sub="' + sub.id + '">' + sub.label + '</button>';
-      });
-      html += '</div>';
-    }
-    html += '</div>';
+    html += '<button type="button" class="gs-group-btn" data-tab="' + first.tab + '" data-sub="' + first.id + '" aria-expanded="false"><span style="margin-right:6px">' + group.icon + '</span>' + group.label + '</button>';
+    html += '<div class="gs-sub">';
+    group.subs.forEach(function(sub){
+      html += '<button type="button" class="gs-sub-btn" data-tab="' + sub.tab + '" data-sub="' + sub.id + '">' + sub.label + '</button>';
+    });
+    html += '</div></div>';
   });
   html += '<div class="gs-footer">Universo Oblívio · Terra Omega · v2.1<br>Jan 2027</div>';
   sidebar.innerHTML = html;
-  sidebar.querySelectorAll('.gs-group-btn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var tab = btn.getAttribute('data-tab');
-      var tabBtn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
-      if(tabBtn) tabBtn.click();
-    });
-  });
-  sidebar.querySelectorAll('.gs-sub-btn').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var tab = btn.getAttribute('data-tab');
-      var sub = btn.getAttribute('data-sub');
-      var tabBtn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
-      if(tabBtn) tabBtn.click();
-      setTimeout(function(){
-        var subBtn = document.querySelector('.sidebar-item[data-sub="' + sub + '"]');
-        if(subBtn) subBtn.click();
-      }, 120);
+  sidebar.querySelectorAll('.gs-group-btn,.gs-sub-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      openIndexDestination(btn.getAttribute('data-tab'),btn.getAttribute('data-sub'));
     });
   });
 }
@@ -412,10 +427,22 @@ function buildGlobalSidebar(){
 function syncGlobalSidebar(activeTab, activeSub){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
-  sidebar.querySelectorAll('.gs-group-btn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab') === activeTab); });
-  sidebar.querySelectorAll('.gs-group').forEach(function(g){ g.classList.toggle('expanded', g.getAttribute('data-group') === activeTab); });
+  var tabContent=document.getElementById(activeTab);
+  if(!activeSub && tabContent){
+    var activeItem=tabContent.querySelector('.sidebar-item.active');
+    activeSub=activeItem && activeItem.getAttribute('data-sub');
+  }
+  var group=findNavigationGroup(activeTab,activeSub);
+  sidebar.querySelectorAll('.gs-group').forEach(function(g){
+    var active=!!group && g.getAttribute('data-group')===group.id;
+    g.classList.toggle('expanded',active);
+    var btn=g.querySelector('.gs-group-btn');
+    if(btn){btn.classList.toggle('active',active);btn.setAttribute('aria-expanded',String(active));}
+  });
   sidebar.querySelectorAll('.gs-sub-btn').forEach(function(b){
-    b.classList.toggle('active', b.getAttribute('data-sub') === activeSub && b.getAttribute('data-tab') === activeTab);
+    var active=b.getAttribute('data-sub')===activeSub && b.getAttribute('data-tab')===activeTab;
+    b.classList.toggle('active',active);
+    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
 }
 
