@@ -2608,6 +2608,26 @@ function checkCosmology(){
 }
 checkCosmology();
 
+function checkMissions(){
+  const src=read("js/missions.js"),html=read("index.html"),nav=read("js/navigation.js"),sw=read("sw.js");
+  const api=new Function(src.slice(src.indexOf("var types="),src.indexOf("function node("))+";return {publicMissions,filterMissions,publicSessions};")();
+  const data=JSON.parse(read("data/missions.json"));
+  const a={id:"test",title:"Missão sintética",summary:"Fixture",type:"main",status:"active",publication:"published",visibility:"public",objectives:[{title:"Objetivo público",completed:true,visibility:"public"},{title:"Objetivo privado",completed:false,visibility:"master"},{title:"Sem autorização",completed:false}],history:[{text:"Histórico público",visibility:"public"},{text:"Histórico reservado",visibility:"spoiler"}],characters:["Nome","Nome"],sessionIds:["s"]};
+  const rows=api.publicMissions([a,{...a,id:"draft",publication:"draft"},{...a,id:"master",visibility:"master"},{...a,id:"spoiler",visibility:"spoiler"},{...a,id:"missing",visibility:undefined},{...a,id:"invalid",type:"toString"},{...a}]);
+  if(data.schemaVersion!==1||!Array.isArray(data.records)||api.publicMissions(data.records).length!==data.records.length||rows.length!==1||
+     rows[0].objectives.length!==1||rows[0].history.length!==1||rows[0].characters.length!==1||
+     api.filterMissions(rows,"missao sintetica","main","active").length!==1||
+     api.filterMissions(rows,"Objetivo privado","","").length!==0||
+     api.publicSessions([{id:"s",title:"Pública",visibility:"public"},{id:"p",title:"Privada",visibility:"master"},{id:"m",title:"Sem nível"}]).length!==1||
+     !html.includes('id="sub-missoes"')||html.includes('src="js/missions.js"')||!nav.includes("script.src='js/missions.js'")||
+     !sw.includes('"./js/missions.js"')||!sw.includes('"./data/missions.json"')||
+     !src.includes('runTool("masterWorkspace","open","goals")')){
+    fail("Missões: seleção pública, filtros, vínculos, cofre ou cache");return;
+  }
+  pass("Missões: publicação explícita, progresso narrativo, vínculos públicos e integração com objetivos do Mestre");
+}
+checkMissions();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
