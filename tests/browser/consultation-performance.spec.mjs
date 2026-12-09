@@ -49,13 +49,13 @@ test("Auditoria de consulta: 24 rotas, métricas e erros de navegador",async({pa
 
 test("Indicador de tabela horizontal acompanha a seção visível",async({page},info)=>{
   test.skip(info.project.name!=="mobile-chromium","Teste do viewport mobile");
-  await page.goto("/#/cidade/cultura",{waitUntil:"domcontentloaded"});
+  await page.goto("/#/transporte/internas",{waitUntil:"domcontentloaded"});
   await frame(page);
-  const table=page.locator("#sub-cultura .mobile-table-scroll").first();
+  const table=page.locator("#sub-dist-internas .mobile-table-scroll").first();
   await expect(table).toBeVisible();
   await expect(table).toHaveClass(/is-scrollable/);
   await page.evaluate(()=>window.TerraOmegaApp.router.go("/capa"));
-  await page.evaluate(()=>window.TerraOmegaApp.router.go("/cidade/cultura"));
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/transporte/internas"));
   await expect(table).toHaveClass(/is-scrollable/);
 });
 

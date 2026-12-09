@@ -465,7 +465,9 @@ function buildAreaNavigation(){
     button.type='button';
     button.className='area-nav-btn';
     button.setAttribute('data-area',group.id);
-    button.textContent=group.icon+' '+group.label;
+    var icon=document.createElement('span');icon.className='area-nav-icon';icon.setAttribute('aria-hidden','true');icon.textContent=group.icon;
+    var label=document.createElement('span');label.className='area-nav-label';label.textContent=group.label;
+    button.append(icon,label);
     button.addEventListener('click',function(){
       openIndexDestination(group.subs[0].tab,group.subs[0].id);
     });
