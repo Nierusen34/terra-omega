@@ -1669,7 +1669,7 @@ function inspectorPortrait(node,size){
     var displaySrc=size==="small"?(characterMediaApi()?.thumbnailUrl?.(media.src)||media.src):media.src;
     return '<div class="graph-inspector-portrait graph-inspector-independent">'+
       '<div class="graph-node-portrait-frame" style="'+escapeAttr(media.style)+'">'+
-        '<img src="'+escapeAttr(displaySrc)+'" alt="'+escapeAttr(node.label || "")+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">'+
+        '<img src="'+escapeAttr(displaySrc)+'" alt="'+escapeAttr(node.label || "")+'" loading="eager" decoding="async" referrerpolicy="no-referrer">'+
       '</div>'+
     '</div>';
   }

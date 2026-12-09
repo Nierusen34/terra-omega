@@ -1,7 +1,9 @@
+import {mockJluEditor} from "./jlu-editor-helper.mjs";
 import {test,expect} from "@playwright/test";
 
 test("JLU: totais visíveis e capa sincronizada após edição e recarga",async({page})=>{
  test.setTimeout(120000);
+ await mockJluEditor(page);
  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
  await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:60000});
  await page.locator('[data-jlu-page="2"]').click();

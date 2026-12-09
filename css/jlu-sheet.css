@@ -268,3 +268,185 @@ body.jlu-sheet-panel-open{overflow:hidden}
 
 /* Uniformize os controles auxiliares com a barra original da ficha. */
 .jlu-sheet-shell .jlu-reference-bar button,.jlu-sheet-shell .jlu-reference-bar select{min-height:36px;max-width:100%;border:1px solid var(--line);background:var(--paper2);color:var(--ink);font:700 10px/1.3 'Share Tech Mono',monospace;padding:7px 10px;box-sizing:border-box}.jlu-sheet-shell .jlu-reference-bar button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}.jlu-sheet-shell .jlu-reference-bar button:disabled{opacity:.45;cursor:not-allowed}.jlu-sheet-shell .jlu-reference-bar button:focus-visible,.jlu-sheet-shell .jlu-reference-bar select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.jlu-sheet-shell .jlu-reference-bar label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;max-width:100%}.jlu-sheet-shell .jlu-reference-bar label>span{min-width:0;flex:0 1 auto}.jlu-sheet-shell .jlu-reference-bar [role=status]{flex-basis:100%;min-width:0;overflow-wrap:anywhere}@media(max-width:700px){.jlu-sheet-shell .jlu-reference-bar button,.jlu-sheet-shell .jlu-reference-bar select{min-height:44px}.jlu-sheet-shell .jlu-reference-bar label{flex-basis:100%}.jlu-sheet-shell .jlu-reference-bar label select{width:100%}}
+
+/* Ficha JLU — edição legível sem depender do zoom do PDF. */
+.jlu-sheet-toolbar{backdrop-filter:none;background:var(--paper);position:relative;top:auto}
+.jlu-sheet-toolbar label span,.jlu-sheet-status{font-size:11px;line-height:1.35;letter-spacing:.25px}
+.jlu-sheet-toolbar select,.jlu-sheet-toolbar button{font:600 12px/1.35 var(--font-body);min-height:40px;padding:8px 10px}
+#jluSheetQuickEdit{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+.jlu-sheet-mobile-editor.open{display:flex!important;align-items:center;justify-content:center;backdrop-filter:none}
+.jlu-sheet-mobile-card{width:min(96vw,850px);max-height:90dvh;overscroll-behavior:contain;scroll-padding-top:76px;padding:16px;background:var(--paper)}
+.jlu-sheet-mobile-head{top:-16px;margin:-16px -16px 12px;padding:12px 16px;gap:10px}
+.jlu-sheet-mobile-head strong{font:700 16px/1.3 var(--font-body)}
+.jlu-sheet-mobile-head button{min-width:44px;min-height:44px;font-size:16px}
+.jlu-edit-jump{display:grid;gap:5px;margin:0 0 12px;font-size:13px;font-weight:600}
+.jlu-edit-jump select,.jlu-mobile-grid input[type=text],.jlu-mobile-grid select,.jlu-mobile-grid textarea{width:100%;min-height:44px;font:400 16px/1.45 var(--font-body);padding:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);box-sizing:border-box}
+.jlu-mobile-grid textarea{resize:vertical;min-height:66px}
+.jlu-mobile-long{grid-column:1/-1}
+.jlu-mobile-group summary{font:700 15px/1.4 var(--font-body);padding:12px;letter-spacing:0;text-transform:none;min-height:44px}
+.jlu-mobile-grid label>span{font:600 12px/1.4 var(--font-body);letter-spacing:0;text-transform:none;color:var(--ink2)}
+.jlu-mobile-grid{gap:12px}
+.jlu-mobile-check{min-height:44px;font-size:14px}
+.jlu-mobile-check input{width:22px;height:22px}
+.jlu-sheet-shell :is(button,select):focus-visible,.jlu-sheet-mobile-card :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:760px){
+ .jlu-sheet-shell{gap:10px}
+ .jlu-sheet-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px}
+ .jlu-sheet-toolbar select{font-size:16px}
+ .jlu-sheet-toolbar button{font-size:11px;min-height:44px;padding:7px 4px;overflow-wrap:anywhere}
+ #jluSheetQuickEdit{grid-column:1/-1;font-size:15px;min-height:48px}
+ .jlu-sheet-mobile-editor.open{align-items:stretch}
+ .jlu-sheet-mobile-card{width:100%;max-height:100dvh;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+ .jlu-sheet-mobile-head{top:-12px;margin:-12px -12px 12px;padding:12px}
+ .jlu-mobile-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+.jlu-sheet-shell .jlu-shared-library-bar{border:1px solid var(--line);padding:12px;background:var(--paper2);gap:8px}
+.jlu-shared-library-bar label{flex:1 1 240px}
+.jlu-shared-library-bar select{flex:1;min-width:0}
+#jluPublicGalleryOpen{border-color:var(--accent)}
+#jluSheetQuickEdit:disabled{opacity:.6;cursor:wait}
+@media(max-width:760px){.jlu-sheet-shell .jlu-shared-library-bar{padding:8px}.jlu-sheet-shell .jlu-shared-library-bar select{font-size:16px}.jlu-sheet-shell .jlu-shared-library-bar button{font:600 12px/1.3 var(--font-body);min-height:44px}}
+
+/* Biblioteca: índice leve, cópias locais separadas das publicações. */
+#jluPublicGallery{margin:auto;width:min(920px,96vw);max-height:92dvh;overscroll-behavior:contain}
+#jluPublicGallery .jlu-tool-body{gap:12px}
+.jlu-library-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#jluPublicGallery .jlu-library-tabs button{min-height:44px;font-weight:700}
+#jluPublicGallery .jlu-library-tabs button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 -3px var(--accent);color:var(--ink)}
+.jlu-library-description,.jlu-library-status{font-size:13px;line-height:1.5;color:var(--ink2);margin:0}
+.jlu-library-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+#jluPublicGallery .jlu-library-filters :is(input,select,button){min-width:0;width:100%;min-height:44px;font:400 14px/1.35 var(--font-body)}
+#jluPublicGallery .jlu-public-gallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px}
+#jluPublicGallery .jlu-public-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;background:var(--paper2)}
+#jluPublicGallery .jlu-public-card h3{font:700 18px/1.3 var(--font-title);margin:0}
+#jluPublicGallery .jlu-public-card p{margin:0;font-size:13px;line-height:1.4}
+.jlu-library-tier,.jlu-library-copy{color:var(--ink2)}
+.jlu-library-subtitle{color:var(--ink2)}
+.jlu-library-actions{display:flex;flex-wrap:wrap;width:100%;gap:6px;margin-top:auto;padding-top:8px}
+#jluPublicGallery .jlu-library-actions button{min-height:44px;margin:0;flex:1 1 auto;font-weight:600;white-space:normal}
+#jluPublicGallery .jlu-library-primary{border-color:var(--accent);font-weight:700}
+#jluPublicGallery :is(input,select,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#jluPublicGallery [hidden]{display:none!important}
+@media(max-width:650px){
+ #jluPublicGallery{padding:12px;max-height:94dvh}
+ #jluPublicGallery .jlu-library-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #jluPublicGallery .jlu-library-filters input,#jluPublicGallery .jlu-library-filters button{grid-column:1/-1}
+ #jluPublicGallery .jlu-library-filters :is(input,select){font-size:16px}
+ #jluPublicGallery .jlu-public-gallery{grid-template-columns:minmax(0,1fr)}
+}
+
+/* F4 — controles compactos, sem sobrepor a área de leitura. */
+.jlu-sheet-shell{gap:8px}
+.jlu-sheet-toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);align-items:end;gap:8px;padding:10px}
+.jlu-active-sheet{min-width:0!important}
+.jlu-active-sheet select{width:100%;min-width:0}
+.jlu-sheet-main-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0}
+.jlu-sheet-main-actions button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.jlu-sheet-accounting{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-width:0}
+.jlu-sheet-accounting .jlu-sheet-budget{margin:0;flex:1 1 auto;justify-content:space-between;gap:5px;font-size:11px;line-height:1.4}
+.jlu-sheet-accounting .jlu-sheet-status{margin:0;padding:3px 0;font-size:11px}
+.jlu-compact-tools,.jlu-sheet-purchases{border:1px solid var(--line);background:var(--paper2);padding:0 10px;min-width:0}
+.jlu-compact-tools>summary,.jlu-sheet-purchases>summary,.jlu-zoom-options>summary{cursor:pointer;min-height:44px;padding:10px 2px;font:600 13px/1.5 var(--font-body);box-sizing:border-box;color:var(--ink)}
+.jlu-compact-tools[open]{padding-bottom:10px}
+.jlu-tool-group{padding:8px 0;border-top:1px solid var(--line);display:grid;gap:7px}
+.jlu-tool-group>strong{font-size:12px;color:var(--ink2)}
+.jlu-tool-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.jlu-tool-buttons button,.jlu-sheet-shell .jlu-reference-quick button{min-height:44px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:7px 10px;cursor:pointer;font:600 12px/1.4 var(--font-body);white-space:normal}
+.jlu-tool-buttons button:hover,.jlu-sheet-shell .jlu-reference-quick button:hover{border-color:var(--accent)}
+.jlu-tool-buttons [hidden],.jlu-reference-quick [hidden]{display:none!important}
+.jlu-sheet-shell .jlu-shared-library-bar{display:block;border:0;padding:0;background:none;margin:0}
+.jlu-shared-library-bar #jluSharedStatus{display:block;margin:4px 2px 0;color:var(--ink2);font:400 12px/1.45 var(--font-body);overflow-wrap:anywhere}
+.jlu-sheet-shell .jlu-reference-quick{margin:0;padding:7px;gap:6px}
+.jlu-reference-quick #jluReferenceHint{flex:1 1 100%;min-width:0;line-height:1.4}
+.jlu-sheet-pagebar{position:relative;top:auto;z-index:2;gap:8px;flex-wrap:wrap;background:var(--paper2)}
+.jlu-sheet-pagebar button:disabled{opacity:.45;cursor:default}
+.jlu-sheet-pagebar button{min-height:44px;height:auto;font:600 12px/1.35 var(--font-body)}
+.jlu-sheet-page-controls button[data-jlu-page]{min-width:60px}
+.jlu-sheet-zoom-controls{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.jlu-sheet-zoom-controls #jluSheetZoomLabel{font-size:12px;min-width:44px}
+.jlu-zoom-options{min-width:0}
+.jlu-zoom-options>summary{padding:10px 8px;font-size:12px;white-space:nowrap}
+.jlu-zoom-extra{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}
+.jlu-zoom-extra #jluSheetZoomRange{width:100%;min-width:64px}
+.jlu-sheet-shell :is(summary,button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(min-width:1050px){.jlu-sheet-main-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px),(pointer:coarse) and (max-width:1000px){
+ .jlu-sheet-toolbar{grid-template-columns:minmax(0,1fr);padding:8px}
+ .jlu-sheet-toolbar label{grid-column:auto}
+ .jlu-sheet-main-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #jluSheetQuickEdit{grid-column:auto;min-height:44px;font-size:13px}
+ .jlu-sheet-toolbar button,.jlu-sheet-shell .jlu-reference-quick button{font-size:13px}
+ .jlu-sheet-accounting .jlu-sheet-budget{justify-content:space-between}
+ .jlu-sheet-accounting .jlu-sheet-status{font-size:11px}
+ .jlu-tool-buttons button{flex:1 1 120px}
+ .jlu-sheet-pagebar{position:sticky;top:0;z-index:33;display:grid;grid-template-columns:minmax(0,1fr);padding:5px;gap:4px}
+ .jlu-sheet-page-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .jlu-sheet-page-controls button[data-jlu-page]{min-width:0}
+ #jluSheetPrevPage,#jluSheetNextPage{display:none}
+ .jlu-sheet-zoom-controls{display:grid;grid-template-columns:36px minmax(38px,auto) 36px minmax(0,1fr) minmax(0,1fr);gap:4px}
+ #jluSheetZoomOut,#jluSheetZoomLabel,#jluSheetZoomIn,#jluSheetZoomFit,#jluSheetMobileEditBtn{grid-column:auto}
+ #jluSheetZoomOut,#jluSheetZoomIn{font-size:20px}
+ #jluSheetZoomFit,#jluSheetMobileEditBtn{font-size:11px}
+ .jlu-zoom-options{grid-column:1/-1}
+ .jlu-zoom-options>summary{min-height:32px;padding:5px;font-size:11px}
+ .jlu-zoom-extra{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .jlu-sheet-stage{height:72dvh;min-height:350px}
+}
+@media(max-height:480px) and (pointer:coarse){.jlu-sheet-pagebar{position:relative}}
+
+/* F5 — consulta de regras: índice leve, leitura dedicada em telas estreitas. */
+#jluReferenceDialog{margin:auto;width:min(1050px,96vw);max-height:92dvh;padding:16px;overscroll-behavior:contain}
+#jluReferenceDialog>header{position:sticky;top:-16px;margin:-16px -16px 10px;padding:12px 16px;background:var(--paper);z-index:4;border-bottom:1px solid var(--line)}
+#jluReferenceDialog>header strong{font:700 17px/1.3 var(--font-body)}
+#jluReferenceDialog button,#jluReferenceDialog select,#jluReferenceDialog input:not([type=checkbox]):not([type=file]){min-height:44px;font-size:14px}
+#jluReferenceDialog [data-ref-close]{min-width:44px;font-size:23px}
+#jluReferenceDialog .jlu-ref-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;margin:8px 0}
+#jluReferenceDialog .jlu-ref-tools :is(input,select,button){min-width:0;max-width:100%;width:100%}
+#jluReferenceDialog .jlu-ref-count,#jluReferenceDialog [data-ref-note]{margin:6px 0;color:var(--ink2);font-size:12px;line-height:1.45}
+#jluReferenceDialog .jlu-ref-list-pane{display:grid;align-content:start;min-width:0;gap:7px}
+#jluReferenceDialog [data-ref-results]{max-height:53dvh;overscroll-behavior:contain}
+#jluReferenceDialog .jlu-ref-result{display:grid;gap:4px;min-height:48px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:left}
+#jluReferenceDialog .jlu-ref-result strong{font-size:14px}
+#jluReferenceDialog .jlu-ref-result small{font-size:12px;opacity:.85}
+#jluReferenceDialog [data-ref-detail]{font-size:15px;line-height:1.65;overflow-wrap:anywhere;overscroll-behavior:contain}
+#jluReferenceDialog [data-ref-detail] h2{font-size:22px;line-height:1.3}
+#jluReferenceDialog .jlu-ref-ability p,#jluReferenceDialog .jlu-ref-effect{font-size:15px;line-height:1.65}
+#jluReferenceDialog [data-ref-back]{display:none}
+#jluReferenceDialog .jlu-ref-sources{margin-top:12px;padding:0 10px;border:1px solid var(--line);background:var(--paper2)}
+#jluReferenceDialog .jlu-ref-sources>summary{cursor:pointer;min-height:44px;padding:10px 0;font-size:13px;font-weight:600}
+#jluReferenceDialog .jlu-ref-sources footer{padding-bottom:12px}
+#jluReferenceDialog :is(button,input,select,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.jlu-sheet-mobile-head #jluEditorReferenceOpen{width:auto;padding:8px 14px;font-size:13px;margin-left:auto}
+.jlu-editor-reference{width:100%;min-height:44px;border:1px solid var(--accent);background:var(--paper2);color:var(--ink);padding:10px;margin-bottom:10px;font-size:14px}
+.jlu-editor-reference[hidden]{display:none!important}
+@media(max-width:760px){
+ #jluReferenceDialog{width:96vw;max-height:94dvh;padding:12px}
+ #jluReferenceDialog>header{top:-12px;margin:-12px -12px 8px;padding:10px 12px}
+ #jluReferenceDialog .jlu-ref-tools{grid-template-columns:minmax(0,1fr) auto}
+ #jluReferenceDialog [data-ref-query]{grid-column:1/-1}
+ #jluReferenceDialog .jlu-ref-tools input,#jluReferenceDialog select{font-size:16px}
+ #jluReferenceDialog .jlu-ref-layout{display:block}
+ #jluReferenceDialog [data-ref-results]{max-height:none;overflow:visible;margin:0}
+ #jluReferenceDialog [data-ref-detail]{max-height:none;overflow:visible;padding:0}
+ #jluReferenceDialog[data-ref-view=results] [data-ref-detail]{display:none}
+ #jluReferenceDialog[data-ref-view=detail] :is(.jlu-ref-tools,.jlu-ref-count,.jlu-ref-list-pane){display:none}
+ #jluReferenceDialog[data-ref-view=detail] [data-ref-back]{display:block;width:100%;margin:8px 0 12px;text-align:left}
+ #jluReferenceDialog [data-ref-detail] :is(button,select){max-width:100%;white-space:normal}
+ #jluReferenceDialog [data-ref-detail] label{overflow-wrap:anywhere}
+}
+
+/* Consulta oficial: PDF só quando selecionado; rascunho é administração. */
+.jlu-sheet-shell[hidden],.jlu-sheet-shell [data-jlu-editor-only][hidden],#jluSheetMobileEditor[hidden]{display:none!important}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-toolbar{grid-template-columns:minmax(0,1fr)}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-main-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-zoom-controls{grid-template-columns:repeat(3,auto) minmax(0,1fr)}
+.jlu-sheet-shell[data-jlu-loaded=false] :is(.jlu-sheet-pagebar,.jlu-sheet-stage,#jluSheetBudget,#jluReferenceContext,#jluReferenceHint){display:none!important}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-pdf-art-hit{display:none!important}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-pdf-widget:disabled{opacity:1}
+#jluPublicIntro{margin:0;padding:16px;border:1px solid var(--line);background:var(--paper2);font-size:14px;line-height:1.6;color:var(--ink2)}
+#jluOfficialName{flex-basis:100%;font-size:18px;color:var(--ink)}
+.jlu-official-select{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+.jlu-official-select label{flex:1 1 240px}
+.jlu-official-select select{flex:1;min-width:0}
+@media(max-width:760px){.jlu-official-select label{flex-basis:100%}.jlu-official-select button{flex:1 1 auto}.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-zoom-controls{grid-template-columns:36px minmax(38px,auto) 36px minmax(0,1fr)}}

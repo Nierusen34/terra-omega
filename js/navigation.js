@@ -240,13 +240,13 @@ function ensureComicReader(){
   return comicReaderPromise;
 }
 
-var JLU_SHEET_VERSION="20261207-sheet-native-v5rc22-superpowers10";
+var JLU_SHEET_VERSION="20261208-sheet-oficial-rc1";
 var jluSheetStylesPromise=null;
 var jluSheetPromise=null;
 
 function ensureJluSheetStyles(){
-  if(document.getElementById("jluSheetStylesheet"))return Promise.resolve(true);
   if(jluSheetStylesPromise)return jluSheetStylesPromise;
+  if(document.getElementById("jluSheetStylesheet"))return Promise.resolve(true);
   jluSheetStylesPromise=new Promise(function(resolve,reject){
     var link=document.createElement("link");
     link.id="jluSheetStylesheet";
@@ -254,7 +254,7 @@ function ensureJluSheetStyles(){
     link.href="css/jlu-sheet.css?v="+encodeURIComponent(JLU_SHEET_VERSION);
     link.addEventListener("load",function(){resolve(true);},{once:true});
     link.addEventListener("error",function(){
-      jluSheetStylesPromise=null;
+      link.remove();jluSheetStylesPromise=null;
       reject(new Error("Falha ao carregar os estilos da ficha JLU."));
     },{once:true});
     document.head.appendChild(link);
@@ -263,43 +263,26 @@ function ensureJluSheetStyles(){
 }
 
 function ensureJluSheet(){
-  var styles=ensureJluSheetStyles();
-  if(window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet){
-    return styles.then(function(){
-      if(window.TerraOmegaApp.jluSheet.mount)return window.TerraOmegaApp.jluSheet.mount().then(function(){return window.TerraOmegaApp.jluSheet;});
-      return window.TerraOmegaApp.jluSheet;
-    });
-  }
   if(jluSheetPromise)return jluSheetPromise;
-  jluSheetPromise=styles.then(function(){
-    return new Promise(function(resolve,reject){
-      var existing=document.querySelector("script[data-jlu-sheet]");
-      if(existing){
-        existing.addEventListener("load",function(){
-          var sheet=window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet;
-          Promise.resolve(sheet&&sheet.mount?sheet.mount():null).then(function(){resolve(sheet||null);});
-        },{once:true});
-        existing.addEventListener("error",reject,{once:true});
-        return;
-      }
+  var styles=ensureJluSheetStyles();
+  var module=window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet
+    ?Promise.resolve(window.TerraOmegaApp.jluSheet)
+    :new Promise(function(resolve,reject){
       var script=document.createElement("script");
       script.src="js/jlu-sheet.js?v="+encodeURIComponent(JLU_SHEET_VERSION);
-      script.defer=true;
       script.setAttribute("data-jlu-sheet",JLU_SHEET_VERSION);
       script.addEventListener("load",function(){
         var sheet=window.TerraOmegaApp&&window.TerraOmegaApp.jluSheet;
-        Promise.resolve(sheet&&sheet.mount?sheet.mount():null).then(function(){resolve(sheet||null);});
+        if(sheet)resolve(sheet);else{script.remove();reject(new Error("Ficha JLU indisponível."));}
       },{once:true});
       script.addEventListener("error",function(){
-        jluSheetPromise=null;
-        reject(new Error("Falha ao carregar a ficha JLU."));
+        script.remove();reject(new Error("Falha ao carregar a ficha JLU."));
       },{once:true});
       document.head.appendChild(script);
     });
-  }).catch(function(error){
-    jluSheetPromise=null;
-    throw error;
-  });
+  jluSheetPromise=Promise.all([styles,module]).then(function(result){
+    var sheet=result[1];return Promise.resolve(sheet.mount?sheet.mount():null).then(function(){return sheet;});
+  }).finally(function(){jluSheetPromise=null;});
   return jluSheetPromise;
 }
 
