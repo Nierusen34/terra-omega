@@ -59,7 +59,6 @@ var graphSearch="";
 var graphActiveNucleus="all";
 var graphSearchPrevious=null;
 var graphNucleusViewMode="only";
-var graphNucleusMenuOpen=false;
 var visibilityCapability=null;
 var graphV3Capability=null;
 var graphRevisionCapability=false;
@@ -1682,14 +1681,6 @@ function hydrateInspectorPortraits(root){
   if(api && api.hydrate && root) api.hydrate(root);
 }
 
-function readGraphScale(){
-  try{
-    var raw=Number(localStorage.getItem(GRAPH_SCALE_KEY));
-    if(Number.isFinite(raw) && raw>=.6 && raw<=3) return raw;
-  }catch(error){}
-  return 1.15;
-}
-
 function applyGraphScale(){
   var svg=document.getElementById("graphSvg");
   if(svg){
@@ -2351,43 +2342,7 @@ function activeNucleus(){
   return graphActiveNucleus==="all" ? null : graphNucleus(graphActiveNucleus,graphData);
 }
 
-function renderNucleusOptions(){
-  var root=document.getElementById("graphNucleusOptions");
-  if(!root) return;
-  var nuclei=graphData && Array.isArray(graphData.nuclei) ? graphData.nuclei : [];
-  var html='<button type="button" class="graph-nucleus-option'+(graphActiveNucleus==="all"?" active":"")+'" data-graph-nucleus="all">'+
-    '<span class="graph-nucleus-dot all">◎</span><span><strong>Todos os núcleos</strong><small>Rede completa</small></span>'+
-  '</button>';
-  nuclei.forEach(function(item){
-    var count=(graphData.nodes||[]).filter(function(node){
-      return registryNodeAllowed(node)&&Array.isArray(node.nuclei)&&node.nuclei.includes(item.id);
-    }).length;
-    html+='<button type="button" class="graph-nucleus-option'+(graphActiveNucleus===item.id?" active":"")+'" data-graph-nucleus="'+escapeAttr(item.id)+'">'+
-      '<span class="graph-nucleus-dot" style="background:'+escapeAttr(item.color)+'"></span>'+
-      '<span><strong>'+escapeHtml(item.label)+'</strong><small>'+count+(count===1?" entidade":" entidades")+'</small></span>'+
-    '</button>';
-  });
-  root.innerHTML=html;
-}
-
-function useNativeMobileNucleusControls(){
-  var mobile=window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
-  var standalone=(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-    window.navigator.standalone===true ||
-    document.documentElement.classList.contains("pwa-standalone");
-  return !!(mobile && standalone);
-}
-
-function syncNucleusControlSurface(){
-  var nativeControls=document.getElementById("graphNucleusMobileControls");
-  var picker=document.getElementById("graphNucleusPicker");
-  var nativeMode=true;
-  if(nativeControls) nativeControls.hidden=!nativeMode;
-  if(picker) picker.hidden=nativeMode;
-}
-
 function updateNucleusPickerUi(){
-  syncNucleusControlSurface();
   if(graphActiveNucleus!=="all" && !graphNucleus(graphActiveNucleus,graphData)) graphActiveNucleus="all";
   var mobileSelect=document.getElementById("graphNucleusMobileSelect");
   var mobileMode=document.getElementById("graphNucleusMobileMode");
@@ -2404,20 +2359,11 @@ function updateNucleusPickerUi(){
     mobileMode.value=graphNucleusViewMode;
     mobileMode.disabled=graphActiveNucleus==="all";
   }
-  var button=document.getElementById("graphNucleusMenuBtn");
-  var menu=document.getElementById("graphNucleusMenu");
   var current=activeNucleus();
   var active=!!current;
   var view=viewGraph();
   var visibleCount=(view&&view.nodes||[]).filter(function(node){return allowed(node.visibility);}).length;
   var modeLabel=graphNucleusViewMode==="connections" ? "Núcleo + conexões" : "Somente núcleo";
-
-  if(button){
-    button.textContent="◎ Núcleo: "+(current?current.label:"Todos")+" ▾";
-    button.setAttribute("aria-expanded",graphNucleusMenuOpen?"true":"false");
-    button.classList.toggle("active",active);
-  }
-  if(menu) menu.hidden=!graphNucleusMenuOpen;
 
   var layout=document.getElementById("graphRelationsLayout");
   if(layout){
@@ -2445,18 +2391,7 @@ function updateNucleusPickerUi(){
       : "";
   }
 
-  renderNucleusOptions();
   updatePerspectiveControls();
-
-  document.querySelectorAll('input[name="graphNucleusMode"]').forEach(function(input){
-    input.checked=input.value===graphNucleusViewMode;
-    input.disabled=!active;
-  });
-}
-
-function toggleNucleusMenu(force){
-  graphNucleusMenuOpen=typeof force==="boolean" ? force : !graphNucleusMenuOpen;
-  updateNucleusPickerUi();
 }
 
 function setGraphNucleus(id,options){
@@ -2470,7 +2405,6 @@ function setGraphNucleus(id,options){
   else if(graphPerspective==="individual")graphPerspective="nuclei";
   graphActiveNucleus=next;
   restorePerspectivePositions();
-  graphNucleusMenuOpen=false;
   selectedNodeId="";
   selectedEdgeId="";
   graphFocusNodeId="";
@@ -2608,52 +2542,6 @@ function setupGraphView(){
     renderGraph();renderInspector();
   });
 
-  var nucleusTouchUntil=0;
-  var nucleusButton=document.getElementById("graphNucleusMenuBtn");
-  if(nucleusButton){
-    nucleusButton.addEventListener("pointerup",function(event){
-      if(event.pointerType!=="touch" && event.pointerType!=="pen") return;
-      event.preventDefault();
-      event.stopPropagation();
-      nucleusTouchUntil=Date.now()+700;
-      toggleNucleusMenu();
-    });
-    nucleusButton.addEventListener("click",function(event){
-      if(Date.now()<nucleusTouchUntil) return;
-      event.stopPropagation();
-      toggleNucleusMenu();
-    });
-  }
-
-  function chooseNucleusFromEvent(event){
-    var target=event.target;
-    var button=target && target.closest ? target.closest("[data-graph-nucleus]") : null;
-    if(!button) return false;
-    setGraphNucleus(button.getAttribute("data-graph-nucleus")||"all",{fit:true});
-    return true;
-  }
-
-  var nucleusOptions=document.getElementById("graphNucleusOptions");
-  if(nucleusOptions){
-    nucleusOptions.addEventListener("pointerup",function(event){
-      if(event.pointerType!=="touch" && event.pointerType!=="pen") return;
-      if(!chooseNucleusFromEvent(event)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      nucleusTouchUntil=Date.now()+700;
-    });
-    nucleusOptions.addEventListener("click",function(event){
-      if(Date.now()<nucleusTouchUntil) return;
-      chooseNucleusFromEvent(event);
-    });
-  }
-
-  document.querySelectorAll('input[name="graphNucleusMode"]').forEach(function(input){
-    input.addEventListener("change",function(){
-      if(input.checked) setGraphNucleusMode(input.value,{fit:true});
-    });
-  });
-
   var mobileNucleus=document.getElementById("graphNucleusMobileSelect");
   if(mobileNucleus) mobileNucleus.addEventListener("change",function(){
     setGraphNucleus(mobileNucleus.value||"all",{fit:true});
@@ -2664,19 +2552,7 @@ function setupGraphView(){
     setGraphNucleusMode(mobileNucleusMode.value,{fit:true});
   });
 
-  document.addEventListener("click",function(event){
-    if(!graphNucleusMenuOpen) return;
-    var picker=document.getElementById("graphNucleusPicker");
-    if(picker && !picker.contains(event.target)) toggleNucleusMenu(false);
-  });
-
   updateNucleusPickerUi();
-
-  if(window.matchMedia){
-    var mobileNucleusMedia=window.matchMedia("(max-width: 900px)");
-    if(mobileNucleusMedia.addEventListener) mobileNucleusMedia.addEventListener("change",syncNucleusControlSurface);
-    else if(mobileNucleusMedia.addListener) mobileNucleusMedia.addListener(syncNucleusControlSurface);
-  }
 
   var clear=document.getElementById("graphClearFilters");
   if(clear) clear.addEventListener("click",function(){
@@ -2741,11 +2617,6 @@ function setupGraphView(){
 
   document.addEventListener("keydown",function(event){
     if(event.key!=="Escape") return;
-    if(graphNucleusMenuOpen){
-      event.preventDefault();
-      toggleNucleusMenu(false);
-      return;
-    }
     if(!graphFullscreen) return;
     var quickModal=document.getElementById("graphQuickRelationModal");
     if((quickModal && quickModal.classList.contains("show")) || quickRelationState.picking) return;

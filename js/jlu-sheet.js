@@ -46,8 +46,6 @@ function escapeHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c
 function num(v){var n=Number(v);return Number.isFinite(n)?n:0;}
 function signed(v){v=num(v);return (v>0?"+":"")+v;}
 function trim(v){return String(v==null?"":v).trim();}
-function normalizeLetters(v){return trim(v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"");}
-
 function decodeSchema(raw){
   if(raw&&Array.isArray(raw.fields))return raw;
   if(!raw||!Array.isArray(raw.f))throw new Error("Mapa da ficha JLU inválido.");
@@ -1634,9 +1632,6 @@ function mobileFieldChanged(event){
   set(name,ctrl.type==="checkbox"?(ctrl.checked?"Yes":"Off"):ctrl.value);refTrack(ctrl);
 }
 function renderMobileEditorValues(){var host=el("jluSheetMobileFields");if(!host)return;host.querySelectorAll("[data-jlu-mobile]").forEach(function(ctrl){var name=ctrl.getAttribute("data-jlu-mobile"),val=get(name);if(ctrl.type==="checkbox")ctrl.checked=val==="Yes";else if(document.activeElement!==ctrl)ctrl.value=val;});}
-function highlightPanelField(name){var panel=el("jluSheetMobileEditor");if(!panel)return;var ctrl=panel.querySelector('[data-jlu-mobile="'+CSS.escape(name)+'"]');if(!ctrl)return;var details=ctrl.closest("details");if(details)details.open=true;}
-
-
 /* The reference is a separate UI. It never draws or modifies the official sheet. */
 let referenceData=null,referenceLoad=null,referenceField="",bookDocument=null,bookTask=null,bookGeneration=0;
 function refNorm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();}
@@ -2465,12 +2460,6 @@ function renderWizard(){
   const prev=refElement("button","Anterior");prev.type="button";prev.disabled=wizardStep===0;prev.onclick=()=>{wizardStep--;renderWizard();};
   const next=refElement("button",wizardStep===6?"Revisar ficha":"Próximo");next.type="button";next.onclick=()=>{if(wizardStep===6){d.close();reviewSheet();}else{wizardStep++;renderWizard();}};nav.append(prev,next);h.append(nav);
   if(!d.open)d.showModal();
-}
-function rollJlu(sides,modifier,adv,dis,random=Math.random){
-  const net=adv-dis,rolls=Array.from({length:net?2:1},()=>1+Math.floor(random()*sides));
-  const chosen=net>0?Math.max(...rolls):net<0?Math.min(...rolls):rolls[0];
-  const extra=Math.sign(net)*Math.max(0,Math.abs(net)-1)*2;
-  return {rolls,chosen,modifier,extra,total:chosen+modifier+extra};
 }
 function evolutionDialog(){
   const d=reportDialog("jluEvolutionDialog","Histórico de evolução"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();

@@ -891,7 +891,7 @@ function checkGraph(data){
     fail("Backend não anuncia Biblioteca de Mídia e imagens independentes do grafo.");
   }
   for(const id of [
-    "graphEntityFilter","graphRelationFilter","graphNucleusMenuBtn","graphNucleusMenu","graphNucleusOptions",
+    "graphEntityFilter","graphRelationFilter","graphNucleusMobileSelect","graphNucleusMobileMode",
     "graphCanvasTitle","graphCanvasHint","graphNucleusBadge","graphInspector","graphEditorList","graphEditorDetail",
     "graphZoomOut","graphZoomRange","graphZoomLabel","graphZoomIn","graphFitBtn","graphFocusBtn",
     "graphViewResetBtn","graphInspectorToggleBtn","graphFullscreenBtn",
@@ -2234,8 +2234,8 @@ function checkJluLiveTotals(){
  const start=source.indexOf("function recalc()"),end=source.indexOf("function validateSheet(",start);
  const f={Tier:"D","Resolve Base":"12","Resolve Mod":"0","Damage Dice":"D6","Damage Stat":"1","PAX TOTAL":"40","Attribute Modifier 1":"4","Attribute Base 2":"3","Attribute Base 4":"3","Attribute Modifier 4":"2","Attribute Base 6":"3"};
  const sheet={fields:f};
- const run=new Function("activeSheet","trim","num","TIER_RULES","permanentBonuses","normalizeLetters","schema","validateSheet","exoForceReview",source.slice(start,end)+";recalc();");
- run(()=>sheet,x=>String(x??"").trim(),x=>Number(x)||0,{D:{attack:1,defense:15,die:"D6",resolve:12}},()=>({power:0,resistance:0,defense:0}),x=>String(x||""),{fields:[]},()=>[],()=>({exempt:false,warning:""}));
+ const run=new Function("activeSheet","trim","num","TIER_RULES","permanentBonuses","schema","validateSheet","exoForceReview",source.slice(start,end)+";recalc();");
+ run(()=>sheet,x=>String(x??"").trim(),x=>Number(x)||0,{D:{attack:1,defense:15,die:"D6",resolve:12}},()=>({power:0,resistance:0,defense:0}),{fields:[]},()=>[],()=>({exempt:false,warning:""}));
  const expected={"Attribute Total 1":"4","Attribute Total 2":"3","Attribute Total 3":"0","Attribute Total 4":"5","Attribute Total 5":"0","Attribute Total 6":"3","Resolve Spirit":"8","Resolve Total":"20","Attack Total":"4","Defense Total":"15","Block Total":"20","Dodge Total":"15","Damage Total":"1d6 + 4"};
  for(const [k,v] of Object.entries(expected))if(f[k]!==v)fail("JLU: "+k+" esperado "+v+" recebido "+f[k]);
  if(!source.includes("syncCalculatedOverlay(name,w,value)")||!read("css/jlu-sheet.css").includes(".jlu-calculated-live"))fail("JLU: camada de totais ausente");
@@ -2595,6 +2595,19 @@ async function checkRuntimeRevisionCache(){
   pass("Runtime: revisão imutável, nove arquivos públicos, deduplicação, atualização e recuperação");
 }
 await checkRuntimeRevisionCache();
+
+function checkRetiredGraphControls(){
+  const html=read("index.html"),graph=read("js/graph.js"),css=read("terra-omega.css"),jlu=read("js/jlu-sheet.js");
+  const obsolete=/graphNucleus(?:Picker|MenuBtn|MenuOpen|Menu|Options)|renderNucleusOptions|toggleNucleusMenu|useNativeMobileNucleusControls|syncNucleusControlSurface|graph-nucleus-(?:picker|menu|option|dot|mode)(?![\w-])/;
+  if(obsolete.test(html)||obsolete.test(graph)||obsolete.test(css)||
+     !html.includes('id="graphNucleusMobileSelect"')||!html.includes('id="graphNucleusMobileMode"')||
+     !graph.includes('setGraphNucleus(mobileNucleus.value||"all"')||!graph.includes('setGraphNucleusMode(mobileNucleusMode.value')||
+     /function (?:normalizeLetters|highlightPanelField|rollJlu|readGraphScale)\(/.test(jlu+graph)){
+    fail("Limpeza: controles obsoletos ou seletor nativo");return;
+  }
+  pass("Limpeza: seletor nativo único do grafo e helpers privados sem consumidores retirados");
+}
+checkRetiredGraphControls();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);

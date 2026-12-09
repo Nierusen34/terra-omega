@@ -69,3 +69,21 @@ test("Um único índice contextual acompanha a área ativa",async({page})=>{
     await expect(index.locator('[aria-current="page"]')).toHaveCount(1);
   }
 });
+
+
+test("Grafo usa somente o seletor nativo de núcleos e mantém os filtros",async({page})=>{
+  await page.goto("/#/universo/relacoes",{waitUntil:"domcontentloaded"});
+  const select=page.locator("#graphNucleusMobileSelect");
+  await expect(select).toBeVisible();
+  await expect(page.locator("#graphNucleusPicker,#graphNucleusMenu,#graphNucleusOptions")).toHaveCount(0);
+  await expect.poll(()=>select.locator("option").count()).toBeGreaterThan(1);
+  const nucleus=await select.locator("option").nth(1).getAttribute("value");
+  await select.selectOption(nucleus);
+  await expect(select).toHaveValue(nucleus);
+  await page.locator("#graphAdvancedOptions summary").click();
+  const mode=page.locator("#graphNucleusMobileMode");
+  await mode.selectOption("connections");
+  await expect(mode).toHaveValue("connections");
+  await select.selectOption("all");
+  await expect(mode).toBeDisabled();
+});
