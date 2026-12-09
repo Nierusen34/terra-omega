@@ -1208,7 +1208,7 @@ function collectPowers(){var f=activeSheet().fields,out=[];["Powers Line 1","Pow
 
 // Fichas compartilhadas: o navegador mantém rascunhos e backups; o servidor
 // é a autoridade da publicação. Nenhuma ficha local é publicada implicitamente.
-let sharedRows=[],sharedBusy=false;
+let sharedRows=[],sharedBusy=false,sharedListRequest=null;
 function sharedBackend(){return window.TerraOmegaApp.backend;}
 function sharedMessage(message){const n=el("jluSharedStatus");if(n)n.textContent=message;}
 function sharedControls(){
@@ -1220,7 +1220,9 @@ function sharedControls(){
  if(open)open.disabled=sharedBusy||!select.value;
 }
 async function refreshShared(){
+ if(sharedListRequest)return sharedListRequest;
  const select=el("jluSharedSelect");if(!select)return;
+ sharedListRequest=(async()=>{
  try{
   const data=await sharedBackend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);
   if(!Array.isArray(data.items))throw Error("Resposta inválida");
@@ -1231,12 +1233,14 @@ async function refreshShared(){
   sharedMessage(sharedRows.length?sharedRows.length+" ficha(s) publicada(s). Abrir cria ou atualiza uma cópia local.":"Nenhuma ficha publicada. Entre como editor para publicar.");
  }catch(e){sharedMessage("Biblioteca compartilhada indisponível. Suas fichas locais permanecem intactas.");}
  sharedControls();
+ })().finally(()=>{sharedListRequest=null;});
+ return sharedListRequest;
 }
 async function openShared(requestedId){
  const id=typeof requestedId==="string"?requestedId:el("jluSharedSelect")?.value;if(!/^jlu-[a-z0-9-]{5,100}$/.test(id||"")||sharedBusy)return;
  const existing=state.items.find(s=>s.id===id);
  if(existing&&!confirm("Já existe uma cópia local dessa ficha. Substituí-la pela versão pública? Exporte o backup antes se necessário."))return;
- sharedBusy=true;sharedControls();
+ sharedBusy=true;sharedControls();sharedMessage("Carregando a ficha pública…");setStatus("Carregando ficha pública…","working");
  try{
   const data=await sharedBackend().request("/api/jlu-sheets?id="+encodeURIComponent(id),{method:"GET",cache:"no-store"},false);
   if(!data.sheet||data.sheet.id!==id||!data.revision)throw Error("Ficha compartilhada inválida.");
@@ -1246,7 +1250,7 @@ async function openShared(requestedId){
   state.items=state.items.filter(s=>s.id!==id);state.items.push(incoming);activeId=id;
   recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
   sharedMessage("Cópia pública aberta. Alterações locais não afetam outros jogadores até o editor publicar.");
- }catch(e){sharedMessage(e.message||"Falha ao abrir a ficha.");}
+ }catch(e){sharedMessage(e.message||"Falha ao abrir a ficha.");setStatus("Não foi possível abrir a ficha pública","error");}
  finally{sharedBusy=false;sharedControls();}
 }
 async function publishShared(){
@@ -1301,7 +1305,7 @@ function bindShared(){
  const toolbar=el("jluSheetSelect")?.closest(".jlu-sheet-toolbar");if(!toolbar||el("jluSharedSelect"))return;
  const host=document.createElement("div");host.className="jlu-reference-bar";
  host.innerHTML='<label><span>Fichas compartilhadas · todos os jogadores</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha pública</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluPublicGalleryOpen" type="button">Galeria pública</button><button id="jluSharedPublish" type="button" hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" hidden>Retirar publicação</button><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
- toolbar.after(host);
+ host.classList.add("jlu-shared-library-bar");toolbar.before(host);
  el("jluSharedOpen").onclick=openShared;el("jluSharedRefresh").onclick=refreshShared;el("jluPublicGalleryOpen").onclick=publicGallery;
  el("jluSharedPublish").onclick=publishShared;el("jluSharedRemove").onclick=removeShared;
  el("jluSharedSelect").onchange=sharedControls;
@@ -2458,6 +2462,7 @@ function bind(){
   el("jluSheetFullPage")?.addEventListener("click",()=>{fitEntirePage=true;applyZoom();});
   el("jluSheetMobileEditBtn")?.addEventListener("click",openFieldEditor);
   el("jluSheetQuickEdit")?.addEventListener("click",openFieldEditor);
+  if(el("jluSheetQuickEdit"))el("jluSheetQuickEdit").disabled=false;
   el("jluSheetMobileClose")?.addEventListener("click",closeFieldEditor);
   el("jluSheetMobileFields")?.addEventListener("input",mobileFieldChanged);
   el("jluSheetMobileFields")?.addEventListener("change",mobileFieldChanged);
@@ -2479,7 +2484,7 @@ async function mount(){
       var res=await fetch("data/jlu-sheet-schema.json?v="+encodeURIComponent(VERSION),{cache:"force-cache"});
       if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
       schema=decodeSchema(await res.json());loadState();await restoreIndexedState();await catalog;recalc();
-    }
+    }else if(!referenceData){await loadReference().catch(console.warn);recalc();}
     bind();bindShared();renderSheetList();renderBudget();refreshShared();
     const requested=window.TerraOmegaApp.pendingJluSheetId;
     if(requested){delete window.TerraOmegaApp.pendingJluSheetId;await openShared(requested);}
