@@ -1757,8 +1757,17 @@ function checkJluSheet(){
 
 function checkCanonicalRendererResilience(){
   const renderer=read("js/data-renderer.js");
-  if(!renderer.includes("var edit=item && item.edit ? item.edit : {};")){
-    fail("Renderizador da Linha do Tempo não tolera eventos sem metadados de edição.");
+  const timeline=read("js/timeline-manager.js");
+  const eventSource=timeline.slice(timeline.indexOf("function renderEvent("),timeline.indexOf("function renderPeriod("));
+  const helperSource=timeline.slice(timeline.indexOf("function editableHtml("),timeline.indexOf("function staticEvents("));
+  try{
+    const esc=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    const render=new Function("window","liveDrafts","categoryConfig","routeForEvent","escapeHtml","escapeAttr","renderConnections","authenticated",helperSource+eventSource+";return renderEvent;")({TerraOmegaData:{}},{},{history:{icon:"",label:"História"}},()=>"/linha-do-tempo/teste",esc,esc,()=>"",()=>false);
+    const html=render({id:"teste",category:"history",source:"lore",visibility:"public",year:"2027",text:"Evento sem metadados"}, {});
+    if(!html.includes("Evento sem metadados")||!html.includes("2027")||html.includes("data-edit-id="))throw Error("Evento inválido");
+    pass("Linha do Tempo atual tolera eventos sem metadados de edição");
+  }catch(error){
+    fail("Renderizador da Linha do Tempo não tolera eventos sem metadados de edição: "+error.message);
   }
   if(!renderer.includes("safeRender('Cidades Externas',renderExternalCitiesData)") ||
      !renderer.includes("safeRender('Equipes',renderTeamsData)") ||
