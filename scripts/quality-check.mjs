@@ -2557,6 +2557,29 @@ function checkNewsroom(){
 }
 checkNewsroom();
 
+function checkAtlasPlaces(){
+  const src=read("js/atlas-places.js"),html=read("index.html"),sw=read("sw.js"),nav=read("js/navigation.js");
+  const api=new Function(src.slice(src.indexOf("function norm("),src.indexOf("function node("))+";return {collectPlaces,filterPlaces};")();
+  const place={name:"Local sintético",kind:"Cultura",description:"Descrição pública",spoiler:"Não indexar este conteúdo"};
+  const synthetic={districts:[{id:"teste",name:"Distrito teste",pointsOfInterest:[place,{...place},{...place,name:"Segredo",visibility:"master"},{...place,name:"Spoiler",visibility:"spoiler"},{...place,name:"Nível inválido",visibility:"invalid"}]},{id:"private",name:"Área privada",visibility:"master",pointsOfInterest:[{...place,name:"Outro local"}]}],strategicSites:[{...place,name:"Instalação pública",area:"Baía"},{...place,name:"Instalação privada",visibility:"master"}],organizations:[{id:"o-public",name:"Organização pública",visibility:"public",relatedLocations:["Local sintético"]},{id:"o-private",name:"Organização privada",visibility:"master",relatedLocations:["Local sintético"]},{id:"o-similar",name:"Sem vínculo",visibility:"public",relatedLocations:["Local sintético vizinho"]}],timeline:[{items:[{id:"ev-public",title:"Evento público",visibility:"public",locations:["Local sintético"]},{id:"ev-private",title:"Evento privado",visibility:"master",locations:["Local sintético"]}]}]};
+  const rows=api.collectPlaces(synthetic),p=rows.find(r=>r.areaKey==="teste");
+  if(rows.length!==2||!p||p.organizations.map(x=>x.id).join()!=="o-public"||p.events.map(x=>x.id).join()!=="ev-public"||
+     JSON.stringify(rows).includes("Não indexar")||api.filterPlaces(rows,"local sintetico","teste","Cultura").length!==1||
+     api.filterPlaces(rows,"Não indexar","","").length!==0||api.filterPlaces(rows,"","strategic","Cultura").length!==1){
+    fail("Atlas: seleção, deduplicação, vínculos públicos ou filtros");return;
+  }
+  const sandbox={window:{TerraOmegaData:{}}};
+  ["data/locations.js","data/organizations.js","data/timeline.js"].forEach(path=>vm.runInNewContext(read(path),sandbox));
+  const real=api.collectPlaces(sandbox.window.TerraOmegaData);
+  if(!real.length||new Set(real.map(r=>r.key)).size!==real.length||
+     !html.includes('id="sub-atlas-locais"')||html.includes('src="js/atlas-places.js"')||
+     !nav.includes("script.src='js/atlas-places.js'")||!sw.includes('"./js/atlas-places.js"')){
+    fail("Atlas: catálogo, rota ou carregamento sob demanda");return;
+  }
+  pass("Atlas: "+real.length+" locais públicos, filtros e vínculos explícitos; carregamento sob demanda");
+}
+checkAtlasPlaces();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
