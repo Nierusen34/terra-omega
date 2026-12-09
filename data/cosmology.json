@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "id": "terra-omega",
+      "title": "Terra Omega",
+      "category": "realidade",
+      "nature": "canon",
+      "visibility": "public",
+      "description": "Mundo central do Universo Oblívio, uma realidade alternativa do multiverso DC que compartilha eventos-chave com a Terra Principal, mas apresenta divergências próprias.",
+      "source": "Universo · Visão Geral — O que é Terra Omega",
+      "route": "/universo/visao-geral"
+    },
+    {
+      "id": "marte",
+      "title": "Marte",
+      "category": "mundo",
+      "nature": "canon",
+      "visibility": "public",
+      "description": "A linha do tempo registra a coexistência e o conflito entre Marcianos Verdes e Brancos, seguidos pela Guerra Civil Marciana.",
+      "source": "Linha do Tempo — Séculos Atrás · Marte",
+      "route": "/linha-do-tempo/guerra-civil-marciana"
+    },
+    {
+      "id": "ascensao-rei-omega",
+      "title": "Ascensão do Rei Ômega",
+      "category": "evento",
+      "nature": "canon",
+      "visibility": "public",
+      "description": "Em 2026, Superman derrotou Darkseid e ascendeu como Rei Ômega, divergência principal indicada na visão geral de Terra Omega.",
+      "source": "Universo · Visão Geral — Divergência Principal; Linha do Tempo — 2026",
+      "route": "/universo/visao-geral"
+    },
+    {
+      "id": "terra-principal",
+      "title": "Terra Principal",
+      "category": "realidade",
+      "nature": "reference",
+      "visibility": "public",
+      "description": "Referência comparativa da continuidade DC citada na visão geral. Os eventos compartilhados e as divergências devem ser avaliados individualmente para Terra Omega.",
+      "source": "Universo · Visão Geral — O que é Terra Omega",
+      "route": "/universo/visao-geral"
+    },
+    {
+      "id": "fases-editoriais-dc",
+      "title": "DC All In · DC KO · DC Next Level",
+      "category": "editorial",
+      "nature": "reference",
+      "visibility": "public",
+      "description": "Fases editoriais mencionadas no dossiê como referências para a continuidade de Terra Omega. A menção não confirma a incorporação de todos os eventos dessas publicações.",
+      "source": "Universo · Visão Geral — O que é Terra Omega",
+      "route": "/universo/visao-geral"
+    }
+  ]
+}

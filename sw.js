@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.2.3-atlas-places-rc1";
+const VERSION="terra-omega-pwa-v2.2.3-cosmology-rc1";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -49,6 +49,8 @@ const CORE_ASSETS=[
   "./js/data-renderer.js",
   "./js/news.js",
   "./js/atlas-places.js",
+  "./js/cosmology.js",
+  "./data/cosmology.json",
   "./js/visibility.js",
   "./js/media.js",
   "./js/character-media.js",

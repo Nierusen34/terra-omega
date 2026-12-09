@@ -38,7 +38,7 @@ test("índice mobile permite alternar áreas sem etapas intermediárias",async({
     await expect(menu).toHaveAttribute("aria-expanded","true");
     const drawer=page.locator(".tab-content.active .sidebar.open");
     await expect(drawer.locator(".mobile-area-group")).toHaveCount(5);
-    await expect(drawer.locator(".mobile-area-link")).toHaveCount(24);
+    await expect(drawer.locator(".mobile-area-link")).toHaveCount(25);
     await drawer.locator('[data-destination-sub="'+sub+'"]').click();
     await expect.poll(()=>route(page)).toBe(path);
     await expect(menu).toHaveAttribute("aria-expanded","false");

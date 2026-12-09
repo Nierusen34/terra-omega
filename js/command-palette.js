@@ -54,7 +54,7 @@ function publicIndex(){
         push(rows,{
           id:"section:"+sub.id,type:"Área",icon:area.icon,
           label:index===0?area.label+" — "+sub.label:sub.label,
-          subtitle:area.label,keywords:[area.label,sub.label,alias],
+          subtitle:area.label,keywords:[area.label,sub.label,alias,sub.id==="sub-cosmologia"?"multiverso realidades dimensões planos cosmologia":""] ,
           route:r.routeForSection(sub.tab,sub.id)
         });
       });
