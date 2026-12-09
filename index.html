@@ -1172,6 +1172,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <button class="sidebar-item" data-sub="sub-mapa-transporte"><span class="ico">🚇</span>Transporte</button>
 <button class="sidebar-item" data-sub="sub-mapa-nacional"><span class="ico">🌎</span>Mapa Nacional</button>
 <button class="sidebar-item" data-sub="sub-mapa-criminal"><span class="ico">⚠️</span>Criminalidade</button>
+<button class="sidebar-item" data-sub="sub-atlas-locais"><span class="ico">📍</span>Pontos de Interesse</button>
 </div>
 <div class="content-area">
 
@@ -1183,6 +1184,24 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <figcaption data-edit-id="tz-0138" data-legacy-edit-id="e_137">Vanguard Bay · Divisão territorial e distritos · VBN Mapas · Jan 2027</figcaption>
 </figure>
 <div class="map-note"><strong>Leitura do mapa:</strong> as cores destacam os distritos e zonas de risco. Clique ou toque na imagem para ampliar.</div>
+</div>
+
+<div class="sub-content" id="sub-atlas-locais">
+<section class="atlas-directory" aria-labelledby="atlasPlacesTitle">
+<header class="newsroom-head">
+<span class="newsroom-kicker">ATLAS · VANGUARD BAY</span>
+<h2 id="atlasPlacesTitle">Pontos de Interesse</h2>
+<p>Explore os locais públicos registrados no dossiê, seus distritos e vínculos documentados.</p>
+</header>
+<div class="atlas-directory-links"><a href="#/mapas/visao-geral">Mapa de Vanguard Bay →</a><a href="#/cidade/distritos">Dossiê de distritos →</a></div>
+<div class="newsroom-filters">
+<label>Buscar local<input id="atlasPlaceSearch" type="search" placeholder="Nome, tipo ou descrição" autocomplete="off"></label>
+<label>Distrito / área<select id="atlasPlaceDistrict"><option value="">Todas as áreas</option></select></label>
+<label>Tipo<select id="atlasPlaceKind"><option value="">Todos os tipos</option></select></label>
+</div>
+<p id="atlasPlaceStatus" class="newsroom-status" role="status" aria-live="polite">Carregando catálogo de locais…</p>
+<div id="atlasPlaceResults" class="atlas-place-grid"></div>
+</section>
 </div>
 
 <div class="sub-content" id="sub-mapa-criminal">
@@ -2383,7 +2402,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <script src="js/admin-loader.js" defer></script>
 <script src="js/runtime-data.js" defer></script>
 <script src="js/data-renderer.js" defer></script>
-<script src="js/news.js" defer></script>
 <script src="js/visibility.js" defer></script>
 <script src="js/media.js" defer></script>
 <script src="js/character-media.js" defer></script>

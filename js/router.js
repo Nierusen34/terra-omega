@@ -27,6 +27,7 @@ var SECTION_ROUTES = [
   {route:'/mapas/transporte',tab:'tab-maps',sub:'sub-mapa-transporte',title:'Atlas · Mapa de Transporte'},
   {route:'/mapas/nacional',tab:'tab-maps',sub:'sub-mapa-nacional',title:'Atlas · Mapa Nacional'},
   {route:'/mapas/criminalidade',tab:'tab-maps',sub:'sub-mapa-criminal',title:'Atlas · Criminalidade'},
+  {route:'/atlas/pontos-de-interesse',tab:'tab-maps',sub:'sub-atlas-locais',title:'Atlas · Pontos de Interesse'},
   {route:'/transporte/internas',tab:'tab-transport',sub:'sub-dist-internas',title:'Atlas · Distâncias Internas'},
   {route:'/transporte/cidades',tab:'tab-transport',sub:'sub-cidades-externas',title:'Atlas · Cidades Externas'},
   {route:'/transporte/sistema',tab:'tab-transport',sub:'sub-sistema-transporte',title:'Atlas · Sistema de Transporte'},

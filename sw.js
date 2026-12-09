@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.2.3-newsroom-rc1";
+const VERSION="terra-omega-pwa-v2.2.3-atlas-places-rc1";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -48,6 +48,7 @@ const CORE_ASSETS=[
   "./js/runtime-data.js",
   "./js/data-renderer.js",
   "./js/news.js",
+  "./js/atlas-places.js",
   "./js/visibility.js",
   "./js/media.js",
   "./js/character-media.js",
