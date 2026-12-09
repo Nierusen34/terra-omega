@@ -749,6 +749,8 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
 
   await page.evaluate(async()=>{
     await window.TerraOmegaApp.adminLoader.load();
+    if(!document.querySelector("#timelineData [data-edit-id]"))throw Error("Campos editáveis da cronologia ausentes antes da baseline");
+    if(Object.keys(window.TerraOmegaApp.editor.getPendingChanges()).length)throw Error("Falsas alterações pendentes ao inicializar editor");
 
     const sampleMaster={
       version:1,
@@ -790,6 +792,18 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
   await expect(page.locator("#adminPanel [data-admin-action=checkpoint]")).toHaveCount(1);
   await expect(page.locator("#adminCheckpointDirect")).toBeVisible();
   await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
+  await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>Object.keys(window.TerraOmegaApp.editor.getPendingChanges()).length)).toBe(0);
+  // A genuine text edit must still be detected and reveal the publish action.
+  await page.evaluate(()=>{
+    const field=document.querySelector("#timelineData [data-edit-id]");
+    const original=field.innerHTML;
+    field.textContent="Alteração de teste";
+    window.TerraOmegaApp.editor.refreshPending();
+    if(window.TerraOmegaApp.editor.getPendingChanges()[field.dataset.editId]===undefined)throw Error("Edição real não detectada");
+    field.innerHTML=original;
+    window.TerraOmegaApp.editor.refreshPending();
+  });
   await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
   await expect(page.locator("#adminPanel details[data-admin-module]")).toHaveCount(0);
   await expect(page.locator('#adminPanel [data-admin-action="characters"]')).toBeVisible();

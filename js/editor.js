@@ -343,6 +343,9 @@ setInterval(function(){ if(editMode) autoBackup(); }, 5 * 60 * 1000);
 
 
 
+// Materialize deferred editable fields before capturing the published baseline
+// and restoring local drafts. Loading the editor is already an admin-only path.
+window.TerraOmegaApp.timeline?.ensureRendered();
 initEditables();
 applyPublishedOverrides();
 loadEdits();

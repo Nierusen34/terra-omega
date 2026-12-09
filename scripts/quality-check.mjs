@@ -2630,6 +2630,10 @@ function checkDeferredTimeline(){
      !search.includes("timeline?.ensureRendered()")){
     fail("Boot: materialização tardia da cronologia e caminhos de consulta/edição");return;
   }
+  const editor=read("js/editor.js");
+  if(!editor.includes("window.TerraOmegaApp.timeline?.ensureRendered();\ninitEditables();\napplyPublishedOverrides();\nloadEdits();")){
+    fail("Boot: cronologia precisa preceder baseline e restauração de rascunhos do editor");return;
+  }
   pass("Boot: cronologia indexada, DOM sob demanda, busca local, deep links e editor preservados");
 }
 checkDeferredTimeline();
