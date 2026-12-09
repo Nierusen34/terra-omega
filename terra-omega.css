@@ -8334,3 +8334,28 @@ button,
 }
 @media(prefers-reduced-motion:reduce){.area-nav-btn{transition:none!important}}
 @media print{.area-nav-btn,.mobile-area-index{display:none!important}}
+
+
+/* ROADMAP: menus contextuais de desktop, sem alterar os controles do roteador. */
+.breadcrumb-area{color:var(--ink2);font-weight:700}
+@media(min-width:901px){
+  .area-navigation-ready .tab-content .sidebar>.sidebar-item{display:none!important}
+  .area-navigation-ready .tab-content .sidebar>.mobile-area-index{display:block}
+  .area-navigation-ready .mobile-area-group{display:none}
+  .area-navigation-ready .mobile-area-group.context-active{display:block}
+  .mobile-area-group h3{
+    margin:0 18px 12px;padding:0 0 9px;border-bottom:1px solid var(--line2);
+    color:var(--accent);font-family:var(--font-title);font-size:13px;
+    letter-spacing:.8px;text-transform:uppercase
+  }
+  .mobile-area-link{
+    display:block;width:100%;background:transparent;border:0;border-left:3px solid transparent;
+    text-align:left;padding:11px 18px;color:var(--ink2);font-family:var(--font-title);
+    font-size:12px;font-weight:700;letter-spacing:.35px;line-height:1.45;cursor:pointer
+  }
+  .mobile-area-link:hover,.mobile-area-link.active{color:var(--accent)}
+  .mobile-area-link.active{
+    border-left-color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 8%,transparent)
+  }
+}
