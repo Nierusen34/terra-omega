@@ -62,7 +62,8 @@ try{
     const labels=await page.locator(".tabs-nav .area-nav-btn").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-area")));
     if(labels.join(",")!=="capa,cidade,atlas,universo,campanha")throw Error("Barra de áreas incompleta");
    }
-   const subButton=mobile&&hasAreas
+   const contextReady=hasAreas&&await page.locator("#"+r.tab+" .mobile-area-group.context-active").count()===1;
+   const subButton=hasAreas&&(mobile||contextReady)
      ?page.locator("#"+r.tab+' .mobile-area-link[data-destination-tab="'+r.tab+'"][data-destination-sub="'+r.sub+'"]')
      :page.locator("#"+r.tab+' .sidebar-item[data-sub="'+r.sub+'"]');
    await subButton.click({timeout:8000});
