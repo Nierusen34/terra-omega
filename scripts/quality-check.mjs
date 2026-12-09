@@ -2521,7 +2521,7 @@ function checkFourAreaNavigation(){
   if(calls.join(",")!=="tab,sub,sub"){fail("Índice: delegação ou destino inválido");return;}
   const routeText=read("js/router.js");
   const routes=[...routeText.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)];
-  const validTitles=routes.length===24&&routes.every(([,route,tab,sub,title])=>{
+  const validTitles=routes.length===22&&routes.every(([,route,tab,sub,title])=>{
     const group=api.find(tab,sub),item=group?.subs.find(s=>s.tab===tab&&s.id===sub);
     return item&&title===group.label+" · "+item.label;
   });
@@ -2532,8 +2532,8 @@ function checkFourAreaNavigation(){
      !read("js/command-palette.js").includes("a.navigation.getPublicAreas()")){
     fail("Consolidação: divergência de rotas, títulos, atalhos ou Central de Comandos");return;
   }
-  pass("Consolidação: títulos das 24 rotas, atalhos PWA e índice público");
-  pass("Índice: quatro áreas, 24 destinos únicos e delegação para os controles existentes");
+  pass("Consolidação: títulos das 22 rotas, atalhos PWA e índice público");
+  pass("Índice: quatro áreas, 22 destinos únicos e delegação para os controles existentes");
 }
 checkFourAreaNavigation();
 
@@ -2552,51 +2552,24 @@ function checkEquipmentContext(){
 checkEquipmentContext();
 
 
-function checkNewsroom(){
-  const news=read("js/news.js"),html=read("index.html"),sw=read("sw.js");
-  const begin=news.indexOf("var publications="),end=news.indexOf("function node(",begin);
-  if(begin<0||end<0){fail("Noticiário: validação ausente");return;}
-  const api=new Function(news.slice(begin,end)+";return {approvedArticles,filterArticles};")();
-  const a={id:"test-public",status:"published",visibility:"public",publication:"farol",category:"cultura",date:"2027-01-01",title:"Edição sintética",summary:"Teste de seleção",body:["Parágrafo de teste"],source:"Fixture sintética"};
-  const records=[a,{...a,id:"test-new",date:"2027-01-02",publication:"vbn"},{...a,id:"test-master",visibility:"master"},{...a,id:"test-spoiler",visibility:"spoiler"},{...a,id:"test-draft",status:"draft"},{...a,id:"test-missing",visibility:undefined},{...a,id:"test-invalid-date",date:"2027-02-30"},{...a,id:"test-vehicle",publication:"toString"},{...a,id:"test-body",body:[]},{...a,id:"test-source",source:""},{...a}];
-  const sandbox={window:{TerraOmegaData:{}}};
-  vm.runInNewContext(read("data/news.js"),sandbox);
-  const stored=sandbox.window.TerraOmegaData.newsArticles;
-  const valid=Array.isArray(stored)&&api.approvedArticles(stored).length===stored.length;
-  if(!valid||api.approvedArticles(records).map(x=>x.id).join(",")!=="test-new,test-public"||
-    api.filterArticles(records,"edicao sintetica","farol","cultura").map(x=>x.id).join()!=="test-public"||
-    api.filterArticles(records,"inexistente","","").length!==0||
-    api.filterArticles(records,"","vbn","cidade").length!==0||
-    !html.includes('id="sub-noticiario"')||!html.includes('src="data/news.js"')||
-    !read("js/navigation.js").includes("script.src='js/news.js'")||html.includes('src="js/news.js"')||!sw.includes('"./data/news.js"')||!sw.includes('"./js/news.js"')){
-    fail("Noticiário: validação de registros, filtros, rota ou cache");return;
+function checkRetiredConsultationSections(){
+  const html=read("index.html"),nav=read("js/navigation.js"),sw=read("sw.js"),router=read("js/router.js");
+  const a=router.indexOf("function normalizeRoute("),b=router.indexOf("function sectionEntry(",a);
+  const normalize=new Function(router.slice(a,b)+";return normalizeRoute;")();
+  if(normalize("/cidade/noticiario")!=="/cidade/eventos"||
+     normalize("/atlas/pontos-de-interesse")!=="/cidade/distritos"||
+     normalize("/sub-noticiario")!=="/cidade/eventos"||
+     normalize("/sub-atlas-locais")!=="/cidade/distritos"||
+     /sub-noticiario|sub-atlas-locais|data\/news\.js/.test(html)||
+     /sub-noticiario|sub-atlas-locais|ensureEditorialSection/.test(nav)||
+     /data\/news\.js|js\/news\.js|js\/atlas-places\.js/.test(sw)||
+     !html.includes('id="sub-eventos"')||!html.includes('id="sub-distritos"')||
+     !html.includes('src="data/locations.js"')||!html.includes('src="data/events.js"')){
+    fail("Consulta: seções retiradas, aliases ou fontes canônicas");return;
   }
-  pass("Noticiário: somente matérias explicitamente públicas e publicadas, datas, filtros, deduplicação e cache");
+  pass("Consulta: duas seções redundantes retiradas; links antigos e dados canônicos preservados");
 }
-checkNewsroom();
-
-function checkAtlasPlaces(){
-  const src=read("js/atlas-places.js"),html=read("index.html"),sw=read("sw.js"),nav=read("js/navigation.js");
-  const api=new Function(src.slice(src.indexOf("function norm("),src.indexOf("function node("))+";return {collectPlaces,filterPlaces};")();
-  const place={name:"Local sintético",kind:"Cultura",description:"Descrição pública",spoiler:"Não indexar este conteúdo"};
-  const synthetic={districts:[{id:"teste",name:"Distrito teste",pointsOfInterest:[place,{...place},{...place,name:"Segredo",visibility:"master"},{...place,name:"Spoiler",visibility:"spoiler"},{...place,name:"Nível inválido",visibility:"invalid"}]},{id:"private",name:"Área privada",visibility:"master",pointsOfInterest:[{...place,name:"Outro local"}]}],strategicSites:[{...place,name:"Instalação pública",area:"Baía"},{...place,name:"Instalação privada",visibility:"master"}],organizations:[{id:"o-public",name:"Organização pública",visibility:"public",relatedLocations:["Local sintético"]},{id:"o-private",name:"Organização privada",visibility:"master",relatedLocations:["Local sintético"]},{id:"o-similar",name:"Sem vínculo",visibility:"public",relatedLocations:["Local sintético vizinho"]}],timeline:[{items:[{id:"ev-public",title:"Evento público",visibility:"public",locations:["Local sintético"]},{id:"ev-private",title:"Evento privado",visibility:"master",locations:["Local sintético"]}]}]};
-  const rows=api.collectPlaces(synthetic),p=rows.find(r=>r.areaKey==="teste");
-  if(rows.length!==2||!p||p.organizations.map(x=>x.id).join()!=="o-public"||p.events.map(x=>x.id).join()!=="ev-public"||
-     JSON.stringify(rows).includes("Não indexar")||api.filterPlaces(rows,"local sintetico","teste","Cultura").length!==1||
-     api.filterPlaces(rows,"Não indexar","","").length!==0||api.filterPlaces(rows,"","strategic","Cultura").length!==1){
-    fail("Atlas: seleção, deduplicação, vínculos públicos ou filtros");return;
-  }
-  const sandbox={window:{TerraOmegaData:{}}};
-  ["data/locations.js","data/organizations.js","data/timeline.js"].forEach(path=>vm.runInNewContext(read(path),sandbox));
-  const real=api.collectPlaces(sandbox.window.TerraOmegaData);
-  if(!real.length||new Set(real.map(r=>r.key)).size!==real.length||
-     !html.includes('id="sub-atlas-locais"')||html.includes('src="js/atlas-places.js"')||
-     !nav.includes("script.src='js/atlas-places.js'")||!sw.includes('"./js/atlas-places.js"')){
-    fail("Atlas: catálogo, rota ou carregamento sob demanda");return;
-  }
-  pass("Atlas: "+real.length+" locais públicos, filtros e vínculos explícitos; carregamento sob demanda");
-}
-checkAtlasPlaces();
+checkRetiredConsultationSections();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);

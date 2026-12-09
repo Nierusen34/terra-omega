@@ -22,12 +22,10 @@ var SECTION_ROUTES = [
   {route:'/cidade/historia',tab:'tab-city',sub:'sub-historia',title:'Cidade · História'},
   {route:'/cidade/cultura',tab:'tab-city',sub:'sub-cultura',title:'Cidade · Cultura'},
   {route:'/cidade/eventos',tab:'tab-city',sub:'sub-eventos',title:'Cidade · Eventos'},
-  {route:'/cidade/noticiario',tab:'tab-city',sub:'sub-noticiario',title:'Cidade · Noticiário'},
   {route:'/mapas/visao-geral',tab:'tab-maps',sub:'sub-mapa-detalhado',title:'Atlas · Mapa de Vanguard Bay'},
   {route:'/mapas/transporte',tab:'tab-maps',sub:'sub-mapa-transporte',title:'Atlas · Mapa de Transporte'},
   {route:'/mapas/nacional',tab:'tab-maps',sub:'sub-mapa-nacional',title:'Atlas · Mapa Nacional'},
   {route:'/mapas/criminalidade',tab:'tab-maps',sub:'sub-mapa-criminal',title:'Atlas · Criminalidade'},
-  {route:'/atlas/pontos-de-interesse',tab:'tab-maps',sub:'sub-atlas-locais',title:'Atlas · Pontos de Interesse'},
   {route:'/transporte/internas',tab:'tab-transport',sub:'sub-dist-internas',title:'Atlas · Distâncias Internas'},
   {route:'/transporte/cidades',tab:'tab-transport',sub:'sub-cidades-externas',title:'Atlas · Cidades Externas'},
   {route:'/transporte/sistema',tab:'tab-transport',sub:'sub-sistema-transporte',title:'Atlas · Sistema de Transporte'},
@@ -65,10 +63,14 @@ function normalizeRoute(value){
   if(route.charAt(0) !== '/') route='/'+route;
   route=route.replace(/\/{2,}/g,'/');
   if(route.length > 1) route=route.replace(/\/+$/,'');
+  if(route === '/cidade/noticiario' || route === '/sub-noticiario') return '/cidade/eventos';
+  if(route === '/atlas/pontos-de-interesse' || route === '/sub-atlas-locais') return '/cidade/distritos';
   return route;
 }
 
 function sectionEntry(tab,sub){
+  if(sub === 'sub-noticiario') {tab='tab-city';sub='sub-eventos';}
+  if(sub === 'sub-atlas-locais') {tab='tab-city';sub='sub-distritos';}
   var exact=SECTION_ROUTES.find(function(item){
     return item.tab === tab && item.sub === (sub || null);
   });
@@ -548,7 +550,7 @@ function applyLocation(options){
     catch(error){ route=''; }
     if(!route) route='/capa';
     writeRoute(route,{replace:true,force:true});
-  }else if(raw.indexOf('=') !== -1 || raw.charAt(0) !== '/'){
+  }else if(raw.indexOf('=') !== -1 || raw.charAt(0) !== '/' || raw !== route){
     writeRoute(route,{replace:true,force:true});
   }
 

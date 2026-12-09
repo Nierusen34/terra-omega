@@ -37,7 +37,7 @@ test("índice mobile permite alternar áreas sem etapas intermediárias",async({
     await expect(menu).toHaveAttribute("aria-expanded","true");
     const drawer=page.locator(".tab-content.active .sidebar.open");
     await expect(drawer.locator(".mobile-area-group")).toHaveCount(4);
-    await expect(drawer.locator(".mobile-area-link")).toHaveCount(24);
+    await expect(drawer.locator(".mobile-area-link")).toHaveCount(22);
     await drawer.locator('[data-destination-sub="'+sub+'"]').click();
     await expect.poll(()=>route(page)).toBe(path);
     await expect(menu).toHaveAttribute("aria-expanded","false");
@@ -58,12 +58,12 @@ test("Atlas e Campanha compartilham menu contextual, trilha e títulos",async({p
   await expect(page).toHaveTitle("Atlas · Mapa Nacional · Terra Omega");
   if(info.project.name==="desktop-chromium"){
     const atlas=active().locator(".mobile-area-group.context-active");
-    await expect(atlas.locator(".mobile-area-link")).toHaveCount(8);
+    await expect(atlas.locator(".mobile-area-link")).toHaveCount(7);
     await atlas.locator('[data-destination-sub="sub-sistema-transporte"]').click();
     await expect.poll(()=>route(page)).toBe("/transporte/sistema");
     await expect(crumb()).toContainText("Atlas");
     await expect(crumb().locator(".current")).toHaveText("Sistema de Transporte");
-    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(8);
+    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(7);
   }
   await page.locator('.tabs-nav [data-area="campanha"]').click();
   await expect.poll(()=>route(page)).toBe("/capa");

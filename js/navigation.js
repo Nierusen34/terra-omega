@@ -291,29 +291,6 @@ window.TerraOmegaApp.ensureComicStyles=ensureComicStyles;
 window.TerraOmegaApp.ensureComicPhysics=ensureComicPhysics;
 window.TerraOmegaApp.ensureJluSheet=ensureJluSheet;
 
-// Optional public sections load only when opened; their scripts are precached for PWA use.
-var editorialLoads={};
-function ensureEditorialSection(key){
-  if(editorialLoads[key])return editorialLoads[key];
-  editorialLoads[key]=new Promise(function(resolve,reject){
-    var script=document.createElement('script');
-    if(key==='news')script.src='js/news.js';
-    else if(key==='places')script.src='js/atlas-places.js';
-    else{reject(new Error('Seção desconhecida'));return;}
-    script.addEventListener('load',resolve,{once:true});
-    script.addEventListener('error',function(){
-      script.remove();reject(new Error('Falha ao carregar a seção.'));
-    },{once:true});
-    document.head.appendChild(script);
-  }).catch(function(error){
-    delete editorialLoads[key];
-    var status=document.getElementById(key==='news'?'newsStatus':'atlasPlaceStatus');
-    if(status)status.textContent='Não foi possível carregar. Reabra a seção para tentar novamente.';
-    console.warn('Terra Omega:',error);
-  });
-  return editorialLoads[key];
-}
-
 document.querySelectorAll('.tab-btn').forEach(function(btn){
   btn.addEventListener('click', function(){
     var t = btn.getAttribute('data-tab');
@@ -326,8 +303,6 @@ document.querySelectorAll('.tab-btn').forEach(function(btn){
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media){
       window.TerraOmegaApp.media.hydrate(el.querySelector('.sub-content.active') || el);
     }
-    if(el&&el.querySelector('#sub-noticiario.active'))ensureEditorialSection('news');
-    if(el&&el.querySelector('#sub-atlas-locais.active'))ensureEditorialSection('places');
     if(el&&el.querySelector('#sub-tz-relacoes.active')&&window.TerraOmegaApp.graph)window.TerraOmegaApp.graph.render();
     applyPaper(p, publication);
     syncGlobalSidebar(t, null);
@@ -345,8 +320,6 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
     item.classList.add('active');
     var el = document.getElementById(t); if(el) el.classList.add('active');
     if(el && window.TerraOmegaApp && window.TerraOmegaApp.media) window.TerraOmegaApp.media.hydrate(el);
-    if(t === 'sub-noticiario') ensureEditorialSection('news');
-    if(t === 'sub-atlas-locais') ensureEditorialSection('places');
     if(t === 'sub-capa-quadrinhos') ensureComicReader().catch(function(error){ console.error('Terra Omega Comics:',error); });
     if(t === 'sub-capa-ficha') ensureJluSheet().catch(function(error){ console.error('Terra Omega JLU Sheet:',error); });
     var crumb = parent.querySelector('.breadcrumbs .current');
@@ -371,15 +344,13 @@ var globalStructure = [
     {tab:'tab-city',id:'sub-distritos',label:'Distritos'},
     {tab:'tab-city',id:'sub-historia',label:'História'},
     {tab:'tab-city',id:'sub-cultura',label:'Cultura'},
-    {tab:'tab-city',id:'sub-eventos',label:'Eventos'},
-    {tab:'tab-city',id:'sub-noticiario',label:'Noticiário'}
+    {tab:'tab-city',id:'sub-eventos',label:'Eventos'}
   ]},
   {id:'atlas',icon:'🗺️',label:'Atlas',subs:[
     {tab:'tab-maps',id:'sub-mapa-detalhado',label:'Mapa de Vanguard Bay'},
     {tab:'tab-maps',id:'sub-mapa-transporte',label:'Mapa de Transporte'},
     {tab:'tab-maps',id:'sub-mapa-nacional',label:'Mapa Nacional'},
     {tab:'tab-maps',id:'sub-mapa-criminal',label:'Criminalidade'},
-    {tab:'tab-maps',id:'sub-atlas-locais',label:'Pontos de Interesse'},
     {tab:'tab-transport',id:'sub-dist-internas',label:'Distâncias Internas'},
     {tab:'tab-transport',id:'sub-cidades-externas',label:'Cidades Externas'},
     {tab:'tab-transport',id:'sub-sistema-transporte',label:'Sistema de Transporte'}

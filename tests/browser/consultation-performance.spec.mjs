@@ -19,9 +19,9 @@ test("Grafo não monta SVG antes da primeira consulta e reaparece ao retornar",a
   await expect.poll(()=>graph.locator("[data-node-id]").count()).toBeGreaterThan(0);
 });
 
-test("Auditoria de consulta: 24 rotas, métricas e erros de navegador",async({page},info)=>{
+test("Auditoria de consulta: 22 rotas, métricas e erros de navegador",async({page},info)=>{
   test.setTimeout(120000);
-  expect(routes).toHaveLength(24);
+  expect(routes).toHaveLength(22);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
   await frame(page);
@@ -36,8 +36,6 @@ test("Auditoria de consulta: 24 rotas, métricas e erros de navegador",async({pa
     await expect(page.locator("#"+r.tab+".active #"+r.sub+".active")).toBeVisible();
     await expect.poll(()=>page.evaluate(()=>window.TerraOmegaApp.router.current())).toBe(r.route);
     if(r.sub==="sub-tz-relacoes")await expect.poll(()=>page.locator("#graphSvg [data-node-id]").count()).toBeGreaterThan(0);
-    if(r.sub==="sub-atlas-locais")await expect(page.locator("#atlasPlaceResults .atlas-place-card")).toHaveCount(53);
-    if(r.sub==="sub-noticiario")await expect(page.locator("#newsCalendar .newsroom-agenda-card")).toHaveCount(5);
     await frame(page);
     const measure=await page.evaluate(()=>({overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth),domNodes:document.querySelectorAll("*").length,resources:performance.getEntriesByType("resource").length}));
     measurements.push({route:r.route,ms:Date.now()-start,...measure});
@@ -63,8 +61,8 @@ test("Um único índice contextual acompanha a área ativa",async({page})=>{
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
   const index=page.locator(".mobile-area-index");
   await expect(index).toHaveCount(1);
-  await expect(index.locator(".mobile-area-link")).toHaveCount(24);
-  for(const path of ["/cidade/distritos","/atlas/pontos-de-interesse","/universo/relacoes","/universo/sessoes","/capa/ficha","/capa"]){
+  await expect(index.locator(".mobile-area-link")).toHaveCount(22);
+  for(const path of ["/cidade/distritos","/mapas/visao-geral","/universo/relacoes","/universo/sessoes","/capa/ficha","/capa"]){
     await page.evaluate(r=>window.TerraOmegaApp.router.go(r),path);
     await expect(page.locator(".tab-content.active .sidebar .mobile-area-index")).toHaveCount(1);
     await expect(index).toHaveCount(1);

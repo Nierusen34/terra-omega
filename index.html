@@ -1074,7 +1074,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <button class="sidebar-item" data-sub="sub-historia"><span class="ico">🏛️</span>História</button>
 <button class="sidebar-item" data-sub="sub-cultura"><span class="ico">🎭</span>Cultura</button>
 <button class="sidebar-item" data-sub="sub-eventos"><span class="ico">🎉</span>Eventos</button>
-<button class="sidebar-item" data-sub="sub-noticiario"><span class="ico">📰</span>Noticiário</button>
 </div>
 <div class="content-area">
 
@@ -1145,35 +1144,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </table>
 </div>
 
-<div class="sub-content" id="sub-noticiario">
-  <section class="newsroom" aria-labelledby="newsroomTitle">
-    <header class="newsroom-head">
-      <span class="newsroom-kicker">VANGUARD BAY · IMPRENSA &amp; COTIDIANO</span>
-      <h2 id="newsroomTitle">Noticiário</h2>
-      <p>Matérias públicas dos veículos de Terra Omega e agenda da Cidade Dourada.</p>
-    </header>
-    <div class="newsroom-desk">
-      <span>O Farol de Vanguard</span><span>VBN</span><span>O Diário do Cais</span><span>A Sentinela Dourada</span>
-    </div>
-    <section aria-labelledby="newsArticlesTitle">
-      <h3 class="subsection-title" id="newsArticlesTitle">Matérias publicadas</h3>
-      <div class="newsroom-filters">
-        <label>Buscar matéria<input type="search" id="newsSearch" placeholder="Título, assunto ou veículo" autocomplete="off"></label>
-        <label>Veículo<select id="newsPublication"><option value="">Todos os veículos</option><option value="farol">O Farol de Vanguard</option><option value="vbn">VBN</option><option value="cais">O Diário do Cais</option><option value="sentinela">A Sentinela Dourada</option></select></label>
-        <label>Editoria<select id="newsCategory"><option value="">Todas as editorias</option><option value="cidade">Cidade</option><option value="seguranca">Segurança</option><option value="politica">Política</option><option value="cultura">Cultura</option><option value="economia">Economia</option><option value="transporte">Transporte</option><option value="mundo">Mundo</option></select></label>
-      </div>
-      <p id="newsStatus" class="newsroom-status" role="status" aria-live="polite"></p>
-      <div id="newsArticles" class="newsroom-articles"></div>
-    </section>
-    <section class="newsroom-calendar" aria-labelledby="newsCalendarTitle">
-      <h3 class="subsection-title" id="newsCalendarTitle">Agenda anual de Vanguard Bay</h3>
-      <p>Tradições recorrentes registradas no dossiê; não são notícias de ocorrências confirmadas em uma edição específica.</p>
-      <div id="newsCalendar" class="newsroom-calendar-grid"></div>
-      <a href="#/cidade/eventos" class="newsroom-link">Consultar calendário oficial →</a>
-    </section>
-  </section>
-</div>
-
 <div class="sub-content" id="sub-eventos">
 <div class="section-title">🎉 Eventos Anuais</div>
 <figure class="photo editorial-visual">
@@ -1198,7 +1168,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <button class="sidebar-item" data-sub="sub-mapa-transporte"><span class="ico">🚇</span>Transporte</button>
 <button class="sidebar-item" data-sub="sub-mapa-nacional"><span class="ico">🌎</span>Mapa Nacional</button>
 <button class="sidebar-item" data-sub="sub-mapa-criminal"><span class="ico">⚠️</span>Criminalidade</button>
-<button class="sidebar-item" data-sub="sub-atlas-locais"><span class="ico">📍</span>Pontos de Interesse</button>
 </div>
 <div class="content-area">
 
@@ -1210,24 +1179,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <figcaption data-edit-id="tz-0138" data-legacy-edit-id="e_137">Vanguard Bay · Divisão territorial e distritos · VBN Mapas · Jan 2027</figcaption>
 </figure>
 <div class="map-note"><strong>Leitura do mapa:</strong> as cores destacam os distritos e zonas de risco. Clique ou toque na imagem para ampliar.</div>
-</div>
-
-<div class="sub-content" id="sub-atlas-locais">
-<section class="atlas-directory" aria-labelledby="atlasPlacesTitle">
-<header class="newsroom-head">
-<span class="newsroom-kicker">ATLAS · VANGUARD BAY</span>
-<h2 id="atlasPlacesTitle">Pontos de Interesse</h2>
-<p>Explore os locais públicos registrados no dossiê, seus distritos e vínculos documentados.</p>
-</header>
-<div class="atlas-directory-links"><a href="#/mapas/visao-geral">Mapa de Vanguard Bay →</a><a href="#/cidade/distritos">Dossiê de distritos →</a></div>
-<div class="newsroom-filters">
-<label>Buscar local<input id="atlasPlaceSearch" type="search" placeholder="Nome, tipo ou descrição" autocomplete="off"></label>
-<label>Distrito / área<select id="atlasPlaceDistrict"><option value="">Todas as áreas</option></select></label>
-<label>Tipo<select id="atlasPlaceKind"><option value="">Todos os tipos</option></select></label>
-</div>
-<p id="atlasPlaceStatus" class="newsroom-status" role="status" aria-live="polite">Carregando catálogo de locais…</p>
-<div id="atlasPlaceResults" class="atlas-place-grid"></div>
-</section>
 </div>
 
 <div class="sub-content" id="sub-mapa-criminal">
@@ -2414,7 +2365,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <script src="data/graph-overrides.js" defer></script>
 <script src="data/locations.js" defer></script>
 <script src="data/events.js" defer></script>
-<script src="data/news.js" defer></script>
 <script src="data/timeline.js" defer></script>
 <script src="data/cities.js" defer></script>
 <script src="data/teams.js" defer></script>

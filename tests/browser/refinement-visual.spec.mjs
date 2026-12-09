@@ -17,18 +17,10 @@ test("Barra de áreas cabe na tela e mantém legibilidade em larguras móveis",a
  }
 });
 
-test("Novas áreas mantêm filtros legíveis, estados de foco e trilha de navegação",async({page},info)=>{
- for(const [route,selector,heading] of [["/cidade/noticiario","#sub-noticiario","Noticiário"],["/atlas/pontos-de-interesse","#sub-atlas-locais","Pontos de Interesse"]]){
+test("Destinos preservados mantêm trilha após retirada das seções redundantes",async({page})=>{
+ for(const [route,selector,heading] of [["/cidade/eventos","#sub-eventos","Eventos"],["/cidade/distritos","#sub-distritos","Distritos"],["/mapas/visao-geral","#sub-mapa-detalhado","Mapa de Vanguard Bay"]]){
   await page.goto("/#"+route,{waitUntil:"domcontentloaded"});
-  const section=page.locator(selector);
-  await expect(section).toBeVisible();
-  await expect(section.locator("h2")).toHaveText(heading);
+  await expect(page.locator(selector)).toBeVisible();
   await expect(page.locator(".tab-content.active .breadcrumbs .current")).toHaveText(heading);
-  const controls=section.locator(".newsroom-filters input,.newsroom-filters select");
-  await expect(controls).toHaveCount(3);
-  const sizes=await controls.evaluateAll(ns=>ns.map(n=>({height:n.getBoundingClientRect().height,font:parseFloat(getComputedStyle(n).fontSize)})));
-  expect(sizes.every(s=>s.height>=44&&s.font>=(info.project.name==="mobile-chromium"?16:14))).toBe(true);
-  await controls.first().focus();
-  expect(await controls.first().evaluate(n=>getComputedStyle(n).outlineStyle)).not.toBe("none");
  }
 });
