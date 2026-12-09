@@ -9,6 +9,20 @@ function isMobile(){
   return window.matchMedia && window.matchMedia(MOBILE_QUERY).matches;
 }
 
+var tableMeasureFrame=0;
+function scheduleTableMeasure(){
+  if(tableMeasureFrame)return;
+  tableMeasureFrame=requestAnimationFrame(function(){
+    tableMeasureFrame=0;
+    // Hidden sections have no layout; measure only tables in the visible page.
+    var active=document.querySelector('.tab-content.active .sub-content.active');
+    if(!active)return;
+    var widths=Array.from(active.querySelectorAll('.mobile-table-scroll')).map(function(wrapper){
+      return [wrapper,wrapper.scrollWidth> wrapper.clientWidth+4];
+    });
+    widths.forEach(function(pair){pair[0].classList.toggle('is-scrollable',pair[1]);});
+  });
+}
 function enhanceTables(root){
   if(!isMobile()) return;
   root = root || document;
@@ -30,11 +44,7 @@ function enhanceTables(root){
     wrapper.appendChild(table);
   });
 
-  requestAnimationFrame(function(){
-    Array.from(document.querySelectorAll('.mobile-table-scroll')).forEach(function(wrapper){
-      wrapper.classList.toggle('is-scrollable',wrapper.scrollWidth > wrapper.clientWidth + 4);
-    });
-  });
+  scheduleTableMeasure();
 }
 
 function setupLightbox(){
@@ -106,11 +116,7 @@ function apply(){
   enhanceTables(document);
   markGraphScroll();
 
-  requestAnimationFrame(function(){
-    Array.from(document.querySelectorAll('.mobile-table-scroll')).forEach(function(wrapper){
-      wrapper.classList.toggle('is-scrollable',wrapper.scrollWidth > wrapper.clientWidth + 4);
-    });
-  });
+  scheduleTableMeasure();
 }
 
 document.addEventListener('DOMContentLoaded',function(){
@@ -125,6 +131,10 @@ document.addEventListener('DOMContentLoaded',function(){
   document.addEventListener(name,function(){ enhanceTables(document); });
 });
 
+// Navigation uses the original tab and subpage buttons, including deep links.
+document.addEventListener('click',function(event){
+  if(isMobile()&&event.target.closest&&event.target.closest('.tab-btn,.sidebar-item'))scheduleTableMeasure();
+});
 var resizeTimer = null;
 var lastWidth = window.innerWidth;
 var pendingResize = false;

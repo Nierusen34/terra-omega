@@ -345,6 +345,7 @@ document.querySelectorAll('.tab-btn').forEach(function(btn){
     }
     if(el&&el.querySelector('#sub-noticiario.active'))ensureEditorialSection('news');
     if(el&&el.querySelector('#sub-atlas-locais.active'))ensureEditorialSection('places');
+    if(el&&el.querySelector('#sub-tz-relacoes.active')&&window.TerraOmegaApp.graph)window.TerraOmegaApp.graph.render();
     applyPaper(p, publication);
     syncGlobalSidebar(t, null);
     closeDrawer();

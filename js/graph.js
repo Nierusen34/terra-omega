@@ -1925,6 +1925,9 @@ function renderDefs(nodes){
 function renderGraph(){
   var svg=document.getElementById("graphSvg");
   if(!svg || !graphData) return;
+  // Avoid building the graph before its first visit. Once rendered, keep existing
+  // visibility/authentication refreshes intact so restricted nodes are cleared.
+  if(!graphSurfaceVisible()&&!svg.hasChildNodes()) return;
 
   var view=viewGraph();
   var canvas=document.getElementById("graphRelationsLayout");if(canvas)canvas.classList.toggle("graph-compact-scope",!!graphSearch.trim()||!!graphPathRequest||graphActiveNucleus!=="all"||graphPerspective==="individual");
@@ -2756,8 +2759,10 @@ function setupGraphView(){
     resizeFrame=requestAnimationFrame(function(){
       resizeFrame=0;
       if(lastCompactViewport!==graphCompactViewport()){
-        lastCompactViewport=graphCompactViewport();graphProjectionCache=null;restorePerspectivePositions();renderGraph();
+        lastCompactViewport=graphCompactViewport();graphProjectionCache=null;restorePerspectivePositions();
+        if(graphSurfaceVisible())renderGraph();
       }
+      if(!graphSurfaceVisible())return;
       if(graphActiveNucleus!=="all"||graphSearch.trim()||graphPathRequest||graphPerspective==="individual"){
         graphViewCenter={x:null,y:null};
         fitGraphView(false);
@@ -3947,7 +3952,7 @@ function graphSurfaceVisible(){
   var section=document.getElementById("sub-tz-relacoes");
   var modal=document.getElementById("graphEditorModal");
   return !!(
-    (section && section.classList.contains("active")) ||
+    (section && section.classList.contains("active") && section.closest(".tab-content.active")) ||
     (modal && modal.classList.contains("show")) ||
     graphFullscreen
   );
@@ -3997,7 +4002,7 @@ function schedulePortraitRender(){
   portraitRenderFrame=requestAnimationFrame(function(){
     portraitRenderFrame=0;
     var panel=document.getElementById("sub-tz-relacoes");
-    if(!panel?.classList.contains("active")&&!graphFullscreen)return;
+    if(!panel?.classList.contains("active")||!graphSurfaceVisible())return;
     if(graphViewDrag){portraitRenderDeferred=true;return;}
     portraitRenderDeferred=false;
     renderGraph();
@@ -4032,8 +4037,7 @@ try{
   graphActiveNucleus=initialGraphNucleus();
   setupGraphView();
   setupGraphEditor();
-  renderGraph();
-  renderInspector();
+  if(graphSurfaceVisible()){renderGraph();renderInspector();}
 }catch(error){
   console.error("Terra Omega Graph 2.0:",error);
 }
@@ -4109,7 +4113,7 @@ function focusEntityInGraph(kind,value){
 }
 
 window.TerraOmegaApp.graph={
-  render:renderGraph,
+  render:function(){renderGraph();renderInspector();},
   openEditor:openGraphEditor,
   closeEditor:closeGraphEditor,
   autoArrange:function(){ if(editorDraft){ autoArrangeDraft(); return clone(editorDraft); } return null; },

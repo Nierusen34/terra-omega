@@ -1,10 +1,10 @@
 import { chromium } from "@playwright/test";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 
-const base="https://terra-omega-rpg.vercel.app/";
+const base=new URL(process.env.AUDIT_BASE_URL||"https://terra-omega-rpg.vercel.app/").href;
 const targets=(process.env.AUDIT_ROUTE||"/capa,/capa/ficha,/universo/relacoes").split(",").map(x=>x.trim()).filter(Boolean);
 const mobile=process.env.AUDIT_DEVICE==="mobile";
-const out="test-results/site-audit";
+const out="test-results/site-audit/"+(mobile?"mobile":"desktop");
 await mkdir(out,{recursive:true});
 const router=await readFile("js/router.js","utf8");
 const routes=[...router.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)].map(m=>({route:m[1],tab:m[2],sub:m[3],title:m[4]}));
