@@ -1048,6 +1048,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <button class="sidebar-item" data-sub="sub-historia"><span class="ico">🏛️</span>História</button>
 <button class="sidebar-item" data-sub="sub-cultura"><span class="ico">🎭</span>Cultura</button>
 <button class="sidebar-item" data-sub="sub-eventos"><span class="ico">🎉</span>Eventos</button>
+<button class="sidebar-item" data-sub="sub-noticiario"><span class="ico">📰</span>Noticiário</button>
 </div>
 <div class="content-area">
 
@@ -1116,6 +1117,35 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <tr class="highlight-row"><td data-edit-id="tz-0117" data-legacy-edit-id="e_116">TOTAL</td><td data-edit-id="tz-0118" data-legacy-edit-id="e_117">~2.060.000</td><td data-edit-id="tz-0119" data-legacy-edit-id="e_118">—</td></tr>
 </tbody>
 </table>
+</div>
+
+<div class="sub-content" id="sub-noticiario">
+  <section class="newsroom" aria-labelledby="newsroomTitle">
+    <header class="newsroom-head">
+      <span class="newsroom-kicker">VANGUARD BAY · IMPRENSA &amp; COTIDIANO</span>
+      <h2 id="newsroomTitle">Noticiário</h2>
+      <p>Matérias públicas dos veículos de Terra Omega e agenda da Cidade Dourada.</p>
+    </header>
+    <div class="newsroom-desk">
+      <span>O Farol de Vanguard</span><span>VBN</span><span>O Diário do Cais</span><span>A Sentinela Dourada</span>
+    </div>
+    <section aria-labelledby="newsArticlesTitle">
+      <h3 class="subsection-title" id="newsArticlesTitle">Matérias publicadas</h3>
+      <div class="newsroom-filters">
+        <label>Buscar matéria<input type="search" id="newsSearch" placeholder="Título, assunto ou veículo" autocomplete="off"></label>
+        <label>Veículo<select id="newsPublication"><option value="">Todos os veículos</option><option value="farol">O Farol de Vanguard</option><option value="vbn">VBN</option><option value="cais">O Diário do Cais</option><option value="sentinela">A Sentinela Dourada</option></select></label>
+        <label>Editoria<select id="newsCategory"><option value="">Todas as editorias</option><option value="cidade">Cidade</option><option value="seguranca">Segurança</option><option value="politica">Política</option><option value="cultura">Cultura</option><option value="economia">Economia</option><option value="transporte">Transporte</option><option value="mundo">Mundo</option></select></label>
+      </div>
+      <p id="newsStatus" class="newsroom-status" role="status" aria-live="polite"></p>
+      <div id="newsArticles" class="newsroom-articles"></div>
+    </section>
+    <section class="newsroom-calendar" aria-labelledby="newsCalendarTitle">
+      <h3 class="subsection-title" id="newsCalendarTitle">Agenda anual de Vanguard Bay</h3>
+      <p>Tradições recorrentes registradas no dossiê; não são notícias de ocorrências confirmadas em uma edição específica.</p>
+      <div id="newsCalendar" class="newsroom-calendar-grid"></div>
+      <a href="#/cidade/eventos" class="newsroom-link">Consultar calendário oficial →</a>
+    </section>
+  </section>
 </div>
 
 <div class="sub-content" id="sub-eventos">
@@ -2339,6 +2369,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <script src="data/graph-overrides.js" defer></script>
 <script src="data/locations.js" defer></script>
 <script src="data/events.js" defer></script>
+<script src="data/news.js" defer></script>
 <script src="data/timeline.js" defer></script>
 <script src="data/cities.js" defer></script>
 <script src="data/teams.js" defer></script>
@@ -2352,6 +2383,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <script src="js/admin-loader.js" defer></script>
 <script src="js/runtime-data.js" defer></script>
 <script src="js/data-renderer.js" defer></script>
+<script src="js/news.js" defer></script>
 <script src="js/visibility.js" defer></script>
 <script src="js/media.js" defer></script>
 <script src="js/character-media.js" defer></script>

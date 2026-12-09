@@ -358,7 +358,8 @@ var globalStructure = [
     {tab:'tab-city',id:'sub-distritos',label:'Distritos'},
     {tab:'tab-city',id:'sub-historia',label:'História'},
     {tab:'tab-city',id:'sub-cultura',label:'Cultura'},
-    {tab:'tab-city',id:'sub-eventos',label:'Eventos'}
+    {tab:'tab-city',id:'sub-eventos',label:'Eventos'},
+    {tab:'tab-city',id:'sub-noticiario',label:'Noticiário'}
   ]},
   {id:'atlas',icon:'🗺️',label:'Atlas',subs:[
     {tab:'tab-maps',id:'sub-mapa-detalhado',label:'Mapa de Vanguard Bay'},

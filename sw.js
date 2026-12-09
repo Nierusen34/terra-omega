@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.2.3-navigation-areas-rc2";
+const VERSION="terra-omega-pwa-v2.2.3-newsroom-rc1";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -35,6 +35,7 @@ const CORE_ASSETS=[
   "./data/graph-overrides.js",
   "./data/locations.js",
   "./data/events.js",
+  "./data/news.js",
   "./data/timeline.js",
   "./data/cities.js",
   "./data/teams.js",
@@ -46,6 +47,7 @@ const CORE_ASSETS=[
   "./js/admin-loader.js",
   "./js/runtime-data.js",
   "./js/data-renderer.js",
+  "./js/news.js",
   "./js/visibility.js",
   "./js/media.js",
   "./js/character-media.js",

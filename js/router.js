@@ -22,6 +22,7 @@ var SECTION_ROUTES = [
   {route:'/cidade/historia',tab:'tab-city',sub:'sub-historia',title:'Cidade · História'},
   {route:'/cidade/cultura',tab:'tab-city',sub:'sub-cultura',title:'Cidade · Cultura'},
   {route:'/cidade/eventos',tab:'tab-city',sub:'sub-eventos',title:'Cidade · Eventos'},
+  {route:'/cidade/noticiario',tab:'tab-city',sub:'sub-noticiario',title:'Cidade · Noticiário'},
   {route:'/mapas/visao-geral',tab:'tab-maps',sub:'sub-mapa-detalhado',title:'Atlas · Mapa de Vanguard Bay'},
   {route:'/mapas/transporte',tab:'tab-maps',sub:'sub-mapa-transporte',title:'Atlas · Mapa de Transporte'},
   {route:'/mapas/nacional',tab:'tab-maps',sub:'sub-mapa-nacional',title:'Atlas · Mapa Nacional'},

@@ -2518,7 +2518,7 @@ function checkFiveAreaNavigation(){
   if(calls.join(",")!=="tab,sub,sub"){fail("Índice: delegação ou destino inválido");return;}
   const routeText=read("js/router.js");
   const routes=[...routeText.matchAll(/\{route:'([^']+)',tab:'([^']+)',sub:'([^']+)',title:'([^']+)'\}/g)];
-  const validTitles=routes.length===22&&routes.every(([,route,tab,sub,title])=>{
+  const validTitles=routes.length===23&&routes.every(([,route,tab,sub,title])=>{
     const group=api.find(tab,sub),item=group?.subs.find(s=>s.tab===tab&&s.id===sub);
     return item&&title===group.label+" · "+item.label;
   });
@@ -2529,8 +2529,8 @@ function checkFiveAreaNavigation(){
      !read("js/command-palette.js").includes("a.navigation.getPublicAreas()")){
     fail("Consolidação: divergência de rotas, títulos, atalhos ou Central de Comandos");return;
   }
-  pass("Consolidação: títulos das 22 rotas, atalhos PWA e índice público");
-  pass("Índice: cinco áreas, 22 destinos únicos e delegação para os controles existentes");
+  pass("Consolidação: títulos das 23 rotas, atalhos PWA e índice público");
+  pass("Índice: cinco áreas, 23 destinos únicos e delegação para os controles existentes");
 }
 checkFiveAreaNavigation();
 

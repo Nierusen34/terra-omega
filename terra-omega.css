@@ -8359,3 +8359,28 @@ button,
     background:color-mix(in srgb,var(--accent) 8%,transparent)
   }
 }
+
+/* NOTICIÁRIO · identidade editorial do Farol, com as variáveis do dossiê. */
+.newsroom{max-width:100%;min-width:0}
+.newsroom-head{padding:20px 0 16px;border-bottom:3px double var(--line)}
+.newsroom-kicker{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1.6px;color:var(--accent)}
+.newsroom-head h2{font-family:var(--font-title);font-size:clamp(30px,5vw,48px);line-height:1.12;color:var(--ink);margin:6px 0}
+.newsroom-head p,.newsroom-calendar>p{font-size:13px;color:var(--ink2);line-height:1.65}
+.newsroom-desk{display:flex;flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid var(--line2);padding:11px 0}
+.newsroom-desk span{font-family:var(--font-title);font-size:12px;color:var(--ink2)}
+.newsroom-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.newsroom-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:12px;color:var(--ink2);font-weight:700}
+.newsroom-filters input,.newsroom-filters select{width:100%;min-width:0;min-height:44px;font:inherit;font-weight:400;color:var(--ink);background:var(--paper);border:1px solid var(--line);padding:8px;border-radius:3px}
+.newsroom-status{font-size:12px;color:var(--ink2);margin:12px 0}
+.newsroom-articles,.newsroom-calendar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.newsroom-article,.newsroom-agenda-card,.newsroom-empty{padding:16px;background:var(--paper);border:1px solid var(--line2);min-width:0;overflow-wrap:anywhere}
+.newsroom-empty{grid-column:1/-1;color:var(--ink2);font-size:14px}
+.newsroom-meta{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.35px;color:var(--accent)}
+.newsroom-article h4,.newsroom-agenda-card h4{font-family:var(--font-title);color:var(--ink);font-size:18px;line-height:1.3;margin:6px 0}
+.newsroom-article p,.newsroom-agenda-card p{font-size:13px;line-height:1.65;color:var(--ink2);margin:7px 0}
+.newsroom-article details{margin-top:12px;border-top:1px solid var(--line2);padding-top:10px}
+.newsroom-article summary,.newsroom-link{color:var(--accent);font-weight:700;cursor:pointer}
+.newsroom-calendar-grid{margin:14px 0}
+.newsroom-link{display:inline-block;padding:8px 0;font-size:13px}
+.newsroom :is(input,select,summary,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:600px){.newsroom-filters{grid-template-columns:minmax(0,1fr)}.newsroom-articles,.newsroom-calendar-grid{grid-template-columns:minmax(0,1fr)}}
