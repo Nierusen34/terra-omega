@@ -2490,7 +2490,7 @@ checkVercel();
 checkMediaCollisionRouting();
 checkSensitivePublicPatterns();
 
-function checkFiveAreaNavigation(){
+function checkFourAreaNavigation(){
   const nav=read("js/navigation.js"),html=read("index.html");
   const begin=nav.indexOf("var globalStructure = ["),end=nav.indexOf("function buildGlobalSidebar",begin);
   if(begin<0||end<0){fail("Índice: estrutura de apresentação ausente");return;}
@@ -2503,9 +2503,12 @@ function checkFiveAreaNavigation(){
   const api=new Function("document",nav.slice(begin,end)+";return {groups:globalStructure,find:findNavigationGroup,open:openIndexDestination};")(document);
   const pairs=api.groups.flatMap(g=>g.subs.map(s=>s.id));
   const actual=[...html.matchAll(/class="sidebar-item(?: active)?" data-sub="([^"]+)"/g)].map(m=>m[1]);
-  const expected=["capa","cidade","atlas","universo","campanha"];
+  const expected=["campanha","cidade","atlas","universo"];
   if(JSON.stringify(api.groups.map(g=>g.id))!==JSON.stringify(expected)||
      pairs.length!==actual.length||new Set(pairs).size!==actual.length||actual.some(id=>!pairs.includes(id))||
+     api.groups[0].subs.length!==4||
+     api.find("tab-home","sub-capa-visao")?.id!=="campanha"||
+     api.find("tab-home","sub-capa-quadrinhos")?.id!=="campanha"||
      api.find("tab-home","sub-capa-ficha")?.id!=="campanha"||
      api.find("tab-terraz","sub-tz-sessoes")?.id!=="campanha"||
      api.find("tab-transport","sub-dist-internas")?.id!=="atlas"||
@@ -2530,9 +2533,24 @@ function checkFiveAreaNavigation(){
     fail("Consolidação: divergência de rotas, títulos, atalhos ou Central de Comandos");return;
   }
   pass("Consolidação: títulos das 24 rotas, atalhos PWA e índice público");
-  pass("Índice: cinco áreas, 24 destinos únicos e delegação para os controles existentes");
+  pass("Índice: quatro áreas, 24 destinos únicos e delegação para os controles existentes");
 }
-checkFiveAreaNavigation();
+checkFourAreaNavigation();
+
+function checkEquipmentContext(){
+ const src=read("js/jlu-sheet.js"),catalog=JSON.parse(read("data/jlu-reference-index.json"));
+ const a=src.indexOf("function refMatch("),b=src.indexOf("async function loadReference()",a);
+ const lookup=new Function("referenceData","refNorm",src.slice(a,b)+";return {contextualReference,refMatch};")(catalog,s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim());
+ const equipment=catalog.entries.filter(e=>e.kind==="Equipamento");
+ const exact=equipment.every(e=>lookup.contextualReference(e.name,"Poder")===e);
+ const named=lookup.contextualReference("Armas Marciais — Katana (Cortante)","Poder")?.name==="Armas Marciais"&&lookup.contextualReference("Metal Enésimo — Espada","Poder")?.name==="Metal Enésimo";
+ const powers=lookup.contextualReference("Hidrocinese grau 2","Poder")?.name==="Hidrocinese"&&lookup.contextualReference("Equipamento Único grau 1","Poder")?.kind==="Poder";
+ const unchanged=lookup.refMatch("Traje Reforçado com Kevlar","Poder")===null;
+ if(!exact||!named||!powers||!unchanged){fail("JLU: reconhecimento contextual de equipamentos");return;}
+ pass("JLU: 22 equipamentos consultáveis, nomes qualificados, poderes e cálculo separado");
+}
+checkEquipmentContext();
+
 
 function checkNewsroom(){
   const news=read("js/news.js"),html=read("index.html"),sw=read("sw.js");

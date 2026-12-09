@@ -6,12 +6,14 @@ test("Barra de áreas cabe na tela e mantém legibilidade em larguras móveis",a
    await page.setViewportSize({width,height:844});
    await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
    const buttons=page.locator(".tabs-nav .area-nav-btn");
-   await expect(buttons).toHaveCount(5);
+   await expect(buttons).toHaveCount(4);
    const rects=await buttons.evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect(),label=n.querySelector(".area-nav-label");return {left:b.left,right:b.right,height:b.height,clipped:label.scrollWidth>label.clientWidth+1};}));
    expect(rects.every(r=>r.left>=-1&&r.right<=width+1&&r.height>=44&&!r.clipped),JSON.stringify({width,rects})).toBe(true);
    await buttons.last().click();
-   await expect(page.locator("#sub-tz-sessoes")).toBeVisible();
+   await expect(page.locator("#sub-universo-visao")).toBeVisible();
    await expect(buttons.last()).toHaveAttribute("aria-current","true");
+   await buttons.first().click();
+   await expect(page.locator("#sub-capa-visao")).toBeVisible();
  }
 });
 

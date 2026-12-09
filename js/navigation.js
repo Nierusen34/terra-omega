@@ -240,7 +240,7 @@ function ensureComicReader(){
   return comicReaderPromise;
 }
 
-var JLU_SHEET_VERSION="20261208-sheet-oficial-rc1";
+var JLU_SHEET_VERSION="20261208-sheet-oficial-rc2";
 var jluSheetStylesPromise=null;
 var jluSheetPromise=null;
 
@@ -360,9 +360,11 @@ document.querySelectorAll('.sidebar-item').forEach(function(item){
 
 // Presentation groups only: canonical tab/sub IDs remain unchanged.
 var globalStructure = [
-  {id:'capa',icon:'📰',label:'Capa',subs:[
+  {id:'campanha',icon:'🎲',label:'Campanha',subs:[
     {tab:'tab-home',id:'sub-capa-visao',label:'Visão Geral'},
-    {tab:'tab-home',id:'sub-capa-quadrinhos',label:'Quadrinhos'}
+    {tab:'tab-home',id:'sub-capa-quadrinhos',label:'Quadrinhos'},
+    {tab:'tab-terraz',id:'sub-tz-sessoes',label:'Sessões'},
+    {tab:'tab-home',id:'sub-capa-ficha',label:'Ficha JLU'}
   ]},
   {id:'cidade',icon:'🏛️',label:'Cidade',subs:[
     {tab:'tab-city',id:'sub-visao',label:'Visão Geral'},
@@ -389,10 +391,6 @@ var globalStructure = [
     {tab:'tab-terraz',id:'sub-tz-equipes',label:'Equipes'},
     {tab:'tab-terraz',id:'sub-tz-organizacoes',label:'Organizações'},
     {tab:'tab-terraz',id:'sub-tz-relacoes',label:'Relações'}
-  ]},
-  {id:'campanha',icon:'🎲',label:'Campanha',subs:[
-    {tab:'tab-terraz',id:'sub-tz-sessoes',label:'Sessões'},
-    {tab:'tab-home',id:'sub-capa-ficha',label:'Ficha JLU'}
   ]}
 ];
 

@@ -8,7 +8,7 @@ function mockOfficial(page){
  return page.route("**/api/jlu-sheets**",route=>{
   const id=new URL(route.request().url()).searchParams.get("id");
   const items=[{id:"jlu-test-123",hero:"Herói de teste",title:"Ficha oficial",tier:"D",revision:"r1",updatedAt:1},{id:"jlu-test-456",hero:"Segundo herói",title:"Outra ficha",tier:"C",revision:"r2",updatedAt:2}];
-  if(id){downloads++;return route.fulfill({json:{revision:"r1",sheet:{id,title:"Ficha oficial",art:"",fields:{...fields,"HERO NAME":"Herói de teste","Tier":"D","PAX TOTAL":"40","PAX AVAILABLE":"17","Attribute Base 2":"3"}}},headers:{"access-control-allow-origin":"*"}});}
+  if(id){downloads++;return route.fulfill({json:{revision:"r1",sheet:{id,title:"Ficha oficial",art:"",fields:{...fields,"HERO NAME":"Herói de teste","Tier":"D","PAX TOTAL":"40","PAX AVAILABLE":"17","Attribute Base 2":"3","Powers Line 1":"Armas Marciais — Katana (Cortante)","Powers PAX 1":"1"}}},headers:{"access-control-allow-origin":"*"}});}
   return route.fulfill({json:{items},headers:{"access-control-allow-origin":"*"}});
  }).then(()=>()=>downloads);
 }
@@ -44,8 +44,17 @@ test("Visitante consulta apenas fichas oficiais e não baixa PDF até selecionar
  expect(downloads()).toBe(1);
  expect(await page.evaluate(()=>localStorage.getItem("terraOmega_jlu_sheets_v1"))).toBe(old);
  console.log("JLU_OFFICIAL_METRICS "+JSON.stringify({project:info.project.name,listMs,pdfMs:Date.now()-opening,downloads:downloads(),pdfRequests}));
+ await page.locator('[data-jlu-page="3"]').click();
+ const equipment=page.locator('#jluSheetPageHost [name="Powers Line 1"]');
+ await expect(equipment).toHaveValue("Armas Marciais — Katana (Cortante)",{timeout:30000});
+ await equipment.dblclick();
+ const rules=page.locator("#jluReferenceDialog");
+ await expect(rules.locator("[data-ref-detail] h2")).toHaveText("Armas Marciais");
+ await expect(rules.locator("[data-ref-detail]")).toContainText("Equipamento");
+ await expect(rules.getByRole("button",{name:"Adicionar à ficha",exact:true})).toHaveCount(0);
+ await rules.locator("[data-ref-close]").click();
  await page.locator("#jluReferenceOpen").click();
- const rules=page.locator("#jluReferenceDialog");await rules.locator("[data-ref-query]").fill("Hidrocinese");await rules.locator("[data-ref-results] button").first().click();
+ await rules.locator("[data-ref-query]").fill("Hidrocinese");await rules.locator("[data-ref-results] button").first().click();
  await expect(rules.getByRole("button",{name:"Adicionar à ficha",exact:true})).toHaveCount(0);
 });
 test("Logout do Mestre preserva rascunho e reinicia a consulta pública",async({page})=>{

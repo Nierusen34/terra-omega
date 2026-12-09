@@ -2,12 +2,11 @@
 
 Diretriz reafirmada pelo responsável em 08/12/2026: o site é uma ferramenta de consulta e documentação do Universo Oblívio, não uma mesa virtual ou sistema de condução de partidas. Priorizar fluidez, leveza, estabilidade e consulta intuitiva no navegador desktop, celular e PWA.
 
-## Estrutura aprovada (24 destinos)
-- Capa: Visão Geral, Quadrinhos.
+## Estrutura aprovada (quatro áreas, 24 destinos)
+- Campanha: Visão Geral, Quadrinhos, Sessões, Ficha JLU.
 - Cidade: Visão Geral, Distritos, História, Cultura, Eventos, Noticiário.
 - Atlas: Mapa de Vanguard Bay, Mapa de Transporte, Mapa Nacional, Criminalidade, Pontos de Interesse, Distâncias Internas, Cidades Externas, Sistema de Transporte.
 - Universo: Visão Geral, Personagens, Linha do Tempo, Equipes, Organizações, Relações.
-- Campanha: Sessões, Ficha JLU.
 
 ## Remoções e preservação
 - Missões (4D) e Cosmologia (4C) integralmente retiradas: rotas, interfaces, módulos, arquivos de dados redundantes, estilos, cache e testes específicos.

@@ -8439,12 +8439,12 @@ button,
 }
 @media(max-width:600px){
   .area-navigation-ready .tabs-nav{
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
     gap:0;padding:0 2px;overflow:visible;scroll-snap-type:none
   }
   .area-navigation-ready .tabs-nav>.area-nav-btn{
     min-width:0;min-height:56px;padding:7px 2px 6px;flex-direction:column;
-    gap:4px;font:700 10px/1.25 var(--font-body);letter-spacing:0;text-transform:none
+    gap:4px;font:700 12px/1.25 var(--font-body);letter-spacing:0;text-transform:none
   }
   .area-navigation-ready .area-nav-icon{font-size:17px}
   .area-navigation-ready .area-nav-label{max-width:100%;white-space:nowrap}

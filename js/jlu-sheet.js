@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261208-sheet-oficial-rc1";
+var VERSION="20261208-sheet-oficial-rc2";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 let editorMode=false,publicSheetLoaded=false,roleChanging=false;
 function editorAllowed(){return editorMode&&!roleChanging&&!!window.TerraOmegaApp.backend?.isAuthenticated();}
@@ -1202,7 +1202,13 @@ async function initNative(){
     container.addEventListener("change",nativeChange);
     container.addEventListener("focusin",e=>refTrack(e.target));
     container.addEventListener("input",e=>refTrack(e.target));
-    container.addEventListener("dblclick",e=>{refTrack(e.target);if(refKind(e.target?.name)&&refMatch(get(e.target.name),refKind(e.target.name)))openReference(true);});
+    container.addEventListener("dblclick",async e=>{
+      const field=e.target?.name,kind=refKind(field);
+      if(!kind||!trim(get(field)))return;
+      const sheetId=activeId;refTrack(e.target);
+      // Visitors do not prefetch the rules catalogue. Load it on first consultation.
+      try{await loadReference();if(!roleChanging&&sheetId===activeId&&contextualReference(get(field),kind)){referenceField=field;openReference(true);}}catch(error){setStatus("Não foi possível carregar o catálogo de regras","error");}
+    });
     container.addEventListener("focusout",e=>{if(e.target.matches("input,textarea,select"))fitNativeText(e.target);});
     await refreshNativeDocument();
   }
@@ -1785,6 +1791,20 @@ function refMatch(text,kind){
   const found=referenceData.entries.filter(e=>e.kind===kind).map(e=>({e,key:refNorm(e.name).replace(/^o /,"")}));
   return (found.find(x=>q===x.key||q===refNorm(x.e.name))||found.sort((a,b)=>b.key.length-a.key.length).find(x=>(" "+q+" ").includes(" "+x.key+" ")))?.e||null;
 }
+// Contextual consultation only: never use this function for automatic costs, power kits or bonuses.
+function contextualReference(value,kind){
+ if(kind!=="Poder")return refMatch(value,kind);
+ const raw=String(value||"").trim(),normalized=refNorm(raw);
+ const equipment=(referenceData?.entries||[]).filter(e=>e.kind==="Equipamento");
+ const exact=equipment.find(e=>refNorm(e.name)===normalized);
+ if(exact)return exact;
+ const prefixes=raw.split(/\s*(?:[—–·:]|\s-\s)\s*/);
+ if(prefixes.length>1){
+  const explicit=equipment.find(e=>refNorm(e.name)===refNorm(prefixes[0]));
+  if(explicit)return explicit;
+ }
+ return refMatch(value,"Poder");
+}
 async function loadReference(){
   if(referenceData)return referenceData;
   if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;if(mounted&&schema&&state&&activeSheet()){updateReferenceHint();if(editorAllowed()){recalc();syncNativeFields();renderBudget();renderMobileEditorValues();}}return x;}).catch(e=>{referenceLoad=null;throw e;});
@@ -1793,8 +1813,8 @@ async function loadReference(){
 function updateReferenceHint(){
   const hint=el("jluReferenceHint"),btn=el("jluReferenceContext");
   if(!hint||!btn)return;
-  const kind=refKind(referenceField),value=kind?get(referenceField):"",entry=refMatch(value,kind);
-  hint.textContent=kind?(entry?entry.name+(kind==="Poder"?(refGrade(value)?" · Grau "+refGrade(value):" · Grau não informado"):""):value?"Pesquisar: "+value:"Digite o nome de "+kind.toLowerCase()+" no campo da ficha."):"Selecione Origem, Arquétipo, Poder, Traço, Limitação ou Perícia (Conhecimento).";
+  const kind=refKind(referenceField),value=kind?get(referenceField):"",entry=contextualReference(value,kind);
+  hint.textContent=kind?(entry?entry.name+(entry.kind==="Poder"?(refGrade(value)?" · Grau "+refGrade(value):" · Grau não informado"):entry.kind==="Equipamento"?" · Equipamento":""):value?"Pesquisar: "+value:"Digite o nome de "+(kind==="Poder"?"poder ou equipamento":kind.toLowerCase())+" no campo da ficha."):"Selecione Origem, Arquétipo, Poder, Equipamento, Traço, Limitação ou Perícia (Conhecimento).";
   btn.hidden=!kind;btn.disabled=!kind;btn.textContent=entry?"Consultar "+entry.name:"Consultar campo";
   const editor=el("jluEditorReferenceContext");if(editor){editor.hidden=!kind;editor.disabled=!kind;editor.textContent=btn.textContent;}
 }
@@ -2318,8 +2338,8 @@ async function openReference(context=true){
   try{
     await loadReference();const d=refDialog(),field=context?referenceField:"";
     d._field=field;d._sheetId=activeId;d._entry=null;d._refLimit=30;d.dataset.refView="results";d.scrollTop=0;
-    const kind=refKind(field),entry=refMatch(get(field),kind);
-    d.querySelector("[data-ref-kind]").value=kind;
+    const kind=refKind(field),entry=contextualReference(get(field),kind);
+    d.querySelector("[data-ref-kind]").value=entry?.kind||(kind==="Poder"?"":kind);
     d.querySelector("[data-ref-query]").value=entry?entry.name:kind?get(field).replace(/\s*(?:·|-)?\s*grau\s+[1-5iv]+\s*$/i,""):"";
     d.querySelector("[data-ref-note]").textContent=referenceData.entries.length+" entradas · "+referenceData.source;refreshEffectPackStatus(d);
     d.querySelector("[data-ref-detail]").replaceChildren(refElement("p","Selecione uma entrada para consultar."));

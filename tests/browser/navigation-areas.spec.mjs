@@ -1,19 +1,18 @@
 import { test, expect } from "@playwright/test";
 
 const areas=[
- ["capa","/capa"],
+ ["campanha","/capa"],
  ["cidade","/cidade/visao-geral"],
  ["atlas","/mapas/visao-geral"],
- ["universo","/universo/visao-geral"],
- ["campanha","/universo/sessoes"]
+ ["universo","/universo/visao-geral"]
 ];
 const route=page=>page.evaluate(()=>window.TerraOmegaApp.router.current());
 
-test("cinco áreas na barra, navegação e links anteriores",async({page})=>{
+test("quatro áreas na barra, navegação e links anteriores",async({page})=>{
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
   const buttons=page.locator(".tabs-nav .area-nav-btn");
-  await expect(buttons).toHaveCount(5);
+  await expect(buttons).toHaveCount(4);
   expect(await buttons.evaluateAll(ns=>ns.map(n=>n.dataset.area))).toEqual(areas.map(a=>a[0]));
   for(const [area,path] of areas){
     const b=buttons.locator("..").first().locator('[data-area="'+area+'"]');
@@ -21,7 +20,7 @@ test("cinco áreas na barra, navegação e links anteriores",async({page})=>{
     await expect.poll(()=>route(page)).toBe(path);
     await expect(b).toHaveAttribute("aria-current","true");
   }
-  for(const [path,area] of [["/transporte/sistema","atlas"],["/mapas/nacional","atlas"],["/universo/sessoes","campanha"],["/capa/ficha","campanha"],["/universo/relacoes","universo"]]){
+  for(const [path,area] of [["/capa","campanha"],["/capa/quadrinhos","campanha"],["/transporte/sistema","atlas"],["/mapas/nacional","atlas"],["/universo/sessoes","campanha"],["/capa/ficha","campanha"],["/universo/relacoes","universo"]]){
     await page.evaluate(r=>window.TerraOmegaApp.router.go(r),path);
     await expect.poll(()=>route(page)).toBe(path);
     await expect(page.locator('.tabs-nav [data-area="'+area+'"]')).toHaveAttribute("aria-current","true");
@@ -37,7 +36,7 @@ test("índice mobile permite alternar áreas sem etapas intermediárias",async({
     await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded","true");
     const drawer=page.locator(".tab-content.active .sidebar.open");
-    await expect(drawer.locator(".mobile-area-group")).toHaveCount(5);
+    await expect(drawer.locator(".mobile-area-group")).toHaveCount(4);
     await expect(drawer.locator(".mobile-area-link")).toHaveCount(24);
     await drawer.locator('[data-destination-sub="'+sub+'"]').click();
     await expect.poll(()=>route(page)).toBe(path);
@@ -67,11 +66,15 @@ test("Atlas e Campanha compartilham menu contextual, trilha e títulos",async({p
     await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(8);
   }
   await page.locator('.tabs-nav [data-area="campanha"]').click();
-  await expect.poll(()=>route(page)).toBe("/universo/sessoes");
+  await expect.poll(()=>route(page)).toBe("/capa");
   await expect(crumb()).toContainText("Campanha");
-  await expect(page).toHaveTitle("Campanha · Sessões · Terra Omega");
+  await expect(page).toHaveTitle("Campanha · Visão Geral · Terra Omega");
   if(info.project.name==="desktop-chromium"){
-    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(2);
+    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(4);
+    await active().locator('.mobile-area-link[data-destination-sub="sub-tz-sessoes"]').click();
+    await expect.poll(()=>route(page)).toBe("/universo/sessoes");
+    await expect(page).toHaveTitle("Campanha · Sessões · Terra Omega");
+    await expect(active().locator(".mobile-area-group.context-active .mobile-area-link")).toHaveCount(4);
     await active().locator('.mobile-area-link[data-destination-sub="sub-capa-ficha"]').click();
     await expect.poll(()=>route(page)).toBe("/capa/ficha");
     await expect(crumb()).toContainText("Campanha");
