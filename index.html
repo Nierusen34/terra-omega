@@ -744,9 +744,9 @@
 <div class="tabs-nav">
 <button class="tab-btn active" data-tab="tab-home" data-paper="oblivio">📰 Capa</button>
 <button class="tab-btn" data-tab="tab-city" data-paper="oblivio" data-publication="farol">🏛️ Cidade</button>
-<button class="tab-btn" data-tab="tab-maps" data-paper="oblivio" data-publication="vbn">🗺️ Mapas</button>
-<button class="tab-btn" data-tab="tab-transport" data-paper="oblivio" data-publication="cais">🚋 Transporte</button>
+<button class="tab-btn" data-tab="tab-maps" data-paper="oblivio" data-publication="vbn">🧭 Atlas</button>
 <button class="tab-btn" data-tab="tab-terraz" data-paper="oblivio" data-publication="sentinela">🌌 Universo</button>
+<button class="tab-btn" data-tab="tab-campaign" data-paper="oblivio">📓 Campanha</button>
 </div>
 
 <!-- CAPA -->
@@ -756,7 +756,6 @@
   <div class="sidebar">
     <button class="sidebar-item active" data-sub="sub-capa-visao"><span class="ico">📰</span>Visão Geral</button>
     <button class="sidebar-item" data-sub="sub-capa-quadrinhos"><span class="ico">📖</span>Quadrinhos</button>
-    <button class="sidebar-item" data-sub="sub-capa-ficha"><span class="ico">🎲</span>Ficha JLU</button>
   </div>
 
   <div class="content-area home-content-area">
@@ -787,7 +786,7 @@
   </div>
   <div class="home-protagonists-grid" id="homeProtagonistsGrid" aria-live="polite"></div>
 </section>
-<section class="campaign-hub" id="campaignHub" aria-labelledby="campaignHubTitle"><div class="campaign-hub-heading"><div><div class="home-protagonists-kicker">✦ Continuidade da campanha</div><h3 id="campaignHubTitle">Central da campanha</h3><p>Últimas sessões públicas, personagens e acontecimentos registrados. Sem conteúdo exclusivo do Mestre.</p></div><button type="button" id="campaignHubJournal">Diário de sessões →</button></div><div id="campaignHubContent" aria-live="polite"></div></section>
+<section class="campaign-hub"><div class="campaign-hub-heading"><div><div class="home-protagonists-kicker">✦ Continuidade da campanha</div><h3>Central da Campanha</h3><p>Acompanhe as sessões, os acontecimentos registrados e a ficha de RPG em um só lugar.</p></div><a class="campaign-hub-link" href="#/campanha">Abrir campanha →</a></div></section>
 <div class="stats-row">
 <div class="stat-card"><span data-edit-id="tz-0005" data-legacy-edit-id="e_4" class="stat-num">2.06M</span><span data-edit-id="tz-0006" data-legacy-edit-id="e_5" class="stat-label">Habitantes</span></div>
 <div class="stat-card"><span data-edit-id="tz-0007" data-legacy-edit-id="e_6" class="stat-num">7</span><span data-edit-id="tz-0008" data-legacy-edit-id="e_7" class="stat-label">Distritos</span></div>
@@ -957,83 +956,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
   </div>
 </div>
 
-<div class="sub-content" id="sub-capa-ficha">
-  <div class="section-title">🎲 Ficha JLU</div>
 
-  <section class="jlu-sheet-shell" aria-label="Ficha JLU interativa">
-    <section class="jlu-sheet-intro">
-      <div>
-        <div class="jlu-sheet-kicker">JUSTICE LEAGUE UNLIMITED · SISTEMA ENTROPIA</div>
-        <h3>Ficha de Personagem</h3>
-        <p>Documento PDF oficial, com suas três páginas e os campos nativos renderizados pelo PDF.js. Os dados da ficha são salvos neste navegador; exporte também uma cópia em PDF.</p>
-      </div>
-      <div class="jlu-sheet-badge">TERRA OMEGA · JLU</div>
-    </section>
-
-    <div class="jlu-sheet-toolbar">
-      <label>
-        <span>Ficha salva neste navegador</span>
-        <select id="jluSheetSelect" aria-label="Selecionar ficha JLU"></select>
-      </label>
-      <button id="jluSheetNewBtn" type="button">＋ Nova</button>
-      <button id="jluSheetDuplicateBtn" type="button">⧉ Duplicar</button>
-      <button id="jluSheetRenameBtn" type="button">✎ Renomear</button>
-      <button id="jluSheetDeleteBtn" type="button">🗑 Limpar/Excluir</button>
-      <button id="jluSheetExportBtn" type="button">⇩ Exportar</button>
-      <button id="jluSheetRecoverBtn" type="button">Recuperar anterior</button>
-      <button id="jluSheetBackupBtn" type="button">Backup de todas</button>
-      <button id="jluSheetImportBtn" type="button">⇧ Importar</button>
-      <button id="jluSheetPrintBtn" type="button">⇩ PDF</button>
-      <button id="jluSheetArtBtn" type="button" title="Inserir ou substituir a imagem da capa">Imagem da capa</button>
-      <button id="jluSheetAdjustArtBtn" type="button" title="Ajustar a imagem existente">Ajustar imagem</button>
-      <button id="jluSheetRemoveArtBtn" type="button" title="Restaurar a arte original da capa">Remover imagem</button>
-      <div id="jluSheetBudget" class="jlu-sheet-budget" data-state="ok"><strong>0 PAX gastos</strong><span>40 disponíveis de 40</span></div>
-      <span id="jluSheetStatus" class="jlu-sheet-status" data-state="idle">Carregando…</span>
-      <input id="jluSheetImportInput" type="file" accept="application/json,.json,application/pdf,.pdf" hidden>
-      <input id="jluSheetArtInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-    </div>
-
-    <div class="jlu-reference-bar"><button id="jluWizardOpen" type="button">Criação assistida</button><button id="jluReviewOpen" type="button">Revisar ficha</button><button id="jluDossierOpen" type="button">Vincular dossiê</button><button id="jluEvolutionOpen" type="button">Evolução</button><button id="jluSessionOpen" type="button">Modo Sessão</button><button id="jluReferenceOpen" type="button">Biblioteca de regras</button><span id="jluReferenceHint" aria-live="polite">Selecione um poder, origem, arquétipo, traço, limitação ou conhecimento.</span><button id="jluReferenceContext" type="button" hidden>Consultar campo</button></div>
-    <p class="jlu-knowledge-note"><strong>Terminologia:</strong> o campo <strong>Perícias</strong> da ficha oficial corresponde aos <strong>Conhecimentos</strong> do livro básico (ex.: Investigação, Acrobacia e Tecnologia). Custo base: 4 PAX por Conhecimento, com todas as habilidades listadas; benefícios gratuitos e descontos podem se aplicar.</p>
-    <details class="jlu-sheet-purchases"><summary>Ajustes de compras e exceções</summary><button id="jluRestoreTierBases" type="button">Restaurar bases do Tier</button><label>Pontos de Determinação comprados (2 PAX por ponto)<input id="jluResolvePurchase" type="number" min="0" max="10000" step="1" value="0"></label><label><input id="jluExoForce" type="checkbox"> Exoesqueleto possui Sistemas de Força (p. 167)</label><small>Compras explícitas não incluem bônus de origem ou modificadores temporários.</small></details>
-    <div id="jluSheetWarnings" class="jlu-sheet-warnings" hidden></div>
-
-    <div class="jlu-sheet-pagebar" aria-label="Navegação da ficha">
-      <div class="jlu-sheet-page-controls">
-        <button id="jluSheetPrevPage" type="button" title="Página anterior" aria-label="Página anterior">←</button>
-        <button type="button" data-jlu-page="1">Capa</button>
-        <button type="button" data-jlu-page="2" class="active">Ficha</button>
-        <button type="button" data-jlu-page="3">Poderes</button>
-        <button id="jluSheetNextPage" type="button" title="Próxima página" aria-label="Próxima página">→</button>
-        <span id="jluSheetPageLabel">Ficha</span>
-      </div>
-      <span class="spacer"></span>
-      <div class="jlu-sheet-zoom-controls" role="group" aria-label="Zoom da ficha">
-        <button id="jluSheetZoomOut" type="button" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
-        <input id="jluSheetZoomRange" type="range" min="50" max="300" step="5" value="100" aria-label="Zoom da ficha">
-        <span id="jluSheetZoomLabel" aria-live="polite">100%</span>
-        <button id="jluSheetZoomIn" type="button" title="Aumentar zoom" aria-label="Aumentar zoom">＋</button>
-        <button id="jluSheetFullPage" type="button" title="Mostrar a página inteira">Página inteira</button>
-        <button id="jluSheetZoomFit" type="button" title="Ajustar à largura">Ajustar</button>
-        <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button">✎ Editar campos</button>
-      </div>
-    </div>
-
-    <div class="jlu-sheet-stage" id="jluSheetStage">
-      <div class="jlu-sheet-page-host" id="jluSheetPageHost"></div>
-    </div>
-  </section>
-
-  <div class="jlu-sheet-mobile-editor" id="jluSheetMobileEditor">
-    <div class="jlu-sheet-mobile-card" role="dialog" aria-modal="true" aria-label="Editar ficha JLU">
-      <div class="jlu-sheet-mobile-head">
-        <strong>Editar ficha</strong>
-        <button id="jluSheetMobileClose" type="button" aria-label="Fechar editor">✕</button>
-      </div>
-      <div id="jluSheetMobileFields"></div>
-    </div>
-  </div>
-</div>
   </div>
 </div>
 </div>
@@ -1046,8 +969,8 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <button class="sidebar-item active" data-sub="sub-visao"><span class="ico">📋</span>Visão Geral</button>
 <button class="sidebar-item" data-sub="sub-distritos"><span class="ico">🏘️</span>Distritos</button>
 <button class="sidebar-item" data-sub="sub-historia"><span class="ico">🏛️</span>História</button>
-<button class="sidebar-item" data-sub="sub-cultura"><span class="ico">🎭</span>Cultura</button>
-<button class="sidebar-item" data-sub="sub-eventos"><span class="ico">🎉</span>Eventos</button>
+<button class="sidebar-item" data-sub="sub-cultura"><span class="ico">🎭</span>Cultura e Sociedade</button>
+<button class="sidebar-item" data-sub="sub-eventos"><span class="ico">🎉</span>Calendário de Eventos</button>
 </div>
 <div class="content-area">
 
@@ -1133,15 +1056,17 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
-<!-- MAPAS -->
+<!-- ATLAS -->
 <div class="tab-content map-broadcast-tab" id="tab-maps">
-<div class="breadcrumbs">VBN · Vanguard Broadcasting › <span class="current">Mapas</span> · 🔴 AO VIVO</div>
+<div class="breadcrumbs">Atlas de Terra Omega › <span class="current">Mapa de Vanguard Bay</span></div>
 <div class="with-sidebar">
 <div class="sidebar">
-<button class="sidebar-item active" data-sub="sub-mapa-detalhado"><span class="ico">🗺️</span>Visão Geral</button>
-<button class="sidebar-item" data-sub="sub-mapa-transporte"><span class="ico">🚇</span>Transporte</button>
-<button class="sidebar-item" data-sub="sub-mapa-nacional"><span class="ico">🌎</span>Mapa Nacional</button>
-<button class="sidebar-item" data-sub="sub-mapa-criminal"><span class="ico">⚠️</span>Criminalidade</button>
+<button class="sidebar-item active" data-sub="sub-mapa-detalhado" data-publication="vbn"><span class="ico">🗺️</span>Mapa de Vanguard Bay</button>
+<button class="sidebar-item" data-sub="sub-mapa-nacional" data-publication="vbn"><span class="ico">🌎</span>Mapa Nacional</button>
+<button class="sidebar-item" data-sub="sub-mapa-criminal" data-publication="vbn"><span class="ico">⚠️</span>Criminalidade</button>
+<button class="sidebar-item" data-sub="sub-mapa-transporte" data-publication="vbn"><span class="ico">🚇</span>Malha e Sistema de Transporte</button>
+<button class="sidebar-item" data-sub="sub-dist-internas" data-publication="cais"><span class="ico">📏</span>Distâncias e Deslocamentos</button>
+<button class="sidebar-item" data-sub="sub-cidades-externas" data-publication="cais"><span class="ico">🌎</span>Viagens Externas</button>
 </div>
 <div class="content-area">
 
@@ -1183,6 +1108,26 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <figcaption>Malha de Transporte · VBN · Linhas e estações operantes · Jan 2027</figcaption>
 </figure>
 <div class="map-note"><strong>Uso em jogo:</strong> referência rápida para deslocamentos, conexões entre distritos e estações principais. Clique ou toque para ampliar.</div>
+<section id="sub-sistema-transporte" class="atlas-transport-system">
+<div class="section-title">🚇 Sistema</div>
+<figure class="photo editorial-poster transport-poster">
+<img data-src="images/editorial/vanguard-bay-sistema-transporte.webp" alt="Guia visual do sistema de transporte de Vanguard Bay, com aeroporto, transporte público, marina, ferry e pontes" loading="lazy" decoding="async" fetchpriority="low" onerror="this.parentElement.classList.add('missing')">
+<figcaption>Sistema de Transporte de Vanguard Bay — conexões por terra, mar e ar.</figcaption>
+</figure>
+<table>
+<thead><tr><th data-edit-id="tz-0349" data-legacy-edit-id="e_348">Modalidade</th><th data-edit-id="tz-0350" data-legacy-edit-id="e_349">Descrição</th></tr></thead>
+<tbody>
+<tr><td data-edit-id="tz-0351" data-legacy-edit-id="e_350">✈️ Aeroporto</td><td data-edit-id="tz-0352" data-legacy-edit-id="e_351">Porta de entrada da cidade.</td></tr>
+<tr><td data-edit-id="tz-0353" data-legacy-edit-id="e_352">🛣️ Via Expressa Vanguard</td><td data-edit-id="tz-0354" data-legacy-edit-id="e_353">Corta a cidade N-S.</td></tr>
+<tr><td data-edit-id="tz-0355" data-legacy-edit-id="e_354">🚝 Vantrilho Dourado</td><td data-edit-id="tz-0356" data-legacy-edit-id="e_355">Monotrilho de luxo.</td></tr>
+<tr><td data-edit-id="tz-0357" data-legacy-edit-id="e_356">🚌 Ônibus Solares</td><td data-edit-id="tz-0358" data-legacy-edit-id="e_357">Elétricos, elite.</td></tr>
+<tr><td data-edit-id="tz-0359" data-legacy-edit-id="e_358">🚌 Ônibus Circulação</td><td data-edit-id="tz-0360" data-legacy-edit-id="e_359">Frotas antigas.</td></tr>
+<tr><td data-edit-id="tz-0361" data-legacy-edit-id="e_360">🌊 Canais de Luz</td><td data-edit-id="tz-0362" data-legacy-edit-id="e_361">Gôndolas elétricas.</td></tr>
+<tr><td data-edit-id="tz-0363" data-legacy-edit-id="e_362">⛴️ Balsas</td><td data-edit-id="tz-0364" data-legacy-edit-id="e_363">Travessia Dourada.</td></tr>
+<tr><td data-edit-id="tz-0365" data-legacy-edit-id="e_364">🚤 Táxis Aquáticos</td><td data-edit-id="tz-0366" data-legacy-edit-id="e_365">Lancha (e "pirata").</td></tr>
+</tbody>
+</table>
+</section>
 </div>
 
 <div class="sub-content" id="sub-mapa-nacional">
@@ -1194,22 +1139,8 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </figure>
 <div class="map-note"><strong>Cidades representadas:</strong> Gotham City, Metrópolis, Blüdhaven, Opal City, Midvale, Ivy Town, Midway City, Fawcett City, Central City, Keystone City, Smallville, Star City, Coast City, Gateway City e Jump City.</div>
 </div>
-</div>
-</div>
-</div>
 
-<!-- TRANSPORTE -->
-<div class="tab-content" id="tab-transport">
-<div class="breadcrumbs">O Diário do Cais › <span class="current">Transporte</span></div>
-<div class="with-sidebar">
-<div class="sidebar">
-<button class="sidebar-item active" data-sub="sub-dist-internas"><span class="ico">📏</span>Internas</button>
-<button class="sidebar-item" data-sub="sub-cidades-externas"><span class="ico">🌎</span>Externas</button>
-<button class="sidebar-item" data-sub="sub-sistema-transporte"><span class="ico">🚇</span>Sistema</button>
-</div>
-<div class="content-area">
-
-<div class="sub-content active" id="sub-dist-internas">
+<div class="sub-content" id="sub-dist-internas">
 <div class="section-title">📏 Distâncias Internas (km)</div>
 <table>
 <thead><tr><th data-edit-id="tz-0163" data-legacy-edit-id="e_162">De/Para</th><th data-edit-id="tz-0164" data-legacy-edit-id="e_163">A Muralha</th><th data-edit-id="tz-0165" data-legacy-edit-id="e_164">Coral Gate</th><th data-edit-id="tz-0166" data-legacy-edit-id="e_165">Downtown</th><th data-edit-id="tz-0167" data-legacy-edit-id="e_166">O Dique</th><th data-edit-id="tz-0168" data-legacy-edit-id="e_167">Dist. Solar</th><th data-edit-id="tz-0169" data-legacy-edit-id="e_168">Emaranhado</th><th data-edit-id="tz-0170" data-legacy-edit-id="e_169">A Fenda</th></tr></thead>
@@ -1243,27 +1174,6 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <tbody id="externalCitiesBody"></tbody>
 </table>
 </div>
-
-<div class="sub-content" id="sub-sistema-transporte">
-<div class="section-title">🚇 Sistema</div>
-<figure class="photo editorial-poster transport-poster">
-<img data-src="images/editorial/vanguard-bay-sistema-transporte.webp" alt="Guia visual do sistema de transporte de Vanguard Bay, com aeroporto, transporte público, marina, ferry e pontes" loading="lazy" decoding="async" fetchpriority="low" onerror="this.parentElement.classList.add('missing')">
-<figcaption>Sistema de Transporte de Vanguard Bay — conexões por terra, mar e ar.</figcaption>
-</figure>
-<table>
-<thead><tr><th data-edit-id="tz-0349" data-legacy-edit-id="e_348">Modalidade</th><th data-edit-id="tz-0350" data-legacy-edit-id="e_349">Descrição</th></tr></thead>
-<tbody>
-<tr><td data-edit-id="tz-0351" data-legacy-edit-id="e_350">✈️ Aeroporto</td><td data-edit-id="tz-0352" data-legacy-edit-id="e_351">Porta de entrada da cidade.</td></tr>
-<tr><td data-edit-id="tz-0353" data-legacy-edit-id="e_352">🛣️ Via Expressa Vanguard</td><td data-edit-id="tz-0354" data-legacy-edit-id="e_353">Corta a cidade N-S.</td></tr>
-<tr><td data-edit-id="tz-0355" data-legacy-edit-id="e_354">🚝 Vantrilho Dourado</td><td data-edit-id="tz-0356" data-legacy-edit-id="e_355">Monotrilho de luxo.</td></tr>
-<tr><td data-edit-id="tz-0357" data-legacy-edit-id="e_356">🚌 Ônibus Solares</td><td data-edit-id="tz-0358" data-legacy-edit-id="e_357">Elétricos, elite.</td></tr>
-<tr><td data-edit-id="tz-0359" data-legacy-edit-id="e_358">🚌 Ônibus Circulação</td><td data-edit-id="tz-0360" data-legacy-edit-id="e_359">Frotas antigas.</td></tr>
-<tr><td data-edit-id="tz-0361" data-legacy-edit-id="e_360">🌊 Canais de Luz</td><td data-edit-id="tz-0362" data-legacy-edit-id="e_361">Gôndolas elétricas.</td></tr>
-<tr><td data-edit-id="tz-0363" data-legacy-edit-id="e_362">⛴️ Balsas</td><td data-edit-id="tz-0364" data-legacy-edit-id="e_363">Travessia Dourada.</td></tr>
-<tr><td data-edit-id="tz-0365" data-legacy-edit-id="e_364">🚤 Táxis Aquáticos</td><td data-edit-id="tz-0366" data-legacy-edit-id="e_365">Lancha (e "pirata").</td></tr>
-</tbody>
-</table>
-</div>
 </div>
 </div>
 </div>
@@ -1275,11 +1185,10 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div class="sidebar">
 <button class="sidebar-item active" data-sub="sub-universo-visao"><span class="ico">👁️</span>Visão Geral</button>
 <button class="sidebar-item" data-sub="sub-tz-personagens"><span class="ico">👥</span>Personagens</button>
-<button class="sidebar-item" data-sub="sub-tz-timeline"><span class="ico">📅</span>Linha do Tempo</button>
 <button class="sidebar-item" data-sub="sub-tz-equipes"><span class="ico">🦸</span>Equipes</button>
-<button class="sidebar-item" data-sub="sub-tz-organizacoes"><span class="ico">🏢</span>Organizações</button>
+<button class="sidebar-item" data-sub="sub-tz-organizacoes"><span class="ico">🏢</span>Organizações e Facções</button>
 <button class="sidebar-item" data-sub="sub-tz-relacoes"><span class="ico">🔗</span>Relações</button>
-<button class="sidebar-item" data-sub="sub-tz-sessoes"><span class="ico">📓</span>Sessões</button>
+<button class="sidebar-item" data-sub="sub-tz-timeline"><span class="ico">📅</span>Linha do Tempo</button>
 </div>
 <div class="content-area">
 
@@ -1619,17 +1528,112 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
+
+
+
+</div>
+</div>
+</div>
+
+<!-- CAMPANHA -->
+<div class="tab-content" id="tab-campaign">
+<div class="breadcrumbs">Universo Oblívio › Campanha › <span class="current">Central da Campanha</span></div>
+<div class="with-sidebar">
+<div class="sidebar">
+<button class="sidebar-item active" data-sub="sub-campanha-central"><span class="ico">📓</span>Central da Campanha</button>
+<button class="sidebar-item" data-sub="sub-tz-sessoes"><span class="ico">📖</span>Diário da Campanha</button>
+<button class="sidebar-item" data-sub="sub-capa-ficha"><span class="ico">🎲</span>Ficha JLU</button>
+</div>
+<div class="content-area">
+<div class="sub-content active" id="sub-campanha-central">
+<section class="campaign-hub" id="campaignHub" aria-labelledby="campaignHubTitle"><div class="campaign-hub-heading"><div><div class="home-protagonists-kicker">✦ Continuidade da campanha</div><h3 id="campaignHubTitle">Central da campanha</h3><p>Últimas sessões públicas, personagens e acontecimentos registrados. Sem conteúdo exclusivo do Mestre.</p></div><button type="button" id="campaignHubJournal">Diário da Campanha →</button></div><div id="campaignHubContent" aria-live="polite"></div></section>
+</div>
 <div class="sub-content" id="sub-tz-sessoes">
 <div class="section-title">📓 Diário da Campanha</div>
-<div class="info-box"><div class="label">🗂 Histórico vivo</div>Registre sessões reais da campanha com personagens, locais e consequências. Esta área começa vazia para não transformar acontecimentos de lore em sessões sem confirmação.</div>
+<div class="info-box"><div class="label">🗂 Histórico vivo</div>Consulte as sessões registradas da campanha, seus personagens, locais e consequências. Os registros respeitam as permissões de visibilidade.</div>
 <div class="campaign-toolbar">
   <span id="campaignSessionCount">0 sessões registradas</span>
   <button id="addSessionBtn" class="campaign-add-btn" disabled>＋ Registrar sessão</button>
 </div>
 <div id="campaignSessions"></div>
 </div>
+<div class="sub-content" id="sub-capa-ficha">
+  <div class="section-title">🎲 Ficha JLU</div>
 
+  <section class="jlu-sheet-shell" aria-label="Ficha JLU interativa">
+    <section class="jlu-sheet-intro">
+      <div>
+        <div class="jlu-sheet-kicker">JUSTICE LEAGUE UNLIMITED · SISTEMA ENTROPIA</div>
+        <h3>Ficha de Personagem</h3>
+        <p>Documento PDF oficial, com suas três páginas e os campos nativos renderizados pelo PDF.js. Os dados da ficha são salvos neste navegador; exporte também uma cópia em PDF.</p>
+      </div>
+      <div class="jlu-sheet-badge">TERRA OMEGA · JLU</div>
+    </section>
 
+    <div class="jlu-sheet-toolbar">
+      <label>
+        <span>Ficha salva neste navegador</span>
+        <select id="jluSheetSelect" aria-label="Selecionar ficha JLU"></select>
+      </label>
+      <button id="jluSheetNewBtn" type="button">＋ Nova</button>
+      <button id="jluSheetDuplicateBtn" type="button">⧉ Duplicar</button>
+      <button id="jluSheetRenameBtn" type="button">✎ Renomear</button>
+      <button id="jluSheetDeleteBtn" type="button">🗑 Limpar/Excluir</button>
+      <button id="jluSheetExportBtn" type="button">⇩ Exportar</button>
+      <button id="jluSheetRecoverBtn" type="button">Recuperar anterior</button>
+      <button id="jluSheetBackupBtn" type="button">Backup de todas</button>
+      <button id="jluSheetImportBtn" type="button">⇧ Importar</button>
+      <button id="jluSheetPrintBtn" type="button">⇩ PDF</button>
+      <button id="jluSheetArtBtn" type="button" title="Inserir ou substituir a imagem da capa">Imagem da capa</button>
+      <button id="jluSheetAdjustArtBtn" type="button" title="Ajustar a imagem existente">Ajustar imagem</button>
+      <button id="jluSheetRemoveArtBtn" type="button" title="Restaurar a arte original da capa">Remover imagem</button>
+      <div id="jluSheetBudget" class="jlu-sheet-budget" data-state="ok"><strong>0 PAX gastos</strong><span>40 disponíveis de 40</span></div>
+      <span id="jluSheetStatus" class="jlu-sheet-status" data-state="idle">Carregando…</span>
+      <input id="jluSheetImportInput" type="file" accept="application/json,.json,application/pdf,.pdf" hidden>
+      <input id="jluSheetArtInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+
+    <div class="jlu-reference-bar"><button id="jluWizardOpen" type="button">Criação assistida</button><button id="jluReviewOpen" type="button">Revisar ficha</button><button id="jluDossierOpen" type="button">Vincular dossiê</button><button id="jluEvolutionOpen" type="button">Evolução</button><button id="jluSessionOpen" type="button">Modo Sessão</button><button id="jluReferenceOpen" type="button">Biblioteca de regras</button><span id="jluReferenceHint" aria-live="polite">Selecione um poder, origem, arquétipo, traço, limitação ou conhecimento.</span><button id="jluReferenceContext" type="button" hidden>Consultar campo</button></div>
+    <p class="jlu-knowledge-note"><strong>Terminologia:</strong> o campo <strong>Perícias</strong> da ficha oficial corresponde aos <strong>Conhecimentos</strong> do livro básico (ex.: Investigação, Acrobacia e Tecnologia). Custo base: 4 PAX por Conhecimento, com todas as habilidades listadas; benefícios gratuitos e descontos podem se aplicar.</p>
+    <details class="jlu-sheet-purchases"><summary>Ajustes de compras e exceções</summary><button id="jluRestoreTierBases" type="button">Restaurar bases do Tier</button><label>Pontos de Determinação comprados (2 PAX por ponto)<input id="jluResolvePurchase" type="number" min="0" max="10000" step="1" value="0"></label><label><input id="jluExoForce" type="checkbox"> Exoesqueleto possui Sistemas de Força (p. 167)</label><small>Compras explícitas não incluem bônus de origem ou modificadores temporários.</small></details>
+    <div id="jluSheetWarnings" class="jlu-sheet-warnings" hidden></div>
+
+    <div class="jlu-sheet-pagebar" aria-label="Navegação da ficha">
+      <div class="jlu-sheet-page-controls">
+        <button id="jluSheetPrevPage" type="button" title="Página anterior" aria-label="Página anterior">←</button>
+        <button type="button" data-jlu-page="1">Capa</button>
+        <button type="button" data-jlu-page="2" class="active">Ficha</button>
+        <button type="button" data-jlu-page="3">Poderes</button>
+        <button id="jluSheetNextPage" type="button" title="Próxima página" aria-label="Próxima página">→</button>
+        <span id="jluSheetPageLabel">Ficha</span>
+      </div>
+      <span class="spacer"></span>
+      <div class="jlu-sheet-zoom-controls" role="group" aria-label="Zoom da ficha">
+        <button id="jluSheetZoomOut" type="button" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+        <input id="jluSheetZoomRange" type="range" min="50" max="300" step="5" value="100" aria-label="Zoom da ficha">
+        <span id="jluSheetZoomLabel" aria-live="polite">100%</span>
+        <button id="jluSheetZoomIn" type="button" title="Aumentar zoom" aria-label="Aumentar zoom">＋</button>
+        <button id="jluSheetFullPage" type="button" title="Mostrar a página inteira">Página inteira</button>
+        <button id="jluSheetZoomFit" type="button" title="Ajustar à largura">Ajustar</button>
+        <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button">✎ Editar campos</button>
+      </div>
+    </div>
+
+    <div class="jlu-sheet-stage" id="jluSheetStage">
+      <div class="jlu-sheet-page-host" id="jluSheetPageHost"></div>
+    </div>
+  </section>
+
+  <div class="jlu-sheet-mobile-editor" id="jluSheetMobileEditor">
+    <div class="jlu-sheet-mobile-card" role="dialog" aria-modal="true" aria-label="Editar ficha JLU">
+      <div class="jlu-sheet-mobile-head">
+        <strong>Editar ficha</strong>
+        <button id="jluSheetMobileClose" type="button" aria-label="Fechar editor">✕</button>
+      </div>
+      <div id="jluSheetMobileFields"></div>
+    </div>
+  </div>
+</div>
 </div>
 </div>
 </div>

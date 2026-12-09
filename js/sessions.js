@@ -70,7 +70,7 @@ function renderCampaignHub(){
   function button(label,fn){const b=node("button",label);b.type="button";b.addEventListener("click",fn);return b;}
   root.replaceChildren();
   const journal=document.getElementById("campaignHubJournal");
-  if(journal)journal.onclick=()=>app.router?.go("/universo/sessoes");
+  if(journal)journal.onclick=()=>app.router?.go("/campanha/diario");
   if(!latest){root.append(node("p","Nenhuma sessão pública registrada."));return;}
   const main=node("article",undefined,"campaign-hub-latest"),meta=node("p",[(latest.realDate||""),(latest.inWorldDate||"")].filter(Boolean).join(" · "),"campaign-hub-meta");
   main.append(node("p","ÚLTIMA SESSÃO PÚBLICA","campaign-hub-kicker"),node("h4",latest.title||"Sessão sem título"),meta);
