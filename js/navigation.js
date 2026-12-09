@@ -424,6 +424,68 @@ function buildGlobalSidebar(){
   });
 }
 
+// The presentation layer is independent of the canonical router and its controls.
+function buildAreaNavigation(){
+  var bar=document.querySelector('.tabs-nav');
+  if(!bar) return;
+  var buttons=document.createDocumentFragment();
+  globalStructure.forEach(function(group){
+    var button=document.createElement('button');
+    button.type='button';
+    button.className='area-nav-btn';
+    button.setAttribute('data-area',group.id);
+    button.textContent=group.icon+' '+group.label;
+    button.addEventListener('click',function(){
+      openIndexDestination(group.subs[0].tab,group.subs[0].id);
+    });
+    buttons.appendChild(button);
+  });
+  bar.appendChild(buttons);
+  bar.setAttribute('role','navigation');
+  bar.setAttribute('aria-label','Áreas de Terra Omega');
+  document.querySelectorAll('.tab-content .sidebar').forEach(function(sidebar){
+    var index=document.createElement('nav');
+    index.className='mobile-area-index';
+    index.setAttribute('aria-label','Índice de Terra Omega');
+    globalStructure.forEach(function(group){
+      var section=document.createElement('section');
+      section.className='mobile-area-group';
+      section.setAttribute('data-area',group.id);
+      var heading=document.createElement('h3');
+      heading.textContent=group.icon+' '+group.label;
+      section.appendChild(heading);
+      group.subs.forEach(function(sub){
+        var button=document.createElement('button');
+        button.type='button';
+        button.className='mobile-area-link';
+        button.setAttribute('data-destination-tab',sub.tab);
+        button.setAttribute('data-destination-sub',sub.id);
+        button.textContent=sub.label;
+        button.addEventListener('click',function(){openIndexDestination(sub.tab,sub.id);});
+        section.appendChild(button);
+      });
+      index.appendChild(section);
+    });
+    sidebar.appendChild(index);
+  });
+  document.documentElement.classList.add('area-navigation-ready');
+  var menu=document.getElementById('menuBtn');
+  if(menu){menu.setAttribute('aria-label','Abrir índice de navegação');menu.setAttribute('aria-expanded','false');}
+}
+
+function syncAreaNavigation(group,tab,sub){
+  document.querySelectorAll('.area-nav-btn').forEach(function(button){
+    var active=!!group && button.getAttribute('data-area')===group.id;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.mobile-area-link').forEach(function(button){
+    var active=button.getAttribute('data-destination-tab')===tab && button.getAttribute('data-destination-sub')===sub;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
+}
+
 function syncGlobalSidebar(activeTab, activeSub){
   var sidebar = document.getElementById('globalSidebar');
   if(!sidebar) return;
@@ -433,6 +495,7 @@ function syncGlobalSidebar(activeTab, activeSub){
     activeSub=activeItem && activeItem.getAttribute('data-sub');
   }
   var group=findNavigationGroup(activeTab,activeSub);
+  syncAreaNavigation(group,activeTab,activeSub);
   sidebar.querySelectorAll('.gs-group').forEach(function(g){
     var active=!!group && g.getAttribute('data-group')===group.id;
     g.classList.toggle('expanded',active);
@@ -471,6 +534,9 @@ function openDrawer(){
   sidebar.style.transition = '';
   sidebar.style.transform = '';
   sidebar.classList.add('open');
+  if(menuBtn) menuBtn.setAttribute('aria-expanded','true');
+  var current=sidebar.querySelector('.mobile-area-link.active');
+  if(current) sidebar.scrollTop=Math.max(0,current.offsetTop-100);
 
   if(overlay){
     overlay.style.opacity = '';
@@ -481,6 +547,7 @@ function openDrawer(){
 }
 
 function closeDrawer(){
+  if(menuBtn) menuBtn.setAttribute('aria-expanded','false');
   document.querySelectorAll('.sidebar.open').forEach(function(s){
     s.style.transition = '';
     s.style.transform = '';
@@ -495,7 +562,10 @@ function closeDrawer(){
   document.body.style.overflow = '';
 }
 
-if(menuBtn) menuBtn.addEventListener('click', openDrawer);
+if(menuBtn) menuBtn.addEventListener('click', function(){
+  var sidebar=currentDrawerSidebar();
+  if(sidebar && sidebar.classList.contains('open')) closeDrawer();else openDrawer();
+});
 if(overlay) overlay.addEventListener('click', closeDrawer);
 
 (function setupDrawerSwipe(){
@@ -692,6 +762,7 @@ function initInteractiveTimeline(){
 
 
 
+try { buildAreaNavigation(); } catch(e){ console.error('buildAreaNavigation:',e); }
 try { buildGlobalSidebar(); } catch(e){ console.error('buildGlobalSidebar:', e); }
 try { initInteractiveTimeline(); } catch(e){ console.error('initInteractiveTimeline:', e); }
 try { syncGlobalSidebar('tab-home', null); } catch(e){ console.error('syncGlobalSidebar:', e); }
