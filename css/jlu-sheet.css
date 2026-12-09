@@ -435,3 +435,18 @@ body.jlu-sheet-panel-open{overflow:hidden}
  #jluReferenceDialog [data-ref-detail] :is(button,select){max-width:100%;white-space:normal}
  #jluReferenceDialog [data-ref-detail] label{overflow-wrap:anywhere}
 }
+
+/* Consulta oficial: PDF só quando selecionado; rascunho é administração. */
+.jlu-sheet-shell[hidden],.jlu-sheet-shell [data-jlu-editor-only][hidden],#jluSheetMobileEditor[hidden]{display:none!important}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-toolbar{grid-template-columns:minmax(0,1fr)}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-main-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-zoom-controls{grid-template-columns:repeat(3,auto) minmax(0,1fr)}
+.jlu-sheet-shell[data-jlu-loaded=false] :is(.jlu-sheet-pagebar,.jlu-sheet-stage,#jluSheetBudget,#jluReferenceContext,#jluReferenceHint){display:none!important}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-pdf-art-hit{display:none!important}
+.jlu-sheet-shell[data-jlu-role=public] .jlu-pdf-widget:disabled{opacity:1}
+#jluPublicIntro{margin:0;padding:16px;border:1px solid var(--line);background:var(--paper2);font-size:14px;line-height:1.6;color:var(--ink2)}
+#jluOfficialName{flex-basis:100%;font-size:18px;color:var(--ink)}
+.jlu-official-select{display:flex;flex-wrap:wrap;gap:6px;align-items:end}
+.jlu-official-select label{flex:1 1 240px}
+.jlu-official-select select{flex:1;min-width:0}
+@media(max-width:760px){.jlu-official-select label{flex-basis:100%}.jlu-official-select button{flex:1 1 auto}.jlu-sheet-shell[data-jlu-role=public] .jlu-sheet-zoom-controls{grid-template-columns:36px minmax(38px,auto) 36px minmax(0,1fr)}}

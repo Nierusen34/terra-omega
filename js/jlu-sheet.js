@@ -5,8 +5,30 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261208-sheet-fluidez-rc4";
+var VERSION="20261208-sheet-oficial-rc1";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
+let editorMode=false,publicSheetLoaded=false,roleChanging=false;
+function editorAllowed(){return editorMode&&!roleChanging&&!!window.TerraOmegaApp.backend?.isAuthenticated();}
+function sheetAvailable(){return !roleChanging&&(editorMode||publicSheetLoaded);}
+function updateSheetRole(){
+ const shell=document.querySelector(".jlu-sheet-shell");if(!shell)return;
+ shell.dataset.jluRole=editorMode?"editor":"public";shell.dataset.jluLoaded=String(sheetAvailable());
+ for(const node of document.querySelectorAll("[data-jlu-editor-only]"))node.hidden=!editorMode;
+ for(const id of ["jluSheetImportInput","jluSheetArtInput"])if(el(id))el(id).hidden=true;
+ const pdf=el("jluSheetPrintBtn");if(pdf)pdf.disabled=!sheetAvailable();
+ const info=el("jluPublicIntro");if(info)info.hidden=editorMode||publicSheetLoaded;
+ const label=el("jluOfficialName");if(label){label.hidden=editorMode||!publicSheetLoaded;label.textContent=publicSheetLoaded?(get("HERO NAME")||activeSheet()?.title||"Ficha publicada"):"";}
+}
+function handleSheetAuthChange(){
+ if(!mounted||roleChanging||editorMode===!!window.TerraOmegaApp.backend?.isAuthenticated())return;
+ if(editorMode&&saveTimer)persist(true);
+ roleChanging=true;clearTimeout(saveTimer);clearTimeout(coverRefreshTimer);
+ document.querySelector(".jlu-sheet-shell")?.setAttribute("hidden","");
+ document.querySelectorAll("#jluSheetMobileEditor,dialog.jlu-reference-dialog").forEach(node=>{if(node.open)node.close();node.hidden=true;node.replaceChildren();});
+ document.body.classList.remove("jlu-sheet-panel-open");
+ el("jluSheetPageHost")?.replaceChildren();el("jluSheetSelect")?.replaceChildren();
+ window.location.reload();
+}
 var ATTR_LABELS=["Potência","Precisão","Agilidade","Resistência","Mente","Espírito"];
 var CALCULATED=new Set([
   "Archetype Pick","PAX AVAILABLE","Resolve Spirit","Resolve Total",
@@ -86,6 +108,7 @@ function loadState(){
 }
 function activeSheet(){return state.items.find(function(x){return x.id===activeId;})||state.items[0];}
 function persist(immediate){
+  if(!editorMode||roleChanging)return;
   var run=function(){
     saveTimer=null;
     var sheet=activeSheet();
@@ -125,6 +148,7 @@ function applyTierDefaults(tier){
   s.fields["Damage Dice"]=preset.die;
 }
 function set(name,value,options){
+  if(!editorAllowed())return;
   var s=activeSheet();if(!s)return;
   const next=value==null?"":String(value);
   if(name==="Tier"&&!Object.hasOwn(TIER_RULES,next))return;
@@ -664,7 +688,7 @@ function validateSheet(f,tier,spent){
 }
 function renderBudget(){
   var s=activeSheet();if(!s)return;
-  var spent=Number(s._spentPax||0),available=num(s.fields["PAX AVAILABLE"]),total=num(s.fields["PAX TOTAL"]);
+  var available=num(s.fields["PAX AVAILABLE"]),total=num(s.fields["PAX TOTAL"]),spent=editorMode?Number(s._spentPax||0):total-available;
   var budget=el("jluSheetBudget");
   if(budget){
     budget.innerHTML="<strong>Tier "+escapeHtml(s.fields.Tier)+" · "+spent+" PAX gastos</strong><span>"+available+" disponíveis de "+total+"</span>";
@@ -674,7 +698,7 @@ function renderBudget(){
   const exo=el("jluExoForce");if(exo){exo.checked=s.exoForce===true;exo.indeterminate=s.exoForce===undefined;}
   var warn=el("jluSheetWarnings"),messages=s._validation||[];
   if(warn){
-    warn.hidden=!messages.length;
+    warn.hidden=!editorMode||!messages.length;
     warn.innerHTML=messages.map(function(m){return "<div>⚠ "+escapeHtml(m)+"</div>";}).join("");
   }
 }
@@ -882,6 +906,7 @@ async function refreshNativeDocument(){
   if(nativeArtValue!==artKey(activeSheet()))await refreshNativeDocument();
 }
 async function installCoverArtHotspot(){
+  if(!editorAllowed())return;
   const doc=nativeDoc,view=nativeViewer?.getPageView(0);
   if(!doc||!view?.div||!view.viewport)return;
   const page=await doc.getPage(1);
@@ -934,6 +959,7 @@ async function originalPdf(){
   return originalPdfPromise;
 }
 async function downloadNativePdf(){
+  if(!sheetAvailable())return;
   try{
     await nativeInitPromise;
     await refreshNativeDocument();
@@ -951,7 +977,8 @@ function nativeCoverValues(){
 }
 function styleNativeWidget(node,name,w,option){
   const spec=fieldSpec(name);
-  const readonly=CALCULATED.has(name)||spec?.readonly||!Object.hasOwn(activeSheet().fields,name);
+  const readonly=!editorAllowed()||CALCULATED.has(name)||spec?.readonly||!Object.hasOwn(activeSheet().fields,name);
+  if(node.matches("input[type=radio],input[type=checkbox],select"))node.disabled=!!readonly;
   node.classList.add("jlu-pdf-widget");
   if(/^(TRAIT|KNOWLEDGE|LIMITATION) \d+$/i.test(name)||/^(Origin|Archetype) Line \d+$/.test(name)||/^Powers Line /.test(name))node.classList.add("jlu-pdf-line-entry");
   if(name==="Damage Mod")node.classList.add("jlu-pdf-damage-mod");
@@ -1122,6 +1149,7 @@ function syncNativeFields(){
  }
 }
 function nativeChange(event){
+  if(!editorAllowed()){syncNativeFields();return;}
   const node=event.target;
   if(!node.matches("input,textarea,select")||!node.name||nativeSheetId!==activeId)return;
   if(!Object.hasOwn(activeSheet().fields,node.name)||CALCULATED.has(node.name)||fieldSpec(node.name)?.readonly)return;
@@ -1182,6 +1210,7 @@ async function initNative(){
 }
 let nativeInitPromise=null;
 function renderPage(){
+  if(!sheetAvailable())return;
   if(!nativeInitPromise)nativeInitPromise=initNative().catch(error=>{
     console.error(error);nativeInitPromise=null;nativeViewer=null;nativeDoc=null;
     const host=el("jluSheetPageHost");if(host)host.textContent="Não foi possível abrir a ficha original. Reabra a aba para tentar novamente.";
@@ -1214,7 +1243,7 @@ function sharedMessage(message){const n=el("jluSharedStatus");if(n)n.textContent
 function sharedControls(){
  const select=el("jluSharedSelect"),pub=el("jluSharedPublish"),remove=el("jluSharedRemove"),open=el("jluSharedOpen");
  if(!select)return;
- const auth=!!sharedBackend()?.isAuthenticated(),s=activeSheet();
+ const auth=editorAllowed(),s=activeSheet();
  if(pub){pub.hidden=!auth;pub.disabled=sharedBusy||!s;}
  if(remove){remove.hidden=!auth;remove.disabled=sharedBusy||!select.value;}
  if(open)open.disabled=sharedBusy||!select.value;
@@ -1232,31 +1261,39 @@ async function refreshShared(){
   const previous=select.value;select.replaceChildren(new Option("Selecione uma ficha publicada",""));
   for(const r of sharedRows.slice().sort((a,b)=>b.updatedAt-a.updatedAt))select.add(new Option(r.title+(r.hero&&r.hero!==r.title?" · "+r.hero:""),r.id));
   if(sharedRows.some(r=>r.id===previous))select.value=previous;
-  sharedMessage(sharedRows.length?sharedRows.length+" ficha(s) publicada(s). Abrir cria ou atualiza uma cópia local.":"Nenhuma ficha publicada. Entre como editor para publicar.");
- }catch(e){sharedListState="error";sharedMessage("Biblioteca compartilhada indisponível. Suas fichas locais permanecem intactas.");}
+  sharedMessage(sharedRows.length?sharedRows.length+" ficha(s) oficial(is) publicada(s).":"Nenhuma ficha publicada pelo Mestre.");
+ }catch(e){sharedListState="error";sharedMessage("Biblioteca oficial indisponível. Tente atualizar quando a conexão retornar.");}
  sharedControls();
  })().finally(()=>{sharedListRequest=null;});
  return sharedListRequest;
 }
 async function openShared(requestedId){
  const id=typeof requestedId==="string"?requestedId:el("jluSharedSelect")?.value;if(!/^jlu-[a-z0-9-]{5,100}$/.test(id||"")||sharedBusy)return false;
- const existing=state.items.find(s=>s.id===id);
+ const existing=editorMode?state.items.find(s=>s.id===id):null;
  if(existing&&!confirm("Já existe uma cópia local dessa ficha. Substituí-la pela versão pública? Exporte o backup antes se necessário."))return false;
  sharedBusy=true;sharedControls();sharedMessage("Carregando a ficha pública…");setStatus("Carregando ficha pública…","working");
  try{
   const data=await sharedBackend().request("/api/jlu-sheets?id="+encodeURIComponent(id),{method:"GET",cache:"no-store"},false);
   if(!data.sheet||data.sheet.id!==id||!data.revision)throw Error("Ficha compartilhada inválida.");
-  if(saveTimer)persist(true);
+  if(roleChanging)return false;
+  if(saveTimer&&editorMode)persist(true);
   const incoming=clone(data.sheet);incoming.sharedRevision=data.revision;
   if(incoming.publicDossier&&!isPublicDossier(incoming.publicDossier))delete incoming.publicDossier;
-  state.items=state.items.filter(s=>s.id!==id);state.items.push(incoming);activeId=id;
-  recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
-  sharedMessage("Cópia pública aberta. Alterações locais não afetam outros jogadores até o editor publicar.");return true;
+  if(editorMode){
+    if(!editorAllowed())return false;
+    state.items=state.items.filter(s=>s.id!==id);state.items.push(incoming);activeId=id;recalc();persist(true);
+  }else{
+    // Public consultation: in-memory published record, no local state or recalculation.
+    state={version:1,items:[incoming]};activeId=id;publicSheetLoaded=true;
+    setStatus("Versão oficial publicada · somente leitura","saved");
+  }
+  el("jluSharedSelect").value=id;updateSheetRole();renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
+  sharedMessage(editorMode?"Versão publicada aberta como rascunho administrativo.":"Ficha oficial aberta em modo de leitura.");return true;
  }catch(e){sharedMessage(e.message||"Falha ao abrir a ficha.");setStatus("Não foi possível abrir a ficha pública","error");return false;}
  finally{sharedBusy=false;sharedControls();}
 }
 async function publishShared(){
- const s=activeSheet(),backend=sharedBackend();if(!s||!backend?.isAuthenticated()||sharedBusy)return;
+ const s=activeSheet(),backend=sharedBackend();if(!s||!editorAllowed()||!backend?.isAuthenticated()||sharedBusy)return;
  if(!confirm("Publicar esta ficha completa para todos os visitantes, incluindo identidade, anotações e arte? Não publique informações secretas do Mestre. A versão local será mantida."))return;
  if(saveTimer)persist(true);
  const snapshot=clone(s),expectedRevision=s.sharedRevision||null;
@@ -1275,7 +1312,7 @@ async function publishShared(){
 }
 async function removeShared(){
  const id=el("jluSharedSelect")?.value,row=sharedRows.find(r=>r.id===id);
- if(!row||!sharedBackend()?.isAuthenticated()||sharedBusy)return;
+ if(!row||!editorAllowed()||!sharedBackend()?.isAuthenticated()||sharedBusy)return;
  if(!confirm("Retirar esta ficha da biblioteca pública? As cópias locais já baixadas não serão apagadas."))return;
  sharedBusy=true;sharedControls();
  try{
@@ -1294,89 +1331,64 @@ function libraryFilterRows(rows,query,tier,sort){
  return rows.filter(r=>(!tier||r.tier===tier)&&(!q||refNorm([r.title,r.hero,r.dossier,r.tier].join(" ")).includes(q))).slice().sort((a,b)=>sort==="recent"?(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0):String(a.hero||a.title).localeCompare(String(b.hero||b.title),"pt-BR"));
 }
 function publicGallery(){
- const d=reportDialog("jluPublicGallery","Biblioteca de fichas JLU"),h=d.querySelector(".jlu-tool-body");
+ const d=reportDialog("jluPublicGallery","Biblioteca de fichas oficiais JLU"),h=d.querySelector(".jlu-tool-body");
  h.replaceChildren();
- const tabs=refElement("div",undefined,"jlu-library-tabs"),publicTab=refElement("button","Publicadas"),localTab=refElement("button","Neste navegador");
- publicTab.type=localTab.type="button";tabs.append(publicTab,localTab);
- const intro=refElement("p",undefined,"jlu-library-description");
- const controls=refElement("div",undefined,"jlu-library-filters");
- const filter=refElement("input");filter.type="search";filter.placeholder="Pesquisar personagem ou ficha";filter.setAttribute("aria-label","Pesquisar fichas públicas");
+ const intro=refElement("p",editorMode?"Fichas oficiais publicadas. Ao abrir, o Mestre pode preparar uma revisão não publicada.":"Consulte a versão publicada pelo Mestre. As fichas são somente leitura.","jlu-library-description");
+ const controls=refElement("div",undefined,"jlu-library-filters"),filter=refElement("input");
+ filter.type="search";filter.placeholder="Pesquisar personagem ou ficha";filter.setAttribute("aria-label","Pesquisar fichas públicas");
  const tier=refElement("select");tier.setAttribute("aria-label","Filtrar por Tier");tier.append(new Option("Todos os Tiers",""),...["E","D","C","B","A","S"].map(t=>new Option("Tier "+t,t)));
  const sort=refElement("select");sort.setAttribute("aria-label","Ordenar fichas");sort.append(new Option("Nome (A–Z)","name"),new Option("Recentes","recent"));
- const refresh=refElement("button","Atualizar lista");refresh.type="button";
- controls.append(filter,tier,sort,refresh);
+ const refresh=refElement("button","Atualizar lista");refresh.type="button";controls.append(filter,tier,sort,refresh);
  const status=refElement("p",undefined,"jlu-library-status");status.setAttribute("role","status");status.setAttribute("aria-live","polite");
- const list=refElement("div",undefined,"jlu-public-gallery");
- const more=refElement("button","Mostrar mais fichas");more.type="button";more.hidden=true;
- h.append(tabs,intro,controls,status,list,more);
- let scope="public",limit=24,opening=false,openNotice="";
+ const list=refElement("div",undefined,"jlu-public-gallery"),more=refElement("button","Mostrar mais fichas");more.type="button";more.hidden=true;
+ h.append(intro,controls,status,list,more);
+ let limit=24,opening=false,openNotice="";
  function draw(){
-  const local=libraryLocalRows(state?.items),byId=new Map(local.map(s=>[s.id,s]));
-  publicTab.textContent="Publicadas"+(sharedListState==="ready"?" ("+sharedRows.length+")":"");localTab.textContent="Neste navegador ("+local.length+")";
-  publicTab.setAttribute("aria-pressed",String(scope==="public"));localTab.setAttribute("aria-pressed",String(scope==="local"));
-  publicTab.disabled=localTab.disabled=opening;
-  filter.setAttribute("aria-label",scope==="public"?"Pesquisar fichas públicas":"Pesquisar fichas locais");
-  intro.textContent=scope==="public"?"Fichas disponibilizadas pelo Mestre. Abrir cria uma cópia local; alterações não são publicadas automaticamente.":"Fichas salvas neste navegador. Podem ser abertas sem baixar novamente uma ficha pública.";
-  refresh.hidden=scope==="local";refresh.disabled=opening||sharedListState==="loading";
-  const rows=libraryFilterRows(scope==="public"?sharedRows:local,filter.value,tier.value,sort.value);
+  refresh.disabled=opening||sharedListState==="loading";
+  const rows=libraryFilterRows(sharedRows,filter.value,tier.value,sort.value);
   list.replaceChildren();
-  const loading=scope==="public"&&sharedListState==="loading",failed=scope==="public"&&sharedListState==="error";
-  status.textContent=openNotice||(loading?"Atualizando biblioteca…":failed?"Não foi possível atualizar a biblioteca. "+(sharedRows.length?"Exibindo a última lista desta visita.":"Tente novamente ou abra Neste navegador."):rows.length+" ficha(s) encontrada(s).");
+  const loading=sharedListState==="loading",failed=sharedListState==="error";
+  status.textContent=openNotice||(loading?"Atualizando biblioteca…":failed?"Não foi possível atualizar a biblioteca. "+(sharedRows.length?"Exibindo a última lista desta visita; abrir exige conexão.":"Tente novamente."):rows.length+" ficha(s) encontrada(s).");
   for(const r of rows.slice(0,limit)){
-   const card=refElement("section",undefined,"jlu-public-card");
-   const saved=byId.get(r.id),title=r.hero||r.title;
+   const card=refElement("section",undefined,"jlu-public-card"),title=r.hero||r.title;
    card.append(refElement("h3",title),refElement("p",r.tier?"Tier "+r.tier:"Tier não informado","jlu-library-tier"));
    if(r.title&&r.title!==title)card.append(refElement("p",r.title,"jlu-library-subtitle"));
-   if(saved&&scope==="public")card.append(refElement("p",saved.revision===r.revision&&r.revision?"Cópia local da revisão publicada":"Cópia local existente","jlu-library-copy"));
-   if(scope==="local"&&r.id===activeId)card.append(refElement("p","Ficha aberta","jlu-library-copy"));
-   const actions=refElement("div",undefined,"jlu-library-actions");
-   const open=refElement("button",saved?"Abrir cópia local":"Abrir ficha","jlu-library-primary");open.type="button";open.disabled=opening;
-   async function download(){
-    if(opening||sharedBusy)return;
-    opening=true;openNotice="Abrindo "+title+"…";draw();
-    const ok=await openShared(r.id);
-    opening=false;openNotice=ok?"":(el("jluSheetStatus")?.dataset.state==="error"?"Não foi possível abrir a ficha. Tente novamente.":"Abertura cancelada; cópia local preservada.");
-    if(ok&&d.open)d.close();else if(d.open)draw();
-   }
-   open.onclick=saved?()=>{if(opening)return;selectSheet(r.id);d.close();}:download;actions.append(open);
-   if(scope==="public"&&saved){const update=refElement("button","Atualizar da publicação");update.type="button";update.disabled=opening;update.onclick=download;actions.append(update);}
-   if(scope==="public"&&r.dossier&&isPublicDossier(r.dossier)){const link=refElement("button","Ver dossiê");link.type="button";link.disabled=opening;link.onclick=()=>{d.close();window.TerraOmegaApp.characters.open(r.dossier);};actions.append(link);}
+   const actions=refElement("div",undefined,"jlu-library-actions"),open=refElement("button",editorMode?"Abrir para revisão":"Abrir ficha oficial","jlu-library-primary");open.type="button";open.disabled=opening;
+   open.onclick=async()=>{if(opening||sharedBusy)return;opening=true;openNotice="Abrindo "+title+"…";draw();const ok=await openShared(r.id);opening=false;openNotice=ok?"":(el("jluSheetStatus")?.dataset.state==="error"?"Não foi possível abrir a ficha. Tente novamente.":"Abertura cancelada.");if(ok&&d.open)d.close();else if(d.open)draw();};actions.append(open);
+   if(r.dossier&&isPublicDossier(r.dossier)){const link=refElement("button","Ver dossiê");link.type="button";link.disabled=opening;link.onclick=()=>{d.close();window.TerraOmegaApp.characters.open(r.dossier);};actions.append(link);}
    card.append(actions);list.append(card);
   }
-  if(!rows.length&&!loading&&!failed)list.append(refElement("p",scope==="public"?"Nenhuma ficha pública encontrada.":"Nenhuma ficha local corresponde à pesquisa."));
+  if(!rows.length&&!loading&&!failed)list.append(refElement("p","Nenhuma ficha pública encontrada."));
   more.hidden=rows.length<=limit;more.disabled=opening;
  }
  function search(){limit=24;openNotice="";draw();}
- function changeScope(next){scope=next;search();}
  async function update(){openNotice="";const pending=refreshShared();draw();await pending;if(d.open)draw();}
- publicTab.onclick=()=>changeScope("public");localTab.onclick=()=>changeScope("local");
- filter.oninput=search;tier.onchange=search;sort.onchange=search;refresh.onclick=update;
- more.onclick=()=>{limit+=24;draw();};
+ filter.oninput=search;tier.onchange=search;sort.onchange=search;refresh.onclick=update;more.onclick=()=>{limit+=24;draw();};
  if(!d.open)d.showModal();update();
 }
 function bindShared(){
  const toolbar=el("jluSheetSelect")?.closest(".jlu-sheet-toolbar");if(!toolbar||el("jluSharedSelect"))return;
  const host=document.createElement("div");host.className="jlu-reference-bar";
- host.innerHTML='<details id="jluSharedOptions" class="jlu-compact-tools"><summary>Fichas compartilhadas e publicação</summary><div class="jlu-tool-buttons"><label><span>Fichas compartilhadas · todos os jogadores</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha pública</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluSharedPublish" type="button" hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" hidden>Retirar publicação</button></div></details><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
- host.classList.add("jlu-shared-library-bar");toolbar.after(host);
- const library=refElement("button","Biblioteca de fichas");library.id="jluPublicGalleryOpen";library.type="button";
+ host.innerHTML='<div id="jluSharedOptions" class="jlu-official-select"><label><span>Fichas oficiais publicadas</span> <select id="jluSharedSelect" aria-label="Fichas compartilhadas"><option value="">Carregando…</option></select></label><button id="jluSharedOpen" type="button">Abrir ficha oficial</button><button id="jluSharedRefresh" type="button">Atualizar lista</button><button id="jluSharedPublish" type="button" data-jlu-editor-only hidden>Salvar e publicar ficha</button><button id="jluSharedRemove" type="button" data-jlu-editor-only hidden>Retirar publicação</button></div><span id="jluSharedStatus" role="status" aria-live="polite"></span>';
+ host.classList.add("jlu-shared-library-bar");toolbar.before(host);
+ const library=refElement("button","Biblioteca oficial");library.id="jluPublicGalleryOpen";library.type="button";
  toolbar.querySelector(".jlu-sheet-main-actions").prepend(library);
  el("jluSharedOpen").onclick=openShared;el("jluSharedRefresh").onclick=refreshShared;el("jluPublicGalleryOpen").onclick=publicGallery;
  el("jluSharedPublish").onclick=publishShared;el("jluSharedRemove").onclick=removeShared;
  el("jluSharedSelect").onchange=sharedControls;
- document.addEventListener("terra-omega:auth-changed",sharedControls);
+ document.addEventListener("terra-omega:auth-changed",handleSheetAuthChange);
  sharedControls();
 }
 
 let sheetListMarkup=null;
 function renderSheetList(){
-  var select=el("jluSheetSelect");if(!select||!state)return;
+  var select=el("jluSheetSelect");if(!editorMode||!select||!state)return;
   const markup=state.items.slice().sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0);}).map(function(item){var hero=trim(item.fields&&item.fields["HERO NAME"]),title=trim(item.title)||hero||"Sem nome";var label=hero&&title!==hero?title+" · "+hero:title;return '<option value="'+escapeHtml(item.id)+'">'+escapeHtml(label)+'</option>';}).join("");
   if(markup!==sheetListMarkup){select.innerHTML=markup;sheetListMarkup=markup;}
   select.value=activeId;sharedControls();
 }
-function selectSheet(id){if(id===activeId||!state.items.some(function(x){return x.id===id;}))return;if(saveTimer)persist(true);activeId=id;recalc();persist(true);renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Ficha carregada","saved");}
-function createSheet(){if(saveTimer)persist(true);var s=newSheet("Nova ficha");state.items.push(s);activeId=s.id;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
+function selectSheet(id){if(!editorAllowed()||id===activeId||!state.items.some(function(x){return x.id===id;}))return;if(saveTimer)persist(true);activeId=id;recalc();persist(true);renderSheetList();renderPage();renderBudget();renderMobileEditor();setStatus("Ficha carregada","saved");}
+function createSheet(){if(!editorAllowed())return;if(saveTimer)persist(true);var s=newSheet("Nova ficha");state.items.push(s);activeId=s.id;applyTierDefaults("D");recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
 function duplicateSheet(){var src=activeSheet();if(!src)return;var copy=clone(src);copy.id=uid();delete copy.sharedRevision;copy.title=(src.title||trim(src.fields["HERO NAME"])||"Ficha")+" · cópia";copy.manualTitle=true;copy.createdAt=Date.now();copy.updatedAt=Date.now();state.items.push(copy);activeId=copy.id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();}
 function renameSheet(){
   var s=activeSheet();if(!s)return;
@@ -1407,7 +1419,7 @@ function importSheet(file){
   if(!file)return;if(file.type==="application/pdf"||/\.pdf$/i.test(file.name)){importFilledPdf(file);return;}var r=new FileReader();
   r.onload=function(){try{var obj=JSON.parse(r.result),items=obj.type==="terra-omega-jlu-backup"?obj.items:[obj.sheet||obj];if(!Array.isArray(items)||!items.length||items.length>200)throw Error("Arquivo inválido");var imported=items.map(function(s){if(!s||!s.fields||typeof s.fields!=="object")throw Error("Ficha inválida");var d=defaults();Object.keys(d).forEach(function(k){if(Object.hasOwn(s.fields,k))d[k]=String(s.fields[k]??"").slice(0,20000);});var n=newSheet(String(s.title||"Ficha importada").slice(0,120));n.fields=d;n.manualTitle=!!s.manualTitle;n.art=typeof s.art==="string"&&/^data:image\/(png|jpeg|webp);base64,/.test(s.art)&&s.art.length<=6000000?s.art:"";n.artPlacement=artSettings(s);n.purchasedResolve=Math.max(0,Math.min(10000,Math.floor(num(s.purchasedResolve))));if(typeof s.exoForce==="boolean")n.exoForce=s.exoForce;if(s.kitCredit&&typeof s.kitCredit.field==="string"&&refKind(s.kitCredit.field)==="Poder"&&typeof s.kitCredit.origin==="string"&&typeof s.kitCredit.name==="string")n.kitCredit={field:s.kitCredit.field,origin:s.kitCredit.origin.slice(0,120),name:s.kitCredit.name.slice(0,120)};if(s.originGrants&&typeof s.originGrants==="object"&&!Array.isArray(s.originGrants))n.originGrants=Object.fromEntries(Object.entries(s.originGrants).filter(([k,v])=>k.length<200&&typeof v==="string").slice(0,40));if(typeof s.publicDossier==="string")n.publicDossier=s.publicDossier.slice(0,200);if(Array.isArray(s.evolution))n.evolution=s.evolution.filter(e=>e&&typeof e.note==="string"&&Number.isSafeInteger(e.pax)&&e.pax>0&&Number.isFinite(Date.parse(e.date))).slice(-1000).map(e=>({date:e.date,pax:e.pax,note:e.note.slice(0,500),tier:String(e.tier||"")}));return restoreAutomationMetadata(n,s);});state.items.push(...imported);activeId=imported[0].id;recalc();persist(true);renderPage();renderBudget();renderMobileEditor();updateReferenceHint();}catch(e){alert("Não foi possível importar esta ficha.");}};r.readAsText(file);
 }
-function openArtPicker(){var input=el("jluSheetArtInput");if(input){input.value="";input.click();}}
+function openArtPicker(){if(!editorAllowed())return;var input=el("jluSheetArtInput");if(input){input.value="";input.click();}}
 async function loadArt(file){
   if(!file||!/^image\/(png|jpeg|webp)$/i.test(file.type))return;
   const sheet=activeSheet(),id=sheet.id,old=sheet.art||"";
@@ -1601,7 +1613,7 @@ function renderMobileEditor(){
   if(jump)jump.replaceChildren(new Option("Ir para uma seção…",""),...mobileGroups().map((g,i)=>new Option(g[0],String(i))));
 }
 function openFieldEditor(){
-  if(!schema||!state)return;
+  if(!editorAllowed()||!schema||!state)return;
   const panel=el("jluSheetMobileEditor");
   panel?.classList.add("open");document.body.classList.add("jlu-sheet-panel-open");
   renderMobileEditor();el("jluSheetMobileClose")?.focus();
@@ -1611,6 +1623,7 @@ function closeFieldEditor(){
   if(saveTimer)persist(true);
 }
 function mobileFieldChanged(event){
+  if(!editorAllowed())return;
   var ctrl=event.target,name=ctrl?.getAttribute?.("data-jlu-mobile");
   if(!name||CALCULATED.has(name)||fieldSpec(name)?.readonly)return;
   set(name,ctrl.type==="checkbox"?(ctrl.checked?"Yes":"Off"):ctrl.value);refTrack(ctrl);
@@ -1775,7 +1788,7 @@ function refMatch(text,kind){
 }
 async function loadReference(){
   if(referenceData)return referenceData;
-  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;if(mounted&&schema&&state&&activeSheet()){updateReferenceHint();recalc();syncNativeFields();renderBudget();renderMobileEditorValues();}return x;}).catch(e=>{referenceLoad=null;throw e;});
+  if(!referenceLoad)referenceLoad=fetch("data/jlu-reference-index.json?v="+encodeURIComponent(VERSION)).then(r=>{if(!r.ok)throw Error("Catálogo indisponível");return r.json();}).then(x=>{if(!Array.isArray(x.entries)||x.entries.length<100)throw Error("Catálogo inválido");referenceData=x;if(mounted&&schema&&state&&activeSheet()){updateReferenceHint();if(editorAllowed()){recalc();syncNativeFields();renderBudget();renderMobileEditorValues();}}return x;}).catch(e=>{referenceLoad=null;throw e;});
   return referenceLoad;
 }
 function updateReferenceHint(){
@@ -2142,7 +2155,7 @@ function renderReferenceDetail(d,e){
       "Kryptoniano":"Sangue de Krypton: Potência e RD recebem bônus igual ao Tier. Registre nos modificadores manuais, sem repetir bônus. A exposição solar e Kryptonita exigem controle do Editor."
     };
     if(instructions[e.name])h.append(refElement("p",instructions[e.name],"jlu-ref-note"));
-    appendOriginGrants(h,d,e);
+    if(editorAllowed())appendOriginGrants(h,d,e);
   }
   const additional=e.kind==="Poder"&&refNorm(e.name)==="treinamento adicional";
   // Compra repetível (p. 78): em consulta geral, não reutilizar a primeira compra.
@@ -2210,7 +2223,7 @@ function renderReferenceDetail(d,e){
       else if(e.kind==="Poder"&&hasEffectSource&&effects===null)card.append(refElement("p","Carregando descrição…","jlu-ref-note"));
       else if(!s.heading){const read=refElement("button","Ver regras no livro");read.type="button";read.onclick=()=>{if(!bookDocument){d.querySelector("[data-ref-file]").click();return;}const existing=h.querySelector(".jlu-ref-book-pages");if(existing){existing.scrollIntoView({block:"start"});return;}renderBookPages(d,e,h,read).then(()=>h.querySelector(".jlu-ref-book-pages")?.scrollIntoView({block:"start"})).catch(console.warn);};card.append(read);}
       if(s.kit?.length)card.append(refElement("p",s.kit.join(" · ")));
-      if(e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={E:0,D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit??4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
+      if(editorAllowed()&&e.kind==="Arquétipo"&&s.ability&&refMatch(get("Archetype"),"Arquétipo")===e){const add=refElement("button","Adicionar habilidade à ficha");add.type="button";add.onclick=()=>{if(d._sheetId!==activeId)return;const fields=["Archetype Line 2","Archetype Line 3","Archetype Line 4","Archetype Line 5"];if(fields.some(k=>refNorm(get(k))===refNorm(s.name)))return;const slot=fields.find(k=>!trim(get(k)));const limit={E:0,D:2,C:2,B:3,A:3,S:4}[get("Tier")];if(!slot||fields.filter(k=>trim(get(k))).length>=(limit??4)){flags.textContent="Limite de habilidades do Arquétipo atingido; revise as escolhas.";return;}set(slot,s.name,{immediate:true});add.disabled=true;add.textContent="Adicionada";};card.append(add);}
       list.append(card);
     }
     if(!sections.length&&e.kind==="Poder"){
@@ -2224,7 +2237,7 @@ function renderReferenceDetail(d,e){
   if(e.kind==="Poder"&&hasEffectSource&&!integratedEffects){loadPowerEffects(e,sections).then(result=>{if(d._entry!==e||!h.contains(list)||bookDocument!==effectDoc||localEffectPack!==effectPack)return;effects=result;showSections();}).catch(err=>{console.warn("Descrição local indisponível",err);if(d._entry===e&&h.contains(list)){effects=new Map();showSections();}});}
   if(e.kind==="Poder")h.append(refElement("p",integratedEffects?"Descrições integradas à biblioteca, extraídas do livro básico. O PDF é opcional.":effectPack?"Descrições do catálogo local, extraídas do livro básico.":effectDoc?"Descrições extraídas do PDF local.":"Resumos de regras disponíveis acima; para o catálogo completo, vincule o PDF ou importe o pacote de descrições.","jlu-ref-note"));
   else if(e.sections.some(s=>!s.summary&&!s.heading))h.append(refElement("p","As entradas sem resumo individual podem ser consultadas diretamente nas páginas do livro vinculado.","jlu-ref-note"));
-  if(field&&refKind(field)===e.kind){
+  if(editorAllowed()&&field&&refKind(field)===e.kind){
     const apply=refElement("button",d._field?"Preencher nome na ficha":"Adicionar à ficha");apply.type="button";h.append(apply);
     const standard=refElement("label",undefined,"jlu-ref-check");let check=null,priceMode=null;
     if((e.kind==="Poder"&&(((e.cost!=null||specialSense)&&gradeSelect)||e.fixedCost!=null))||(["Traço","Conhecimento"].includes(e.kind)&&e.fixedCost!=null)){check=refElement("input");check.type="checkbox";standard.append(check,document.createTextNode(" Preencher também o custo base em PAX (sem descontos ou exceções)"));h.append(standard);}
@@ -2324,31 +2337,6 @@ function changePurchasedResolve(){
   const old=Math.max(0,Math.floor(num(sheet.purchasedResolve))),next=Math.max(0,Math.min(10000,Math.floor(num(input.value))));
   sheet.purchasedResolve=next;set("Resolve Base",num(get("Resolve Base"))+next-old,{immediate:true});input.value=String(next);
 }
-function sessionDialog(){
-  let d=el("jluSessionDialog");if(d)return d;
-  d=document.createElement("dialog");d.id="jluSessionDialog";d.className="jlu-reference-dialog jlu-session-dialog";
-  d.innerHTML='<header><strong>Modo Sessão JLU</strong><button type="button" data-session-close aria-label="Fechar">×</button></header><div data-session-body></div>';
-  document.body.append(d);d.querySelector("[data-session-close]").onclick=()=>d.close();return d;
-}
-function renderSession(){
-  const d=sessionDialog(),h=d.querySelector("[data-session-body]");h.replaceChildren();
-  h.append(refElement("h2",get("HERO NAME")||activeSheet().title||"Herói"),refElement("p","Tier "+get("Tier")));
-  const max=Math.max(0,num(get("Resolve Total"))),raw=trim(get("Resolve Pool")),now=raw?num(raw):null;
-  const box=refElement("section",undefined,"jlu-session-resolve");box.append(refElement("strong","Determinação atual"),refElement("h2",(now==null?"Não iniciada":String(now))+" / "+max));
-  const row=refElement("div",undefined,"jlu-session-actions");
-  function button(label,fn){const b=refElement("button",label);b.type="button";b.onclick=fn;row.append(b);return b;}
-  button("−1",()=>{if(now==null)return;set("Resolve Pool",Math.max(0,now-1),{immediate:true});renderSession();}).disabled=now==null||now<=0;
-  button("+1",()=>{if(now==null)return;set("Resolve Pool",Math.min(max,now+1),{immediate:true});renderSession();}).disabled=now==null||now>=max;
-  button(now==null?"Iniciar com o máximo":"Restaurar ao máximo",()=>{if(now!=null&&!confirm("Restaurar a Determinação atual ao máximo?"))return;set("Resolve Pool",max,{immediate:true});renderSession();});
-  box.append(row);h.append(box);
-  const grid=refElement("div",undefined,"jlu-session-grid");
-  for(const [label,key] of [["Ataque","Attack Total"],["Defesa","Defense Total"],["Bloqueio","Block Total"],["Esquiva","Dodge Total"],["Dano","Damage Total"],["Redução de dano","Damage Reduction"]]){const c=refElement("section");c.append(refElement("small",label),refElement("strong",get(key)||"—"));grid.append(c);}h.append(grid);
-  const conditions=refElement("div",undefined,"jlu-session-actions");for(const [key,label] of [["Tired","Cansado"],["Wounded","Ferido"],["Defeated","Derrotado"]]){const b=refElement("button",label);b.type="button";b.setAttribute("aria-pressed",String(get(key)==="Yes"));b.onclick=()=>{set(key,get(key)==="Yes"?"Off":"Yes",{immediate:true});renderSession();};conditions.append(b);}h.append(refElement("h3","Condições"),conditions);
-  h.append(refElement("p","Ações e condições são registradas manualmente; nenhuma condição é marcada automaticamente.", "jlu-ref-note"));
-  sessionExtras(h,d);
-  const library=refElement("button","Consultar poderes e regras");library.type="button";library.onclick=()=>{d.close();openReference(false);};h.append(library);
-}
-function openSession(){renderSession();const d=sessionDialog();if(!d.open)d.showModal();}
 async function recoverPrevious(){
   try{const prev=await readSnapshot("previous");if(!validSnapshot(prev)){setStatus("Nenhum backup anterior disponível","idle");return;}
     if(!confirm("Importar cópias das fichas do backup anterior, preservando as atuais?"))return;
@@ -2465,26 +2453,6 @@ function rollJlu(sides,modifier,adv,dis,random=Math.random){
   const extra=Math.sign(net)*Math.max(0,Math.abs(net)-1)*2;
   return {rolls,chosen,modifier,extra,total:chosen+modifier+extra};
 }
-function sessionExtras(h,d){
-  h.append(refElement("h3","Poderes e conhecimentos adquiridos"));
-  const list=refElement("div",undefined,"jlu-ref-abilities");h.append(list);
-  for(const field of schema.fields){const kind=refKind(field.name),value=get(field.name);if(!value||!["Poder","Conhecimento","Traço"].includes(kind))continue;
-    const b=refElement("button",value);b.type="button";b.onclick=()=>{referenceField=field.name;d.close();openReference(true);};list.append(b);}
-  if(!list.children.length)list.append(refElement("p","Nenhuma entrada registrada."));
-  h.append(refElement("h3","Rolagens · p. 209, 218"));
-  const controls=refElement("div",undefined,"jlu-session-actions"),type=refElement("select");
-  const rolls=[["Ataque","Attack Total"],["Dano","Damage Total"],...ATTR_LABELS.map((n,i)=>[n,"Attribute Total "+(i+1)])];
-  for(const [label,key] of rolls){const o=refElement("option",label);o.value=key;type.append(o);}
-  type.setAttribute("aria-label","Tipo de rolagem");controls.append(type);
-  function count(label){const l=refElement("label",label+" "),n=refElement("input");n.type="number";n.min=0;n.max=20;n.value=0;n.setAttribute("aria-label",label);l.append(n);controls.append(l);return n;}
-  const adv=count("Vantagens"),dis=count("Desvantagens"),result=refElement("p","","jlu-roll-result");
-  const roll=refElement("button","Rolar");roll.type="button";roll.onclick=()=>{
-    let sides=20,mod=num(get(type.value));
-    if(type.value==="Damage Total"){sides={D6:6,D8:8,D12:12}[get("Damage Dice")]||6;const stat=get("Damage Stat");mod=(/^[1-6]$/.test(stat)?num(get("Attribute Total "+stat)):0)+num(get("Damage Mod"));}
-    const r=rollJlu(sides,mod,Math.max(0,Math.min(20,Math.floor(num(adv.value)))),Math.max(0,Math.min(20,Math.floor(num(dis.value)))));
-    result.textContent="d"+sides+": "+r.rolls.join(", ")+" · escolhido "+r.chosen+" · modificador "+r.modifier+" · ajuste "+r.extra+" = "+r.total;
-  };controls.append(roll);h.append(controls,result,refElement("p","Rolagem auxiliar. Penalidades de ataques múltiplos, ações, Tensão e efeitos circunstanciais devem ser considerados pelo jogador e Editor.","jlu-ref-note"));
-}
 function evolutionDialog(){
   const d=reportDialog("jluEvolutionDialog","Histórico de evolução"),h=d.querySelector(".jlu-tool-body");h.replaceChildren();
   const s=activeSheet();h.append(refElement("h2",get("HERO NAME")||s.title),refElement("p","Registre recompensas de PAX e alterações relevantes. Não modifica compras antigas automaticamente."));
@@ -2516,6 +2484,7 @@ function dossierDialog(){
 }
 function bind(){
   if(mounted)return;mounted=true;
+  for(const event of ["click","change","input"])document.addEventListener(event,e=>{if(e.target?.closest?.("[data-jlu-editor-only]")&&!editorAllowed()){e.preventDefault();e.stopImmediatePropagation();}},true);
   el("jluDossierOpen")?.addEventListener("click",dossierDialog);
   el("jluReviewOpen")?.addEventListener("click",reviewSheet);
   el("jluWizardOpen")?.addEventListener("click",renderWizard);
@@ -2526,7 +2495,6 @@ function bind(){
   el("jluEditorReferenceContext")?.addEventListener("click",()=>openReference(true));
   el("jluSheetBackupBtn")?.addEventListener("click",backupAllSheets);
   el("jluSheetRecoverBtn")?.addEventListener("click",recoverPrevious);
-  el("jluSessionOpen")?.addEventListener("click",openSession);
   el("jluResolvePurchase")?.addEventListener("change",changePurchasedResolve);
   el("jluRestoreTierBases")?.addEventListener("click",()=>{if(!confirm("Restaurar PAX total, Determinação base e dado de dano aos valores iniciais do Tier? Compras e modificadores serão mantidos."))return;applyTierDefaults(get("Tier"));recalc();syncNativeFields();renderBudget();renderMobileEditorValues();persist(true);});
   el("jluExoForce")?.addEventListener("change",e=>{activeSheet().exoForce=e.target.checked;recalc();syncNativeFields();renderBudget();persist(true);});
@@ -2575,17 +2543,21 @@ async function mount(){
   sheetMountPromise=(async()=>{
     // Start PDF runtime, schema, local storage and reference downloads concurrently.
     // Keep calculations gated on the reference and restored state, as before.
-    prepareNativeRuntime().catch(()=>{});
     if(!schema){
-      const catalog=loadReference().catch(console.warn);
+      editorMode=!!window.TerraOmegaApp.backend?.isAuthenticated();
+      const catalog=editorMode?loadReference().catch(console.warn):Promise.resolve();
+      if(editorMode)prepareNativeRuntime().catch(()=>{});
       var res=await fetch("data/jlu-sheet-schema.json?v="+encodeURIComponent(VERSION),{cache:"force-cache"});
       if(!res.ok)throw new Error("Falha ao carregar o mapa da ficha JLU.");
-      schema=decodeSchema(await res.json());loadState();await restoreIndexedState();await catalog;recalc();
-    }else if(!referenceData){await loadReference().catch(console.warn);recalc();}
-    bind();bindShared();renderSheetList();renderBudget();refreshShared();
+      schema=decodeSchema(await res.json());
+      if(editorMode){loadState();await restoreIndexedState();await catalog;recalc();}
+      else{state={version:1,items:[newSheet("")]};activeId=state.items[0].id;}
+    }else if(editorMode&&!referenceData){await loadReference().catch(console.warn);recalc();}
+    if(editorMode!==!!window.TerraOmegaApp.backend?.isAuthenticated()){window.location.reload();return;}
+    bind();bindShared();updateSheetRole();renderSheetList();if(sheetAvailable())renderBudget();refreshShared();
     const requested=window.TerraOmegaApp.pendingJluSheetId;
     if(requested){delete window.TerraOmegaApp.pendingJluSheetId;await openShared(requested);}
-    renderPage();renderMobileEditor();await nativeInitPromise;
+    if(sheetAvailable()){renderPage();renderMobileEditor();await nativeInitPromise;}else setStatus("Selecione uma ficha oficial para consultar","idle");
   })().finally(()=>{sheetMountPromise=null;});
   return sheetMountPromise;
 }

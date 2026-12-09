@@ -960,30 +960,30 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div class="sub-content" id="sub-capa-ficha">
   <div class="section-title">🎲 Ficha JLU</div>
 
-  <section class="jlu-sheet-shell" aria-label="Ficha JLU interativa">
+  <section class="jlu-sheet-shell" aria-label="Ficha JLU" data-jlu-role="public" data-jlu-loaded="false">
     <section class="jlu-sheet-intro">
       <div>
         <div class="jlu-sheet-kicker">JUSTICE LEAGUE UNLIMITED · SISTEMA ENTROPIA</div>
         <h3>Ficha de Personagem</h3>
-        <p>Documento PDF oficial, com suas três páginas e os campos nativos renderizados pelo PDF.js. Os dados da ficha são salvos neste navegador; exporte também uma cópia em PDF.</p>
+        <p>Consulte as fichas oficiais publicadas pelo Mestre. A edição e a publicação são exclusivas do editor autorizado.</p>
       </div>
       <div class="jlu-sheet-badge">TERRA OMEGA · JLU</div>
     </section>
 
     <div class="jlu-sheet-toolbar">
-      <label class="jlu-active-sheet"><span>Ficha neste navegador</span>
+      <label class="jlu-active-sheet" data-jlu-editor-only hidden><span>Rascunho administrativo / recuperação</span>
         <select id="jluSheetSelect" aria-label="Selecionar ficha JLU"></select>
       </label>
       <div class="jlu-sheet-main-actions">
-        <button id="jluSheetQuickEdit" type="button" disabled>✎ Editar campos</button>
-        <button id="jluSheetNewBtn" type="button">＋ Nova</button>
-        <button id="jluSheetPrintBtn" type="button">⇩ PDF</button>
+        <button id="jluSheetQuickEdit" type="button" data-jlu-editor-only hidden disabled>✎ Editar campos</button>
+        <button id="jluSheetNewBtn" type="button" data-jlu-editor-only hidden>＋ Nova</button>
+        <button id="jluSheetPrintBtn" type="button" disabled>⇩ PDF</button>
       </div>
-      <div class="jlu-sheet-accounting"><div id="jluSheetBudget" class="jlu-sheet-budget" data-state="ok"><strong>0 PAX gastos</strong><span>40 disponíveis de 40</span></div><span id="jluSheetStatus" class="jlu-sheet-status" data-state="idle">Carregando…</span></div>
-      <input id="jluSheetImportInput" type="file" accept="application/json,.json,application/pdf,.pdf" hidden>
-<input id="jluSheetArtInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="jlu-sheet-accounting"><strong id="jluOfficialName" hidden></strong><div id="jluSheetBudget" class="jlu-sheet-budget" data-state="ok"><strong>0 PAX gastos</strong><span>40 disponíveis de 40</span></div><span id="jluSheetStatus" class="jlu-sheet-status" data-state="idle">Carregando…</span></div>
+      <input id="jluSheetImportInput" data-jlu-editor-only type="file" accept="application/json,.json,application/pdf,.pdf" hidden>
+<input id="jluSheetArtInput" data-jlu-editor-only type="file" accept="image/png,image/jpeg,image/webp" hidden>
     </div>
-    <details class="jlu-compact-tools" id="jluManageTools">
+    <details class="jlu-compact-tools" id="jluManageTools" data-jlu-editor-only hidden>
       <summary>Gerenciar ficha e arquivos</summary>
       <div class="jlu-tool-group"><strong>Ficha atual</strong><div class="jlu-tool-buttons">
         <button id="jluSheetDuplicateBtn" type="button">⧉ Duplicar</button>
@@ -1003,22 +1003,23 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
       </div></div>
     </details>
     <div class="jlu-reference-bar jlu-reference-quick">
-      <button id="jluReferenceOpen" type="button">Biblioteca de regras</button><button id="jluReviewOpen" type="button">Revisar ficha</button><button id="jluReferenceContext" type="button" hidden>Consultar campo</button>
+      <button id="jluReferenceOpen" type="button">Biblioteca de regras</button><button id="jluReviewOpen" type="button" data-jlu-editor-only hidden>Revisar ficha</button><button id="jluReferenceContext" type="button" hidden>Consultar campo</button>
       <span id="jluReferenceHint" aria-live="polite">Selecione um poder, origem, arquétipo, traço, limitação ou conhecimento.</span>
     </div>
-    <details class="jlu-compact-tools" id="jluAdvancedTools">
+    <details class="jlu-compact-tools" id="jluAdvancedTools" data-jlu-editor-only hidden>
       <summary>Ferramentas complementares</summary>
       <div class="jlu-tool-buttons">
         <button id="jluWizardOpen" type="button">Criação assistida</button>
 <button id="jluDossierOpen" type="button">Vincular dossiê</button>
 <button id="jluEvolutionOpen" type="button">Evolução</button>
-<button id="jluSessionOpen" type="button">Modo Sessão</button>
+
       </div>
       <p class="jlu-knowledge-note"><strong>Terminologia:</strong> o campo <strong>Perícias</strong> da ficha oficial corresponde aos <strong>Conhecimentos</strong> do livro básico (ex.: Investigação, Acrobacia e Tecnologia). Custo base: 4 PAX por Conhecimento, com todas as habilidades listadas; benefícios gratuitos e descontos podem se aplicar.</p>
     </details>
-    <details class="jlu-sheet-purchases"><summary>Ajustes de compras e exceções</summary><button id="jluRestoreTierBases" type="button">Restaurar bases do Tier</button><label>Pontos de Determinação comprados (2 PAX por ponto)<input id="jluResolvePurchase" type="number" min="0" max="10000" step="1" value="0"></label><label><input id="jluExoForce" type="checkbox"> Exoesqueleto possui Sistemas de Força (p. 167)</label><small>Compras explícitas não incluem bônus de origem ou modificadores temporários.</small></details>
+    <details class="jlu-sheet-purchases" data-jlu-editor-only hidden><summary>Ajustes de compras e exceções</summary><button id="jluRestoreTierBases" type="button">Restaurar bases do Tier</button><label>Pontos de Determinação comprados (2 PAX por ponto)<input id="jluResolvePurchase" type="number" min="0" max="10000" step="1" value="0"></label><label><input id="jluExoForce" type="checkbox"> Exoesqueleto possui Sistemas de Força (p. 167)</label><small>Compras explícitas não incluem bônus de origem ou modificadores temporários.</small></details>
     <div id="jluSheetWarnings" class="jlu-sheet-warnings" hidden></div>
 
+    <p id="jluPublicIntro">Selecione uma ficha oficial na biblioteca. O PDF será carregado somente ao abrir o documento.</p>
     <div class="jlu-sheet-pagebar" aria-label="Navegação da ficha">
       <div class="jlu-sheet-page-controls">
         <button id="jluSheetPrevPage" type="button" title="Página anterior" aria-label="Página anterior">←</button>
@@ -1034,7 +1035,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
         <span id="jluSheetZoomLabel" aria-live="polite">100%</span>
         <button id="jluSheetZoomIn" type="button" title="Aumentar zoom" aria-label="Aumentar zoom">＋</button>
         <button id="jluSheetZoomFit" type="button" title="Ajustar à largura">Ajustar</button>
-        <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button">✎ Editar campos</button>
+        <button id="jluSheetMobileEditBtn" class="jlu-sheet-mobile-edit" type="button" data-jlu-editor-only hidden>✎ Editar campos</button>
         <details class="jlu-zoom-options" id="jluZoomOptions"><summary>Mais zoom</summary>
           <div class="jlu-zoom-extra"><input id="jluSheetZoomRange" type="range" min="50" max="300" step="5" value="100" aria-label="Zoom da ficha"><button id="jluSheetFullPage" type="button" title="Mostrar a página inteira">Página inteira</button></div>
         </details>
@@ -1046,7 +1047,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
     </div>
   </section>
 
-  <div class="jlu-sheet-mobile-editor" id="jluSheetMobileEditor">
+  <div class="jlu-sheet-mobile-editor" id="jluSheetMobileEditor" data-jlu-editor-only hidden>
     <div class="jlu-sheet-mobile-card" role="dialog" aria-modal="true" aria-label="Editar ficha JLU">
       <div class="jlu-sheet-mobile-head">
         <strong>Editar ficha</strong>
