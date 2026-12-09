@@ -2580,6 +2580,34 @@ function checkAtlasPlaces(){
 }
 checkAtlasPlaces();
 
+function checkCosmology(){
+  const src=read("js/cosmology.js"),html=read("index.html"),nav=read("js/navigation.js"),sw=read("sw.js");
+  const begin=src.indexOf("var categories="),end=src.indexOf("function node(",begin);
+  if(begin<0||end<0){fail("Cosmologia: validação ausente");return;}
+  const api=new Function(src.slice(begin,end)+";return {publicRecords,filterRecords};")();
+  const data=JSON.parse(read("data/cosmology.json"));
+  const rows=api.publicRecords(data.records);
+  const a={id:"synthetic",title:"Registro sintético",category:"dimensao",nature:"canon",visibility:"public",description:"Texto de teste",source:"Fixture",route:"/universo/visao-geral"};
+  const fixtures=[a,{...a,id:"private",visibility:"master"},{...a,id:"spoiler",visibility:"spoiler"},{...a,id:"missing",visibility:undefined},{...a,id:"unknown",nature:"unapproved"},{...a,id:"unsafe",route:"https://example.org"},{...a,id:"invalid",category:"toString"},{...a}];
+  if(data.schemaVersion!==1||!Array.isArray(data.records)||!rows.length||rows.length!==data.records.length||
+     api.publicRecords(fixtures).length!==1||
+     api.filterRecords(api.publicRecords(fixtures),"registro sintetico","canon","dimensao").length!==1||
+     api.filterRecords(rows,"","reference","").some(r=>r.nature!=="reference")||
+     !rows.some(r=>r.id==="terra-omega"&&r.nature==="canon")||!rows.some(r=>r.nature==="reference")||
+     !html.includes('id="sub-cosmologia"')||html.includes('src="js/cosmology.js"')||
+     !nav.includes("script.src='js/cosmology.js'")||!sw.includes('"./js/cosmology.js"')||!sw.includes('"./data/cosmology.json"')){
+    fail("Cosmologia: registros públicos, natureza editorial, filtros ou cache");return;
+  }
+  const sandbox={window:{TerraOmegaData:{}}};
+  vm.runInNewContext(read("data/timeline.js"),sandbox);
+  const eventIds=new Set(sandbox.window.TerraOmegaData.timeline.flatMap(g=>g.items||[]).filter(e=>e.visibility==="public").map(e=>e.id));
+  if(rows.some(r=>r.route.startsWith("/linha-do-tempo/")&&!eventIds.has(r.route.split("/").pop()))){
+    fail("Cosmologia: fonte pública da linha do tempo inválida");return;
+  }
+  pass("Cosmologia: "+rows.length+" registros públicos, cânone e referência separados, filtros e cache");
+}
+checkCosmology();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
