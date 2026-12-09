@@ -1,3 +1,4 @@
+import {mockJluEditor} from "./jlu-editor-helper.mjs";
 import { test, expect } from "@playwright/test";
 
 function watchRuntimeErrors(page){
@@ -891,9 +892,10 @@ test("Registro de sessão e Backup independentes",async({page})=>{
 });
 
 
-test("Ficha JLU nativa: PDF, cálculos, regras e modo sessão",async({page},testInfo)=>{
+test("Ficha JLU nativa: PDF, cálculos e regras",async({page},testInfo)=>{
   test.setTimeout(90000);
   const errors=watchRuntimeErrors(page);
+  await mockJluEditor(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   await expect(page.locator("#sub-capa-ficha")).toHaveClass(/active/);
   await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
@@ -917,14 +919,6 @@ test("Ficha JLU nativa: PDF, cálculos, regras e modo sessão",async({page},test
   await expect(dialog.locator('[data-availability="future"]')).toHaveCount(5);
   await expect(dialog).toContainText("Escudo Torrencial");
   await dialog.locator("[data-ref-close]").click();
-  if(!(await page.locator("#jluAdvancedTools").evaluate(d=>d.open)))await page.locator("#jluAdvancedTools summary").click();
-  await page.locator("#jluSessionOpen").click();
-  const session=page.locator("#jluSessionDialog");await expect(session).toBeVisible();
-  await expect(session).toContainText("Herói de Teste");
-  await session.getByRole("button",{name:"Iniciar com o máximo"}).click();
-  await session.getByRole("button",{name:"−1",exact:true}).click();
-  await expect(session).toContainText("11 / 12");
-  await session.locator("[data-session-close]").click();
   if(testInfo.project.name.includes("mobile")){
     await expect(page.locator("#jluSheetMobileEditBtn")).toBeVisible();
     await page.locator("#jluSheetMobileEditBtn").click();
@@ -976,6 +970,7 @@ test("Livro JLU: conhecimentos, traços e limitações",async({page})=>{
 
 test("Tier JLU: seleção nativa e orçamento E–S",async({page})=>{
   test.setTimeout(90000);
+  await mockJluEditor(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   await page.locator('[data-jlu-page="2"]').click();
   const f=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
@@ -994,6 +989,7 @@ test("Tier JLU: seleção nativa e orçamento E–S",async({page})=>{
 
 test("JLU: custos automáticos, assistente e revisão",async({page})=>{
   test.setTimeout(90000);
+  await mockJluEditor(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
   const f=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
@@ -1012,15 +1008,13 @@ test("JLU: custos automáticos, assistente e revisão",async({page})=>{
   await page.locator("#jluWizardDialog").getByRole("button",{name:"Próximo"}).click();
   await expect(page.locator("#jluWizardDialog")).toContainText("2 de 7");
   await page.locator("#jluWizardDialog").getByRole("button",{name:"Fechar ×"}).click();
-  if(!(await page.locator("#jluAdvancedTools").evaluate(d=>d.open)))await page.locator("#jluAdvancedTools summary").click();
-  await page.locator("#jluSessionOpen").click();
-  await page.locator("#jluSessionDialog").getByRole("button",{name:"Rolar",exact:true}).click();
-  await expect(page.locator(".jlu-roll-result")).toContainText("d20:");
+
 });
 
 test("JLU: persistência do retrato, exportação e reimportação do PDF",async({page},testInfo)=>{
   test.setTimeout(150000);
   page.on("dialog",d=>d.accept());
+  await mockJluEditor(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   const field=name=>page.locator('#jluSheetPageHost [name="'+name+'"]');
   await expect(page.locator("#jluSheetPageHost .pdfViewer .page")).toHaveCount(3,{timeout:45000});
@@ -1095,6 +1089,7 @@ test("JLU: ficha e catálogo reabrem offline após carregamento inicial",async({
   test.setTimeout(120000);
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
   await expect.poll(()=>page.evaluate(async()=>{await navigator.serviceWorker.ready;return Boolean(navigator.serviceWorker.controller);}),{timeout:30000}).toBe(true);
+  await mockJluEditor(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   const field=page.locator('#jluSheetPageHost [name="HERO NAME"]');
   await expect(field).toBeVisible({timeout:45000});

@@ -1,9 +1,11 @@
+import {mockJluEditor} from "./jlu-editor-helper.mjs";
 import {test,expect} from "@playwright/test";
 
 test("Biblioteca JLU: busca indexada, categoria, paginação e leitura mobile",async({page},info)=>{
  test.setTimeout(120000);
  const mobile=info.project.name==="mobile-chromium";
  if(mobile)await page.setViewportSize({width:360,height:780});
+ await mockJluEditor(page);
  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
  await expect(page.locator("#jluSheetQuickEdit")).toBeEnabled({timeout:60000});
  await page.locator("#jluReferenceOpen").click();
@@ -43,6 +45,7 @@ test("Biblioteca JLU: busca indexada, categoria, paginação e leitura mobile",a
 
 test("Consulta de campo no editor mantém o campo e a ficha ao retornar",async({page})=>{
  test.setTimeout(120000);
+ await mockJluEditor(page);
  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
  await expect(page.locator("#jluSheetQuickEdit")).toBeEnabled({timeout:60000});
  await page.locator("#jluSheetQuickEdit").click();

@@ -1118,7 +1118,7 @@ function syncLiveCover(values){
  }
 }
 function syncNativeFields(){
- if(!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
+ if(roleChanging||!nativeDoc||!nativeFields||nativeSheetId!==activeId)return;
  const values=Object.assign({},nativeCoverValues(),activeSheet().fields);
  const host=el("jluSheetPageHost"),nodesById=new Map();
  if(host)host.querySelectorAll("[data-element-id]").forEach(node=>{const id=node.dataset.elementId;let list=nodesById.get(id);if(!list){list=[];nodesById.set(id,list);}list.push(node);});
@@ -1284,6 +1284,8 @@ async function openShared(requestedId){
     state.items=state.items.filter(s=>s.id!==id);state.items.push(incoming);activeId=id;recalc();persist(true);
   }else{
     // Public consultation: in-memory published record, no local state or recalculation.
+    // Empty missing schema fields so a previous record's values cannot survive a switch.
+    incoming.fields=Object.assign(Object.fromEntries(schema.fields.map(f=>[f.name,""])),incoming.fields);
     state={version:1,items:[incoming]};activeId=id;publicSheetLoaded=true;
     setStatus("Versão oficial publicada · somente leitura","saved");
   }
@@ -1323,9 +1325,6 @@ async function removeShared(){
  finally{sharedBusy=false;sharedControls();}
 }
 // Read only the public index or local metadata for browsing. No PDF/art requests per card.
-function libraryLocalRows(items){
- return (Array.isArray(items)?items:[]).map(s=>({id:s.id,title:trim(s.title)||"Nova ficha",hero:trim(s.fields?.["HERO NAME"]),tier:trim(s.fields?.Tier),updatedAt:Number(s.updatedAt)||0,revision:s.sharedRevision||null}));
-}
 function libraryFilterRows(rows,query,tier,sort){
  const q=refNorm(query);
  return rows.filter(r=>(!tier||r.tier===tier)&&(!q||refNorm([r.title,r.hero,r.dossier,r.tier].join(" ")).includes(q))).slice().sort((a,b)=>sort==="recent"?(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0):String(a.hero||a.title).localeCompare(String(b.hero||b.title),"pt-BR"));
@@ -2541,8 +2540,7 @@ let sheetMountPromise=null;
 async function mount(){
   if(sheetMountPromise)return sheetMountPromise;
   sheetMountPromise=(async()=>{
-    // Start PDF runtime, schema, local storage and reference downloads concurrently.
-    // Keep calculations gated on the reference and restored state, as before.
+    // Only the authorized editor initializes drafts and PDF before selection.
     if(!schema){
       editorMode=!!window.TerraOmegaApp.backend?.isAuthenticated();
       const catalog=editorMode?loadReference().catch(console.warn):Promise.resolve();

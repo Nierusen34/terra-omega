@@ -1,3 +1,4 @@
+import {mockJluEditor} from "./jlu-editor-helper.mjs";
 import {test,expect} from "@playwright/test";
 
 test("Campos disponíveis antes de o PDF terminar e alterações sincronizadas",async({page})=>{
@@ -5,6 +6,7 @@ test("Campos disponíveis antes de o PDF terminar e alterações sincronizadas",
  let release;const gate=new Promise(resolve=>{release=resolve;});
  await page.route("**/data/jlu-original/part-00.b64",async route=>{await gate;await route.continue();});
  try{
+  await mockJluEditor(page);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   const edit=page.locator("#jluSheetQuickEdit");
   await expect(edit).toBeEnabled({timeout:30000});
@@ -29,6 +31,7 @@ test("Campos disponíveis antes de o PDF terminar e alterações sincronizadas",
 
 test("Troca de ficha nas páginas internas reutiliza PDF e preserva dados",async({page})=>{
  test.setTimeout(120000);
+ await mockJluEditor(page);
  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
  const pdf=page.locator("#jluSheetPageHost .pdfViewer .page");
  await expect(pdf).toHaveCount(3,{timeout:60000});
