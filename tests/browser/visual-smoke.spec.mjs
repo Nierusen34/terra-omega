@@ -1085,11 +1085,14 @@ test("JLU: persistência do retrato, exportação e reimportação do PDF",async
   await expect(page.locator("#jluSheetBudget")).toContainText("22 PAX gastos");
 });
 
-test("JLU: ficha e catálogo reabrem offline após carregamento inicial",async({page})=>{
+test("JLU: rascunho administrativo e catálogo reabrem offline após carregamento inicial",async({page})=>{
   test.setTimeout(120000);
+  // Install the editor simulation before the first document load; hash navigation
+  // does not rerun addInitScript. Keep the offline recovery assertions unchanged.
+  await mockJluEditor(page);
   await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
   await expect.poll(()=>page.evaluate(async()=>{await navigator.serviceWorker.ready;return Boolean(navigator.serviceWorker.controller);}),{timeout:30000}).toBe(true);
-  await mockJluEditor(page);
+  expect(await page.evaluate(()=>window.TerraOmegaApp.backend.isAuthenticated())).toBe(true);
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   const field=page.locator('#jluSheetPageHost [name="HERO NAME"]');
   await expect(field).toBeVisible({timeout:45000});
