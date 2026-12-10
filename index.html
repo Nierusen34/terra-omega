@@ -1801,74 +1801,84 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
         <div id="organizationEditorMode" class="organization-editor-eyebrow">EDITAR ORGANIZAÇÃO</div>
         <h3 id="organizationEditorTitle">Organização</h3>
       </div>
-      <button id="organizationEditorClose" type="button" aria-label="Fechar">✕</button>
+      <div class="ew-org-head-actions"><button id="organizationEditorToggleList" type="button" aria-controls="organizationEditorSidebar" aria-expanded="true">Acervo</button><button id="organizationEditorClose" type="button" aria-label="Fechar editor de organizações">✕</button></div>
     </div>
 
     <div class="organization-editor-layout">
-      <aside class="organization-editor-sidebar">
+      <aside class="organization-editor-sidebar" id="organizationEditorSidebar">
         <button id="organizationEditorNew" type="button" class="primary">＋ Nova organização</button>
-        <div id="organizationEditorList" class="organization-editor-list"></div>
+        <label class="ew-org-search-label" for="organizationEditorSearch">Buscar organização</label>
+<input id="organizationEditorSearch" type="search" placeholder="Nome, categoria ou alias" autocomplete="off">
+<div id="organizationEditorCount" class="ew-org-count" aria-live="polite"></div>
+<div id="organizationEditorList" class="organization-editor-list"></div>
       </aside>
 
       <div class="organization-editor-main">
-        <div class="organization-editor-scroll">
-        <div class="organization-editor-grid">
-          <label class="organization-editor-wide">Nome
+        <nav class="ew-org-tabs" data-ew-tablist aria-label="Seções da organização"><button type="button" id="organizationEditorTab-identity" data-ew-tab="identity">Identidade</button><button type="button" id="organizationEditorTab-structure" data-ew-tab="structure">Estrutura</button><button type="button" id="organizationEditorTab-dossier" data-ew-tab="dossier">Dossiê</button><button type="button" id="organizationEditorTab-relations" data-ew-tab="relations">Relações</button><button type="button" id="organizationEditorTab-access" data-ew-tab="access">Visibilidade</button></nav>
+<div class="organization-editor-scroll">
+<section id="organizationEditorSection-identity" data-ew-panel="identity"><div class="ew-org-preview" aria-label="Prévia do resumo institucional"><span id="organizationEditorPreviewIcon" class="ew-org-icon" aria-hidden="true">◆</span><div><small>PRÉVIA DO CARD</small><strong id="organizationEditorPreviewName"></strong><div id="organizationEditorPreviewCategory"></div><dl><div><dt>Base / sede</dt><dd id="organizationEditorPreviewBase"></dd></div><div><dt>Liderança</dt><dd id="organizationEditorPreviewLeader"></dd></div></dl></div></div><div class="organization-editor-grid">
+<label class="organization-editor-wide">Nome
             <input id="organizationEditorName" type="text" maxlength="160" autocomplete="off">
           </label>
-          <label>Ícone
+<label>Ícone
             <input id="organizationEditorIcon" type="text" maxlength="24" placeholder="🏢">
           </label>
-          <label>ID permanente
+<label>ID permanente
             <input id="organizationEditorId" type="text" readonly>
           </label>
-          <label>Categoria
+<label>Categoria
             <select id="organizationEditorCategory"></select>
           </label>
-          <label>Rótulo da categoria
+<label>Rótulo da categoria
             <input id="organizationEditorCategoryLabel" type="text" maxlength="100">
           </label>
-          <label>Base / sede
-            <input id="organizationEditorBase" type="text" maxlength="240">
-          </label>
-          <label>Liderança
-            <input id="organizationEditorLeader" type="text" maxlength="240">
-          </label>
-          <label>Visibilidade
-            <select id="organizationEditorVisibility"></select>
-          </label>
-          <label class="organization-editor-wide">Descrição
-            <textarea id="organizationEditorDescription" rows="4" maxlength="6000"></textarea>
-          </label>
-          <label>Atividades <small>Uma por linha</small>
-            <textarea id="organizationEditorActivities" rows="5"></textarea>
-          </label>
-          <label>Aliases <small>Um por linha</small>
+<label>Aliases <small>Um por linha</small>
             <textarea id="organizationEditorAliases" rows="5"></textarea>
           </label>
-          <label>Rivais <small>Um por linha</small>
-            <textarea id="organizationEditorRivals" rows="5"></textarea>
+</div></section>
+<section id="organizationEditorSection-structure" data-ew-panel="structure"><div class="organization-editor-grid">
+<label>Base / sede
+            <input id="organizationEditorBase" type="text" maxlength="240">
           </label>
-          <label>Estruturas relacionadas <small>Uma por linha</small>
+<label>Liderança
+            <input id="organizationEditorLeader" type="text" maxlength="240">
+          </label>
+<label>Estruturas relacionadas <small>Uma por linha</small>
             <textarea id="organizationEditorSubunits" rows="5"></textarea>
           </label>
-          <label>Personagens relacionados <small>Um por linha</small>
+</div></section>
+<section id="organizationEditorSection-dossier" data-ew-panel="dossier"><div class="organization-editor-grid">
+<label class="organization-editor-wide">Descrição
+            <textarea id="organizationEditorDescription" rows="4" maxlength="6000"></textarea>
+          </label>
+<label>Atividades <small>Uma por linha</small>
+            <textarea id="organizationEditorActivities" rows="5"></textarea>
+          </label>
+</div></section>
+<section id="organizationEditorSection-relations" data-ew-panel="relations"><p class="ew-org-note">Os vínculos abaixo são referências textuais do dossiê; não alteram automaticamente o Grafo de Relações nem a composição de equipes.</p><div class="organization-editor-grid">
+<label>Personagens relacionados <small>Um por linha</small>
             <textarea id="organizationEditorCharacters" rows="6"></textarea>
           </label>
-          <label>Locais relacionados <small>Um por linha</small>
+<label>Locais relacionados <small>Um por linha</small>
             <textarea id="organizationEditorLocations" rows="6"></textarea>
           </label>
-          <label class="organization-editor-wide">Informação restrita / spoiler
+<label>Rivais <small>Um por linha</small>
+            <textarea id="organizationEditorRivals" rows="5"></textarea>
+          </label>
+</div></section>
+<section id="organizationEditorSection-access" data-ew-panel="access"><div class="organization-editor-grid">
+<label>Visibilidade
+            <select id="organizationEditorVisibility"></select>
+          </label>
+<label class="organization-editor-wide">Informação restrita / spoiler
             <textarea id="organizationEditorSpoiler" rows="4" maxlength="6000"></textarea>
           </label>
-        </div>
-
-        <div class="organization-editor-privacy-note">
-          🔒 Organizações totalmente Mestre não são salvas neste arquivo público. Use <strong>Spoiler</strong> para conteúdo oculto ao Modo Jogador.
-        </div>
-        </div>
-
-        <div id="organizationEditorStatus" class="organization-editor-status" data-state="idle"></div>
+</div><div class="organization-editor-privacy-note">
+          🔒 Organizações totalmente Mestre não são salvas neste arquivo público. <strong>Spoiler</strong> apenas oculta a exibição no Modo Jogador; não é armazenamento privado criptografado. Não registre segredos do Mestre neste arquivo.
+        </div></section>
+</div>
+<div id="organizationEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+<div id="organizationEditorStatus" class="organization-editor-status" role="status" aria-live="polite" data-state="idle"></div>
 
         <div class="organization-editor-actions">
           <button id="organizationEditorDelete" type="button" class="danger">🗑️ Excluir</button>

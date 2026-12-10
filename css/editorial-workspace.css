@@ -125,3 +125,37 @@
   #characterEditorPanel .character-editor-section-head [data-ew-section-action]{min-width:44px;min-height:44px}
   #characterEditorPanel .ew-character-preview{grid-template-columns:64px minmax(0,1fr);gap:10px}
 }
+
+/* Stage 4: organization catalog + editorial form, no duplicate collection. */
+#organizationEditorModal .organization-editor-card{height:94dvh;max-height:94dvh;border-radius:var(--ew-radius)}
+#organizationEditorModal .organization-editor-main{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+#organizationEditorModal .ew-org-head-actions{display:flex;align-items:center;gap:8px}
+#organizationEditorModal .ew-org-head-actions button{min-height:36px;border:1px solid var(--ew-line);background:var(--ew-input);color:var(--ew-text);border-radius:var(--ew-radius);padding:6px 10px;cursor:pointer}
+#organizationEditorModal .ew-org-tabs{padding:10px 18px;border-bottom:1px solid var(--ew-line);overflow-x:auto}
+#organizationEditorModal .ew-org-tabs button{flex-shrink:0}
+#organizationEditorModal .organization-editor-grid label{font:500 13px/1.4 var(--ew-font);letter-spacing:0;text-transform:none}
+#organizationEditorModal .organization-editor-grid label small{font:11px/1.4 var(--ew-font)}
+#organizationEditorModal .organization-editor-list strong{font:600 13px/1.4 var(--ew-font)}
+#organizationEditorModal .organization-editor-list small{font:11px/1.4 var(--ew-font)}
+#organizationEditorModal .ew-org-search-label,#organizationEditorModal .ew-org-count{display:block;font:12px/1.5 var(--ew-font);color:var(--ew-muted);margin:4px 0}
+#organizationEditorSearch{width:100%;padding:8px;border:1px solid var(--ew-line)}
+#organizationEditorModal .ew-org-preview{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;border:1px solid var(--ew-line);background:var(--ew-input);border-radius:var(--ew-radius);padding:12px;margin-bottom:16px;overflow-wrap:anywhere}
+#organizationEditorModal .ew-org-icon{font-size:28px;display:grid;place-items:center;background:var(--ew-surface);border:1px solid var(--ew-line);height:56px;border-radius:4px}
+#organizationEditorModal .ew-org-preview small{display:block;font:10px/1.5 var(--ew-font);color:var(--ew-muted)}
+#organizationEditorModal .ew-org-preview strong{display:block;color:var(--ew-accent);font:600 18px/1.4 var(--ew-font)}
+#organizationEditorModal .ew-org-preview dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 0;font:12px/1.5 var(--ew-font)}
+#organizationEditorModal .ew-org-preview dt{color:var(--ew-muted)}
+#organizationEditorModal .ew-org-preview dd{margin:0}
+#organizationEditorModal .ew-org-note,#organizationEditorModal .organization-editor-privacy-note{font:13px/1.5 var(--ew-font)}
+#organizationEditorModal .ew-status{padding:6px 18px 0}
+#organizationEditorModal .organization-editor-status{font:12px/1.4 var(--ew-font);min-height:0;margin-top:5px}
+#organizationEditorModal .organization-editor-sidebar[hidden]{display:none!important}
+#organizationEditorModal.ew-org-list-collapsed .organization-editor-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+@media(max-width:820px){
+ #organizationEditorModal .organization-editor-card{height:97dvh;max-height:97dvh}
+ #organizationEditorModal .organization-editor-layout{grid-template-rows:minmax(100px,165px) minmax(0,1fr)}
+ #organizationEditorModal .ew-org-tabs{flex-wrap:nowrap;padding:6px 12px}
+ #organizationEditorModal .ew-org-head-actions button{min-height:44px}
+ #organizationEditorModal .organization-editor-actions{padding-block:8px}
+ #organizationEditorModal .organization-editor-actions button{min-height:44px}
+}

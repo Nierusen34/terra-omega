@@ -183,3 +183,49 @@ test("Central Editorial separa consulta de criação e mantém o acesso operacio
  await expect(page.locator('#adminPanel [data-admin-action="master"]')).toBeVisible();
  expect(await page.evaluate(()=>{const card=document.querySelector("#adminPanel .admin-card");return card.scrollWidth<=card.clientWidth+2;})).toBe(true);
 });
+
+
+test("Editor de organizações preserva rascunhos ao consultar o acervo e alternar abas",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true});
+  await a.adminLoader.load();
+  window.TerraOmegaData.organizations=[{id:"org-a",name:"Instituição Alfa",icon:"A",category:"corporate",categoryLabel:"Empresa",visibility:"public",aliases:["Primeira"]},{id:"org-b",name:"Instituição Beta",icon:"B",category:"agency",categoryLabel:"Agência",visibility:"spoiler"}];
+  a.backend.request=async(path,opts)=>{
+   if(path==="/api/organization"&&opts.method==="POST"){window.__orgSaved=opts.body;const item=opts.body.organization;return {organization:item,organizations:[item,window.TerraOmegaData.organizations[1]]};}
+   return {content:{characters:{},master:{},graph:{nodes:[],edges:[]}},items:[]};
+  };
+  a.organizationEditor.open("org-a");
+ });
+ const modal=page.locator("#organizationEditorModal");
+ await expect(modal).toHaveClass(/show/);
+ await expect(page.locator("#organizationEditorPreviewName")).toHaveText("Instituição Alfa");
+ await page.locator("#organizationEditorName").fill("Alfa editada");
+ await expect(page.locator("#organizationEditorPreviewName")).toHaveText("Alfa editada");
+ await expect(page.locator("#organizationEditorDraftStatus")).toHaveText("Alterações não salvas");
+ await page.locator("#organizationEditorTab-structure").click();
+ await page.locator("#organizationEditorBase").fill("Vanguard Bay");
+ await page.locator("#organizationEditorTab-identity").click();
+ await expect(page.locator("#organizationEditorName")).toHaveValue("Alfa editada");
+ if(await page.locator("#organizationEditorSidebar").isHidden())await page.locator("#organizationEditorToggleList").click();
+ await page.locator("#organizationEditorSearch").fill("agencia");
+ await expect(page.locator("#organizationEditorList button")).toHaveCount(1);
+ await page.locator('[data-organization-editor-select="org-b"]').click();
+ await expect(page.locator("#organizationEditorName")).toHaveValue("Alfa editada");
+ await page.getByRole("button",{name:"Descartar e continuar",exact:true}).click();
+ await expect(page.locator("#organizationEditorName")).toHaveValue("Instituição Beta");
+ await expect(page.locator("#organizationEditorDraftStatus")).toHaveText("Sem alterações pendentes");
+ await page.locator("#organizationEditorTab-access").click();
+ await expect(page.locator("#organizationEditorVisibility option")).toHaveCount(2);
+ await page.locator("#organizationEditorSpoiler").fill("Informação de teste");
+ await page.locator("#organizationEditorSave").click();
+ await expect(page.locator("#organizationEditorDraftStatus")).toHaveText("Sem alterações pendentes");
+ expect(await page.evaluate(()=>window.__orgSaved.id)).toBe("org-b");
+ expect(await page.evaluate(()=>window.__orgSaved.organization.visibility)).toBe("spoiler");
+ await page.evaluate(()=>{window.TerraOmegaApp.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
+ await expect(modal).not.toHaveClass(/show/);
+ await expect(page.locator("#organizationEditorSpoiler")).toHaveValue("");
+});

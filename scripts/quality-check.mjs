@@ -2759,6 +2759,20 @@ function checkCharacterEditorial(){
 }
 checkCharacterEditorial();
 
+function checkOrganizationEditorial(){
+ const html=read("index.html"),js=read("js/organization-editor.js"),api=read("api/organization.js");
+ const panel=html.slice(html.indexOf('id="organizationEditorModal"'),html.indexOf('id="characterEditorPanel"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]),panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==5||new Set(tabs).size!==5||panels.length!==5||tabs.some(key=>!panels.includes(key))||
+ !js.includes("foundation.filterRows")||!js.includes("foundation.createDraftTracker(readForm)")||
+ !js.includes("confirmLeave(function(){")||!js.includes("token!==epoch")||
+ !api.includes('new Set(["public","spoiler"])')||!panel.includes("não é armazenamento privado criptografado")){
+ fail("Editorial: organizações, abas, busca, baseline ou limites de privacidade");return;
+ }
+ pass("Editorial: organizações com cinco abas, acervo pesquisável, prévia e proteção de rascunho");
+}
+checkOrganizationEditorial();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
