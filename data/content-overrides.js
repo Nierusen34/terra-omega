@@ -30,8 +30,8 @@ window.TerraOmegaData.contentOverrides = {
   "tz-0436": "Gotham",
   "tz-0441": "Vanguard Bay",
   "tz-0435": "Líder dos Novos Titãs",
-  "tz-0532": "Jovens Titãs (1ª)",
-  "tz-0544": "Novos Titãs (2ª)"
+  "tz-0532": "Novos Titãs (1ª)",
+  "tz-0544": "Jovens Titãs (2ª)"
 };
 
 })();
