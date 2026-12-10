@@ -19,8 +19,12 @@ const RUNTIME_FILES = {
 // HEAD first; never cache authentication, private data, or mutable branch reads.
 let runtimeSnapshot = null;
 
-async function runtimePayload(){
+async function runtimePayload(knownSha){
   const head = await getHead();
+  // A client may only revalidate the current public revision, never request historical data.
+  if(typeof knownSha === "string" && /^[a-f0-9]{40}$/.test(knownSha) && knownSha === head){
+    return {ok:true,sha:head,unchanged:true};
+  }
   if(runtimeSnapshot && runtimeSnapshot.head === head) return runtimeSnapshot.promise;
 
   const entry = {head,promise:null};
@@ -69,7 +73,7 @@ export default async function handler(req,res){
   if(String((req.query || {}).runtime || "") === "1"){
     res.setHeader("Cache-Control","no-store, max-age=0");
     try {
-      return res.status(200).json(await runtimePayload());
+      return res.status(200).json(await runtimePayload((req.query || {}).known_sha));
     } catch(error){
       console.error(error);
       return res.status(error.status || 500).json({
