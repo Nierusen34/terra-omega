@@ -33,5 +33,11 @@ jobs:
       - name: Test Smart Publish classifier
         run: node scripts/classify-publish.mjs --test
 
+      - name: Test GitHub commit integrity
+        run: node scripts/test-github-commit-files.mjs
+
+      - name: Test publication tracking
+        run: npm run test:publish-tracking
+
       - name: Run quality gate
         run: npm run test:quality
