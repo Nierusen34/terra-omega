@@ -2773,6 +2773,21 @@ function checkOrganizationEditorial(){
 }
 checkOrganizationEditorial();
 
+function checkSessionEditorial(){
+ const html=read("index.html"),js=read("js/session-editor.js"),api=read("api/session.js");
+ const panel=html.slice(html.indexOf('id="sessionEditorPanel"'),html.indexOf('id="timelineEditorPanel"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]),panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==4||new Set(tabs).size!==4||panels.length!==4||tabs.some(key=>!panels.includes(key))||
+ !js.includes("foundation.createDraftTracker(readForm)")||!js.includes("confirmLeave(close)")||
+ !js.includes("originalVisibility==='master'")||!js.includes("if(token!==epoch||!canEdit())return;")||
+ !js.includes("if(!canEdit())close();")||!js.includes("router.go('/universo/sessoes')")||
+ !api.includes('new Set(["public","spoiler","master"])')){
+ fail("Editorial: sessões, abas, rascunho, visibilidade ou proteção após logout");return;
+ }
+ pass("Editorial: sessões com quatro abas, prévia, Diário canônico e proteção de rascunhos privados");
+}
+checkSessionEditorial();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

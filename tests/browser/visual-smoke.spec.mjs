@@ -907,6 +907,7 @@ test("Registro de sessão e Backup independentes",async({page})=>{
   await page.evaluate(()=>window.TerraOmegaApp.sessionEditor.open(""));
   await expect(page.locator("#sessionEditorPanel")).toHaveClass(/show/);
   await page.locator("#sessionTitle").fill("Sessão de teste");
+  await page.locator("#sessionTab-narrative").click();
   await page.locator("#sessionSummary").fill("O grupo entrou no Dique.");
   await expect(page.locator("#sessionSaveBtn")).toBeEnabled();
   await page.evaluate(()=>window.TerraOmegaApp.sessionEditor.close());

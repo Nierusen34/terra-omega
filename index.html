@@ -1733,23 +1733,34 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div class="session-editor-panel" id="sessionEditorPanel" data-editorial-module="sessions" role="dialog" aria-modal="true" aria-labelledby="sessionEditorTitle">
 <div class="session-editor-card">
 <div class="session-editor-head">
-<h3 id="sessionEditorTitle">📓 Registrar sessão</h3>
-<button id="sessionEditorClose">✕</button>
+<div><div class="ew-session-eyebrow">EDITORIAL WORKSPACE · DIÁRIO</div><h3 id="sessionEditorTitle">📓 Registrar sessão</h3></div>
+<div class="ew-session-head-actions"><button id="sessionDiaryBtn" type="button">Voltar ao Diário</button><button id="sessionEditorClose" type="button" aria-label="Fechar editor de sessões">✕</button></div>
 </div>
-<div class="session-form-grid">
+<nav class="ew-session-tabs" data-ew-tablist aria-label="Seções da sessão"><button type="button" id="sessionTab-identity" data-ew-tab="identity">Identificação</button><button type="button" id="sessionTab-narrative" data-ew-tab="narrative">Narrativa</button><button type="button" id="sessionTab-relations" data-ew-tab="relations">Conexões</button><button type="button" id="sessionTab-access" data-ew-tab="access">Visibilidade</button></nav>
+<div class="ew-session-body">
+<section id="sessionSection-identity" data-ew-panel="identity"><div class="ew-session-preview"><small>RESUMO DO REGISTRO · PRÉVIA ADMINISTRATIVA</small><strong id="sessionPreviewTitle"></strong><div id="sessionPreviewDates"></div><span id="sessionPreviewAccess"></span><div id="sessionPreviewCounts"></div></div><div class="session-form-grid">
 <label>Título<input id="sessionTitle" type="text" maxlength="160" placeholder="Ex.: Ecos da Fenda"></label>
 <label>Data real<input id="sessionRealDate" type="date"></label>
 <label>Data no universo<input id="sessionWorldDate" type="text" maxlength="120" placeholder="Ex.: Janeiro de 2027"></label>
-<label>Visibilidade<select id="sessionVisibility"><option value="public">🌐 Público</option><option value="spoiler">⚠️ Spoiler</option><option value="master">🔒 Mestre</option></select><span class="field-note">Público aparece para todos. Spoiler some no Modo Jogador. Mestre é armazenado criptografado e só aparece ao editor autenticado.</span></label>
+</div></section>
+<section id="sessionSection-narrative" data-ew-panel="narrative"><div class="session-form-grid">
 <label class="session-wide">Resumo<textarea id="sessionSummary" rows="5" placeholder="O que aconteceu nesta sessão?"></textarea></label>
+<label class="session-wide">Consequências<textarea id="sessionConsequences" rows="4" placeholder="Uma consequência por linha"></textarea></label>
+</div></section>
+<section id="sessionSection-relations" data-ew-panel="relations"><p class="ew-session-note">Separe os nomes por vírgulas. As referências continuam vinculadas pelo Diário existente; não criam entidades automaticamente.</p><div class="session-form-grid">
 <label class="session-wide">Personagens<input id="sessionCharacters" type="text" placeholder="Tristan Queen, Riot, M'ark"></label>
 <label class="session-wide">Locais<input id="sessionLocations" type="text" placeholder="A Fenda, O Dique"></label>
-<label class="session-wide">Consequências<textarea id="sessionConsequences" rows="4" placeholder="Uma consequência por linha"></textarea></label>
+</div></section>
+<section id="sessionSection-access" data-ew-panel="access"><p class="ew-session-note">A visibilidade se aplica ao registro inteiro, incluindo resumo, consequências e vínculos. Spoiler é ocultação de interface; Mestre é armazenado no arquivo privado criptografado.</p><div class="session-form-grid">
+<label>Visibilidade<select id="sessionVisibility"><option value="public">🌐 Público</option><option value="spoiler">⚠️ Spoiler</option><option value="master">🔒 Mestre</option></select><span class="field-note">Público aparece para todos. Spoiler some no Modo Jogador. Mestre é armazenado criptografado e só aparece ao editor autenticado.</span></label>
+</div></section>
 </div>
+<div class="ew-session-footer"><div id="sessionDraftStatus" class="ew-status" role="status" aria-live="polite"></div><div id="sessionOperationStatus" class="ew-status" role="status" aria-live="polite"></div>
 <div class="session-editor-actions">
 <button id="sessionDeleteBtn" class="danger" type="button" hidden>🗑️ Apagar sessão</button>
-<button id="sessionCancelBtn">Cancelar</button>
-<button id="sessionSaveBtn" class="primary">💾 Registrar sessão</button>
+<button id="sessionCancelBtn" type="button">Cancelar</button>
+<button id="sessionSaveBtn" class="primary" type="button">💾 Registrar sessão</button>
+</div>
 </div>
 </div>
 </div>

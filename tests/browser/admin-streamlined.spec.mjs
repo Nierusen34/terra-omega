@@ -10,7 +10,9 @@ test("Administração enxuta preserva registro de sessões e conteúdo Mestre",a
  await page.evaluate(()=>{const a=window.TerraOmegaApp;a.masterWorkspace.close();a.sessionEditor.open("");});
  await expect(page.locator("#sessionEditorPanel")).toHaveClass(/show/);
  await page.locator("#sessionTitle").fill("Sessão de teste");
+ await page.locator("#sessionTab-narrative").click();
  await page.locator("#sessionSummary").fill("Registro de teste");
+ await page.locator("#sessionTab-access").click();
  await page.locator("#sessionVisibility").selectOption("master");
  await page.locator("#sessionSaveBtn").click();
  await expect.poll(()=>page.evaluate(()=>window.__sessionSaved?.title)).toBe("Sessão de teste");
@@ -228,4 +230,50 @@ test("Editor de organizações preserva rascunhos ao consultar o acervo e altern
  await page.evaluate(()=>{window.TerraOmegaApp.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
  await expect(modal).not.toHaveClass(/show/);
  await expect(page.locator("#organizationEditorSpoiler")).toHaveValue("");
+});
+
+
+test("Editor de sessões preserva rascunho, confirma saída de Mestre e limpa dados no logout",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true,visibility_system:"public-spoiler-master"});
+  a.backend.request=async(path,opts)=>{
+   if(path==="/api/session"&&opts?.method==="POST"){window.__savedEditorialSession=opts.body.session;return {session:{...opts.body.session,id:"private-editorial-test"}};}
+   return {content:{characters:{},master:{},graph:{nodes:[],edges:[]}},sessions:[],items:[]};
+  };
+  await a.adminLoader.load();
+  a.sessions.upsert({id:"private-editorial-test",title:"Registro privado de teste",visibility:"master",summary:"Texto reservado de teste",characters:[],locations:[],consequences:[]});
+  a.sessionEditor.open("private-editorial-test");
+ });
+ const panel=page.locator("#sessionEditorPanel");
+ await expect(page.locator("#sessionDraftStatus")).toHaveText("Sem alterações pendentes");
+ await page.locator("#sessionTitle").fill("Título revisado");
+ await expect(page.locator("#sessionPreviewTitle")).toHaveText("Título revisado");
+ await page.locator("#sessionTab-narrative").click();
+ await expect(page.locator("#sessionSummary")).toHaveValue("Texto reservado de teste");
+ await page.locator("#sessionSummary").fill("Texto privado revisado");
+ await page.locator("#sessionTab-access").click();
+ await page.locator("#sessionVisibility").selectOption("public");
+ await page.locator("#sessionSaveBtn").click();
+ await expect(page.getByRole("button",{name:"Confirmar mudança de visibilidade",exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.__savedEditorialSession)).toBeUndefined();
+ await page.getByRole("button",{name:"Confirmar mudança de visibilidade",exact:true}).click();
+ await expect(panel).not.toHaveClass(/show/);
+ expect(await page.evaluate(()=>window.__savedEditorialSession.visibility)).toBe("public");
+ expect(await page.evaluate(()=>window.__savedEditorialSession.summary)).toBe("Texto privado revisado");
+ await page.evaluate(()=>window.TerraOmegaApp.sessionEditor.openDraft({title:"Rascunho importado",summary:"Ainda não salvo",visibility:"master"}));
+ await expect(page.locator("#sessionDraftStatus")).toHaveText("Alterações não salvas");
+ await page.locator("#sessionDiaryBtn").click();
+ await expect(panel).toHaveClass(/show/);
+ await page.getByRole("button",{name:"Descartar e continuar",exact:true}).click();
+ await expect(panel).not.toHaveClass(/show/);
+ await expect(page.locator("#sub-tz-sessoes")).toHaveClass(/active/);
+ await page.evaluate(()=>window.TerraOmegaApp.sessionEditor.openDraft({title:"Segredo de teste",summary:"Privado",visibility:"master"}));
+ await page.evaluate(()=>{window.TerraOmegaApp.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
+ await expect(panel).not.toHaveClass(/show/);
+ await expect(page.locator("#sessionTitle")).toHaveValue("");
+ await expect(page.locator("#sessionSummary")).toHaveValue("");
+ await expect(page.locator("#sessionPreviewTitle")).toBeEmpty();
 });
