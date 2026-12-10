@@ -114,6 +114,24 @@ function syncState(compare,productionSha,headSha){
   return "development";
 }
 
+// Informational classification only. A dynamic file can also have an offline
+// or visibility implication; never use this label to bypass the checkpoint.
+function publicationScope(compare,head,productionSha){
+  if(head===productionSha && /^[a-f0-9]{40}$/i.test(head||""))return "synced";
+  if(compare?.status!=="ahead" || !Array.isArray(compare.files) ||
+     !compare.files.length || compare.files.length>=300 ||
+     Number(compare.total_commits||0)>=250)return "unknown";
+  const dynamic=new Set([
+    "data/content-overrides.js","data/character-overrides.js","data/character-meta.js",
+    "data/character-media.js","data/media-library.js","data/graph-overrides.js",
+    "data/organizations.js","data/sessions.js","data/timeline.js"
+  ]);
+  return compare.files.every(file=>
+    (file.status==="modified" && dynamic.has(file.filename)) ||
+    (["added","modified","removed"].includes(file.status) && /^data\/jlu-shared\/[^/]+\.enc\.json$/.test(file.filename))
+  ) ? "dynamic" : "checkpoint";
+}
+
 function escapeAttribute(value){
   return String(value)
     .replace(/&/g,"&amp;")
@@ -439,6 +457,7 @@ export default async function handler(req,res){
         production_sha:productionSha,
         deployment_env:String(process.env.VERCEL_ENV || ""),
         auto_deploy_paused:autoDeployPaused,
+        publication_scope:publicationScope(comparison,head,productionSha),
         sync:{
           state,
           ahead_by:Number(comparison && comparison.ahead_by || 0),
