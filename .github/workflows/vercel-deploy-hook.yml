@@ -9,8 +9,27 @@ permissions:
   contents: read
 
 jobs:
-  browser-jlu:
+  classify:
     if: contains(github.event.head_commit.message, '[vercel-hook]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.classify.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/classify-publish.mjs --test
+      - id: classify
+        run: node scripts/classify-publish.mjs
+
+  browser-jlu:
+    needs: classify
+    if: needs.classify.result == 'success' && needs.classify.outputs.mode != 'standard'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container:
@@ -35,8 +54,13 @@ jobs:
           retention-days: 3
 
   trigger-vercel:
-    needs: browser-jlu
-    if: contains(github.event.head_commit.message, '[vercel-hook]')
+    needs: [classify, browser-jlu]
+    if: >-
+      always() && !cancelled() &&
+      contains(github.event.head_commit.message, '[vercel-hook]') &&
+      needs.classify.result == 'success' &&
+      ((needs.classify.outputs.mode == 'standard' && needs.browser-jlu.result == 'skipped') ||
+       (needs.classify.outputs.mode == 'full' && needs.browser-jlu.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,6 +77,10 @@ jobs:
 
       # Official production path: GitHub Actions -> Vercel Deploy Hook.
       # The Vercel connector may also publish authorized checkpoints; this hook remains a supported production path.
+      - name: Confirm candidate is still main
+        run: |
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+
       - name: Trigger latest main deployment
         env:
           VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
