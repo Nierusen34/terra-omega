@@ -2817,6 +2817,20 @@ function checkGraphEditorial(){
 }
 checkGraphEditorial();
 
+function checkTaxonomyEditorial(){
+ const html=read("index.html"),js=read("js/taxonomy-manager.js"),api=read("api/character.js");
+ if(!html.includes('id="taxonomyManagerSearch"')||!html.includes('id="taxonomyManagerDraftStatus"')||
+ !js.includes("createDraftTracker(()=>draft)")||!js.includes("sourceSnapshot()!==sourceBaseline")||
+ !js.includes("if(isDirty())sourceConflict=true")||!js.includes("if(token!==epoch||!canEdit())return;")||
+ !js.includes('action:"update-taxonomy"')||!js.includes("LIMITS={nuclei:40,types:30,statuses:30,tags:80}")||
+ !api.includes('nuclei:{max:40')||!api.includes('types:{max:30,required:"other"')||
+ !api.includes('statuses:{max:30,required:"unknown"')||!api.includes('tags:{max:80')){
+ fail("Editorial: taxonomias, proteção de rascunho ou limites divergentes");return;
+ }
+ pass("Editorial: taxonomias com pesquisa, baseline, limites e categorias protegidas");
+}
+checkTaxonomyEditorial();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

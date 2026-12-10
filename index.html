@@ -519,7 +519,7 @@
   <div class="taxonomy-manager-card">
     <div class="taxonomy-manager-head">
       <div>
-        <div class="taxonomy-manager-eyebrow">ETAPA 11 · ORGANIZAÇÃO DO UNIVERSO</div>
+        <div class="taxonomy-manager-eyebrow">EDITORIAL WORKSPACE · CLASSIFICAÇÕES</div>
         <h3 id="taxonomyManagerTitle">🏷️ Taxonomias</h3>
       </div>
       <button id="taxonomyManagerClose" type="button" aria-label="Fechar">✕</button>
@@ -531,20 +531,25 @@
       <div class="taxonomy-system-chip"><strong>Fallbacks</strong><span>Outros / Desconhecido protegidos</span></div>
     </div>
 
-    <div id="taxonomyManagerTabs" class="taxonomy-manager-tabs"></div>
+    <div id="taxonomyManagerTabs" class="taxonomy-manager-tabs" role="tablist" aria-label="Tipos de classificação"></div>
+    <div class="ew-tax-body" id="taxonomyManagerBody" role="tabpanel" aria-labelledby="taxonomyTab-nuclei">
     <div id="taxonomyManagerHelp" class="taxonomy-manager-copy"></div>
 
     <div class="taxonomy-manager-toolbar">
-      <input id="taxonomyManagerNewLabel" type="text" maxlength="100" placeholder="Nova categoria">
+      <input id="taxonomyManagerNewLabel" type="text" maxlength="100" aria-label="Nome da nova categoria" placeholder="Nova categoria">
       <button id="taxonomyManagerAdd" type="button">＋ Adicionar</button>
     </div>
 
+    <div class="ew-tax-search"><input id="taxonomyManagerSearch" type="search" aria-label="Buscar classificação" placeholder="Buscar por nome ou ID" autocomplete="off"><span id="taxonomyManagerCount" aria-live="polite"></span></div>
     <div id="taxonomyManagerList" class="taxonomy-manager-list"></div>
-    <div id="taxonomyManagerStatus" class="taxonomy-manager-status" data-state="idle"></div>
+    </div>
+    <div class="ew-tax-footer"><div id="taxonomyManagerDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+    <div id="taxonomyManagerStatus" class="taxonomy-manager-status" data-state="idle" role="status" aria-live="polite"></div>
 
     <div class="taxonomy-manager-actions">
       <button id="taxonomyManagerCancel" type="button">Cancelar</button>
       <button id="taxonomyManagerSave" type="button" class="primary">💾 Salvar taxonomias</button>
+    </div>
     </div>
   </div>
 </div>

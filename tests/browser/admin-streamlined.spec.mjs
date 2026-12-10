@@ -357,3 +357,40 @@ test("Grafo editorial preserva rascunho entre modos, filtra relações e limpa a
  await expect(page.locator("#graphEditorDetail")).toBeEmpty();
  await expect(page.locator("#graphEditorList")).toBeEmpty();
 });
+
+
+test("Taxonomias preservam rascunho entre abas e bloqueiam sobrescrita externa",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true,taxonomy_manager_v2:true});
+  a.backend.request=async()=>({content:{characters:{},master:{},graph:{nodes:[],edges:[]}},items:[]});
+  await a.adminLoader.load();
+  window.TerraOmegaData.characterTaxonomy={nuclei:[{id:"alpha",label:"Núcleo Alfa"},{id:"beta",label:"Núcleo Beta"}],types:[{id:"other",label:"Outros"}],statuses:[{id:"unknown",label:"Desconhecido"}],tags:[],characters:{}};
+  await a.taxonomyManager.open();
+ });
+ await expect(page.locator("#taxonomyManagerDraftStatus")).toHaveText("Sem alterações pendentes");
+ await page.locator("#taxonomyManagerSearch").fill("nucleo beta");
+ await expect(page.locator("#taxonomyManagerList .taxonomy-manager-row")).toHaveCount(1);
+ await expect(page.locator("#taxonomyManagerList [data-up]")).toBeDisabled();
+ await page.locator("#taxonomyManagerSearch").fill("");
+ await page.locator("#taxonomyManagerList [data-label='0']").fill("Alfa revisado");
+ await page.locator("#taxonomyTab-types").click();
+ await expect(page.locator("#taxonomyManagerList [data-delete]")).toBeDisabled();
+ await page.locator("#taxonomyTab-nuclei").click();
+ await expect(page.locator("#taxonomyManagerList [data-label='0']")).toHaveValue("Alfa revisado");
+ await page.evaluate(()=>document.dispatchEvent(new CustomEvent("terra-omega:runtime-data-loaded")));
+ await expect(page.locator("#taxonomyManagerList [data-label='0']")).toHaveValue("Alfa revisado");
+ await page.evaluate(()=>{window.TerraOmegaData.characterTaxonomy.nuclei[0].label="Atualização externa";document.dispatchEvent(new CustomEvent("terra-omega:runtime-data-loaded"));});
+ await expect(page.locator("#taxonomyManagerSave")).toBeDisabled();
+ await expect(page.locator("#taxonomyManagerDraftStatus")).toContainText("atualizadas externamente");
+ await page.locator("#taxonomyManagerCancel").click();
+ await expect(page.locator("#confirmModal")).toHaveClass(/show/);
+ await page.locator("#confirmOk").click();
+ await expect(page.locator("#taxonomyManagerPanel")).not.toHaveClass(/show/);
+ await page.evaluate(()=>window.TerraOmegaApp.taxonomyManager.open());
+ await expect(page.locator("#taxonomyManagerList [data-label='0']")).toHaveValue("Atualização externa");
+ await expect(page.locator("#taxonomyManagerDraftStatus")).toHaveText("Sem alterações pendentes");
+});

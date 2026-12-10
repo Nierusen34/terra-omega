@@ -215,3 +215,34 @@
  #graphEditorModal .ew-graph-statusbar{padding:6px 12px}
  #graphEditorModal .ge-list-item{min-height:44px}
 }
+
+/* Stage 8: character classifications, independent of graph nuclei. */
+#taxonomyManagerPanel .taxonomy-manager-card{display:flex;flex-direction:column;max-height:92vh;max-height:92dvh;border-radius:var(--ew-radius);overflow:hidden}
+#taxonomyManagerPanel .taxonomy-manager-head,#taxonomyManagerPanel .taxonomy-manager-system,#taxonomyManagerPanel .taxonomy-manager-tabs{flex:none}
+#taxonomyManagerPanel .taxonomy-manager-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px}
+#taxonomyManagerPanel .taxonomy-kind-tab{flex:1 0 auto;font:500 13px/1.4 var(--ew-font);border-radius:var(--ew-radius);min-height:40px;text-transform:none}
+#taxonomyManagerPanel .taxonomy-kind-tab[aria-selected="true"]{border-color:var(--ew-accent);box-shadow:inset 0 -2px var(--ew-accent)}
+#taxonomyManagerPanel .ew-tax-body{min-height:0;overflow:auto;padding:6px 0 12px;overscroll-behavior:contain}
+#taxonomyManagerPanel .taxonomy-manager-copy{font:13px/1.5 var(--ew-font)}
+#taxonomyManagerPanel .taxonomy-manager-toolbar button{font:500 13px/1.4 var(--ew-font);text-transform:none;border-radius:var(--ew-radius)}
+#taxonomyManagerPanel .ew-tax-search{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 22px 10px}
+#taxonomyManagerPanel .ew-tax-search input{flex:1 1 180px;min-width:0;padding:8px;border:1px solid var(--ew-line)}
+#taxonomyManagerPanel .ew-tax-search span{font:12px/1.4 var(--ew-font);color:var(--ew-muted)}
+#taxonomyManagerPanel .taxonomy-manager-list{max-height:none;overflow:visible}
+#taxonomyManagerPanel .taxonomy-manager-meta{font:12px/1.4 var(--ew-font);overflow-wrap:anywhere}
+#taxonomyManagerPanel .taxonomy-manager-order button,#taxonomyManagerPanel .taxonomy-manager-delete{border-radius:var(--ew-radius);min-width:34px;min-height:34px}
+#taxonomyManagerPanel .ew-tax-footer{flex:none;border-top:1px solid var(--ew-line);background:var(--ew-surface);padding-top:8px}
+#taxonomyManagerPanel .ew-tax-footer .ew-status{padding:0 22px}
+#taxonomyManagerPanel .taxonomy-manager-status{font:12px/1.4 var(--ew-font);margin-top:5px;min-height:0}
+#taxonomyManagerPanel .taxonomy-manager-status:empty{display:none}
+#taxonomyManagerPanel .taxonomy-manager-actions button{font:500 13px/1.4 var(--ew-font);text-transform:none}
+@media(max-width:700px){
+ #taxonomyManagerPanel .taxonomy-manager-card{max-height:96vh;max-height:96dvh}
+ #taxonomyManagerPanel .taxonomy-manager-system{padding-block:6px;gap:4px}
+ #taxonomyManagerPanel .taxonomy-manager-tabs{padding:6px 12px}
+ #taxonomyManagerPanel .taxonomy-kind-tab{min-height:44px}
+ #taxonomyManagerPanel .taxonomy-manager-actions{flex-direction:row;padding:8px 12px;gap:6px}
+ #taxonomyManagerPanel .taxonomy-manager-actions button{flex:1 1 auto;width:auto;min-height:44px}
+ #taxonomyManagerPanel .taxonomy-manager-order button,#taxonomyManagerPanel .taxonomy-manager-delete{min-width:44px;min-height:44px}
+ #taxonomyManagerPanel .ew-tax-search{padding-inline:16px}
+}
