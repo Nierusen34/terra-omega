@@ -3183,10 +3183,8 @@ function renderLayoutEditor(root){
       event.preventDefault();
       event.stopPropagation();
 
-      // Real mouse/touch coordinates identify the intended node even when
-      // neighboring SVG hit circles overlap. Synthetic untrusted pointer
-      // events (used by accessibility/test clients) retain their explicit target.
-      var group=event.isTrusted?layoutPointerNode(svg,event,originalGroup):originalGroup;
+      // Resolve overlapping hit areas consistently for mouse and touch.
+      var group=layoutPointerNode(svg,event,originalGroup);
       var id=group.getAttribute("data-layout-node-id");
       if(quickRelationState.draft && quickRelationState.picking){
         selectQuickTarget(id);
