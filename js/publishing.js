@@ -100,8 +100,22 @@ function buildPayload(){
   };
 }
 
+// Ordinary content commits are not production checkpoints. Keep the legacy
+// Pages polling only for deployments that still explicitly use that flow.
+function shouldTrackDeployment(statusUrl){
+  if(!statusUrl) return false;
+  var config=(window.TerraOmegaConfig||{}).publishing||{};
+  if(config.deploymentStrategy!=='controlled-vercel-checkpoint') return true;
+  try{
+    var url=new URL(statusUrl,backend().endpoint('/'));
+    return url.origin===new URL(backend().endpoint('/')).origin &&
+      url.pathname==='/api/status' && url.searchParams.get('kind')==='vercel' &&
+      /^[a-f0-9]{40}$/i.test(url.searchParams.get('sha')||'');
+  }catch(error){return false;}
+}
+
 async function waitForDeployment(statusUrl){
-  if(!statusUrl) return null;
+  if(!shouldTrackDeployment(statusUrl)) return null;
   var b = backend();
   for(var attempt=0; attempt<35; attempt++){
     await new Promise(function(resolve){ setTimeout(resolve,2000); });
@@ -114,7 +128,7 @@ async function waitForDeployment(statusUrl){
 
 
 function trackDeployment(statusUrl){
-  if(!statusUrl) return;
+  if(!shouldTrackDeployment(statusUrl)) return;
   waitForDeployment(statusUrl)
     .then(function(ok){
       if(ok) document.dispatchEvent(new CustomEvent('terra-omega:static-deploy-synced'));
@@ -216,6 +230,7 @@ window.TerraOmegaApp.publishing = {
   close:closePanel,
   refresh:refresh,
   publish:publish,
+  shouldTrackDeployment:shouldTrackDeployment,
   waitForDeployment:waitForDeployment,
   trackDeployment:trackDeployment,
   isConfigured:function(){ var b=backend(); return !!(b && b.isConfigured()); }
