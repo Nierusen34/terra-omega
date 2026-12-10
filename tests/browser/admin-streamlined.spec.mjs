@@ -277,3 +277,54 @@ test("Editor de sessões preserva rascunho, confirma saída de Mestre e limpa da
  await expect(page.locator("#sessionSummary")).toHaveValue("");
  await expect(page.locator("#sessionPreviewTitle")).toBeEmpty();
 });
+
+
+test("Editor de eventos preserva chave cronológica, vínculo de sessão e rascunho privado",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true,timeline_event_editor:true,secure_master_timeline:true});
+  a.backend.request=async(path,opts)=>{
+   if(path==="/api/publish"&&opts?.body?.action==="timeline-event-upsert"){window.__timelineSaved=opts.body;return {event:opts.body.event};}
+   return {content:{characters:{},master:{},graph:{nodes:[],edges:[]}},sessions:[],items:[]};
+  };
+  await a.adminLoader.load();
+  const event={id:"editorial-test",source:"lore",title:"Evento privado",year:"Janeiro de 2027",sortKey:20270101,category:"current",visibility:"master",text:"Descrição reservada",characters:[],locations:[],teams:[]};
+  a.timeline.getEvent=id=>id==="editorial-test"?event:id==="session-test"?{id,source:"session",sessionId:"session-original"}:null;
+  a.timeline.upsertLore=()=>{};a.router.openTimelineEvent=()=>{};
+  a.runtimeData.refresh=async()=>{};
+  await a.timelineEditor.open("editorial-test");
+ });
+ const panel=page.locator("#timelineEditorPanel");
+ await expect(panel).toHaveClass(/show/);
+ await expect(page.locator("#timelineEditorDraftStatus")).toHaveText("Sem alterações pendentes");
+ await page.locator("#timelineTab-chronology").click();
+ await page.locator("#timelineEditorSortKey").fill("2027-04-11");
+ await expect(page.locator("#timelinePreviewSort")).toHaveText("20270411");
+ await page.locator("#timelineTab-narrative").click();
+ await page.locator("#timelineEditorText").fill("Descrição revisada");
+ await page.locator("#timelineTab-access").click();
+ await page.locator("#timelineEditorVisibility").selectOption("public");
+ await page.locator("#timelineEditorSave").click();
+ await expect(page.getByRole("button",{name:"Confirmar mudança de visibilidade",exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.__timelineSaved)).toBeUndefined();
+ await page.getByRole("button",{name:"Confirmar mudança de visibilidade",exact:true}).click();
+ await expect(panel).not.toHaveClass(/show/);
+ expect(await page.evaluate(()=>window.__timelineSaved.event)).toMatchObject({id:"editorial-test",sortKey:20270411,text:"Descrição revisada",visibility:"public"});
+ await page.evaluate(()=>window.TerraOmegaApp.timelineEditor.open("editorial-test"));
+ await page.locator("#timelineTab-narrative").click();
+ await page.locator("#timelineEditorText").fill("Rascunho privado");
+ await page.locator("#timelineEditorBack").click();
+ await expect(page.getByRole("button",{name:"Descartar e continuar",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Descartar e continuar",exact:true}).click();
+ await expect(panel).not.toHaveClass(/show/);
+ await page.evaluate(async()=>{const a=window.TerraOmegaApp;a.sessionEditor.open=id=>window.__linkedSession=id;await a.timelineEditor.open("session-test");});
+ expect(await page.evaluate(()=>window.__linkedSession)).toBe("session-original");
+ await page.evaluate(()=>window.TerraOmegaApp.timelineEditor.open("editorial-test"));
+ await page.evaluate(()=>{window.TerraOmegaApp.backend.isAuthenticated=()=>false;document.dispatchEvent(new CustomEvent("terra-omega:auth-changed"));});
+ await expect(panel).not.toHaveClass(/show/);
+ await expect(page.locator("#timelineEditorText")).toHaveValue("");
+ await expect(page.locator("#timelinePreviewTitle")).toBeEmpty();
+});

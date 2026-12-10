@@ -2788,6 +2788,22 @@ function checkSessionEditorial(){
 }
 checkSessionEditorial();
 
+function checkTimelineEditorial(){
+ const html=read("index.html"),js=read("js/timeline-editor.js");
+ const panel=html.slice(html.indexOf('id="timelineEditorPanel"'),html.indexOf('id="organizationEditorModal"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]),panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==5||new Set(tabs).size!==5||panels.length!==5||tabs.some(key=>!panels.includes(key))||
+ !js.includes("foundation.createDraftTracker(readForm)")||!js.includes('originalVisibility==="master"')||
+ !js.includes('event.source==="session"')||!js.includes("sessionEditor.open(event.sessionId)")||
+ !js.includes('action:"timeline-event-upsert",id:payload.id')||
+ !js.includes("clearLocalDrafts(previous)")||!js.includes("if(token!==epoch||!canEdit())return;")||
+ !js.includes("openTimelineEvent(result.event.id")||!panel.includes("timelinePreviewSort")){
+ fail("Editorial: cronologia, abas, IDs, eventos de sessão ou proteção privada");return;
+ }
+ pass("Editorial: Linha do Tempo com cinco abas, prévia de ordem e IDs preservados");
+}
+checkTimelineEditorial();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

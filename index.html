@@ -1772,35 +1772,37 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div class="timeline-editor-eyebrow">EDITOR DE EVENTOS · LINHA DO TEMPO</div>
 <h3 id="timelineEditorHeading">＋ Novo evento</h3>
 </div>
-<button id="timelineEditorClose" type="button">✕</button>
+<div class="ew-session-head-actions"><button id="timelineEditorBack" type="button">Voltar à cronologia</button><button id="timelineEditorClose" type="button" aria-label="Fechar editor de eventos">✕</button></div>
 </div>
-<div class="session-form-grid">
-<label>Título opcional<input id="timelineEditorTitleText" type="text" maxlength="180" placeholder="Ex.: Crise do Leviatã"></label>
-<label>Data exibida / período<input id="timelineEditorYear" type="text" maxlength="120" placeholder="Ex.: 4 Jan 2027, 2028 ou Era Antiga"></label>
-<label>Ordem cronológica<input id="timelineEditorSortKey" type="text" maxlength="16" placeholder="Ex.: 2027-01-04 ou 20270104"><span class="field-note">Define onde o evento entra na cronologia. Para períodos antigos, números menores podem ser usados.</span></label>
+<nav class="ew-session-tabs" data-ew-tablist aria-label="Seções do evento"><button type="button" id="timelineTab-identity" data-ew-tab="identity">Identificação</button><button type="button" id="timelineTab-chronology" data-ew-tab="chronology">Cronologia</button><button type="button" id="timelineTab-narrative" data-ew-tab="narrative">Acontecimento</button><button type="button" id="timelineTab-relations" data-ew-tab="relations">Conexões</button><button type="button" id="timelineTab-access" data-ew-tab="access">Visibilidade</button></nav>
+<div class="ew-session-body">
+<section id="timelineSection-identity" data-ew-panel="identity"><div class="ew-session-preview"><small>PRÉVIA ADMINISTRATIVA DO EVENTO</small><strong id="timelinePreviewTitle"></strong><div id="timelinePreviewDate"></div><div id="timelinePreviewCategory"></div><div id="timelinePreviewAccess"></div></div><div id="timelineEditorPermalink" class="timeline-editor-permalink">O ID permanente e o link serão criados automaticamente.</div><div class="session-form-grid"><label>Título opcional<input id="timelineEditorTitleText" type="text" maxlength="180" placeholder="Ex.: Crise do Leviatã"></label>
 <label>Camada<select id="timelineEditorCategory">
 <option value="history">📜 História</option>
 <option value="pre-campaign">⏳ Pré-Campanha</option>
 <option value="campaign">🎲 Campanha</option>
 <option value="current" selected>📡 Atualidade</option>
 <option value="future">⌛ Futuro</option>
-</select></label>
-<label>Visibilidade<select id="timelineEditorVisibility">
+</select></label></div></section>
+<section id="timelineSection-chronology" data-ew-panel="chronology"><p class="ew-session-note">A data exibida é livre. A chave numérica determina a posição na cronologia, independentemente do texto.</p><div class="session-form-grid"><label>Data exibida / período<input id="timelineEditorYear" type="text" maxlength="120" placeholder="Ex.: 4 Jan 2027, 2028 ou Era Antiga"></label>
+<label>Ordem cronológica<input id="timelineEditorSortKey" type="text" maxlength="16" placeholder="Ex.: 2027-01-04 ou 20270104"><span class="field-note">Define onde o evento entra na cronologia. Para períodos antigos, números menores podem ser usados.</span></label></div><div class="ew-session-preview ew-timeline-sort-preview"><small>CHAVE DE ORDENAÇÃO CALCULADA</small><strong id="timelinePreviewSort"></strong><div id="timelinePreviewSortNote"></div></div></section>
+<section id="timelineSection-narrative" data-ew-panel="narrative"><div class="session-form-grid"><label class="session-wide">Descrição<textarea id="timelineEditorText" rows="6" maxlength="12000" placeholder="O que aconteceu neste evento?"></textarea></label></div></section>
+<section id="timelineSection-relations" data-ew-panel="relations"><p class="ew-session-note">Separe referências por vírgulas. Os vínculos não criam novos registros nem alteram o Grafo automaticamente.</p><div class="session-form-grid"><label class="session-wide">Personagens relacionados<input id="timelineEditorCharacters" type="text" placeholder="Tristan Queen, Riot, M'ark"></label>
+<label class="session-wide">Locais relacionados<input id="timelineEditorLocations" type="text" placeholder="Vanguard Bay, O Dique, Gotham City"></label>
+<label class="session-wide">Equipes relacionadas<input id="timelineEditorTeams" type="text" placeholder="Liga da Justiça, Titãs"></label></div></section>
+<section id="timelineSection-access" data-ew-panel="access"><p class="ew-session-note">Spoiler é ocultação de interface; Mestre armazena o evento inteiro no cofre privado. Não inclua segredos em registros públicos ou spoiler.</p><div class="session-form-grid"><label>Visibilidade<select id="timelineEditorVisibility">
 <option value="public">🌐 Público</option>
 <option value="spoiler">⚠️ Spoiler</option>
 <option value="master">🔒 Mestre</option>
-</select><span class="field-note">Mestre é removido do arquivo público e salvo criptografado no cofre privado.</span></label>
-<label class="session-wide">Descrição<textarea id="timelineEditorText" rows="6" maxlength="12000" placeholder="O que aconteceu neste evento?"></textarea></label>
-<label class="session-wide">Personagens relacionados<input id="timelineEditorCharacters" type="text" placeholder="Tristan Queen, Riot, M'ark"></label>
-<label class="session-wide">Locais relacionados<input id="timelineEditorLocations" type="text" placeholder="Vanguard Bay, O Dique, Gotham City"></label>
-<label class="session-wide">Equipes relacionadas<input id="timelineEditorTeams" type="text" placeholder="Liga da Justiça, Titãs"></label>
+</select><span class="field-note">Mestre é removido do arquivo público e salvo criptografado no cofre privado.</span></label></div></section>
 </div>
-<div id="timelineEditorPermalink" class="timeline-editor-permalink">O ID permanente e o link serão criados automaticamente.</div>
-<div id="timelineEditorStatus" class="timeline-editor-status" data-state="idle"></div>
+<div class="ew-session-footer"><div id="timelineEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+<div id="timelineEditorStatus" class="timeline-editor-status" role="status" aria-live="polite" data-state="idle"></div>
 <div class="session-editor-actions">
 <button id="timelineEditorDelete" class="danger" type="button" hidden>🗑️ Excluir evento</button>
 <button id="timelineEditorCancel" type="button">Cancelar</button>
 <button id="timelineEditorSave" class="primary" type="button">💾 Criar evento</button>
+</div>
 </div>
 </div>
 </div>

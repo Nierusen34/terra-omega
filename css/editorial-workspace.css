@@ -161,29 +161,36 @@
 }
 
 /* Stage 5: session editor uses the existing Diary as collection. */
-#sessionEditorPanel .session-editor-card{display:flex;flex-direction:column;overflow:hidden;padding:0;max-height:92vh;max-height:92dvh;border-radius:var(--ew-radius)}
-#sessionEditorPanel .session-editor-head{flex:none;padding:14px 18px;margin:0;gap:8px}
-#sessionEditorPanel .ew-session-eyebrow{font:10px/1.4 var(--ew-font);letter-spacing:.6px;color:var(--ew-muted);margin-bottom:4px}
-#sessionEditorPanel .ew-session-head-actions{display:flex;align-items:center;gap:8px}
-#sessionEditorPanel .ew-session-head-actions button{font:500 13px/1.4 var(--ew-font);min-height:40px;padding:6px 9px;border:1px solid var(--ew-line);border-radius:var(--ew-radius)}
-#sessionEditorPanel .ew-session-tabs{flex:none;padding:8px 18px;border-bottom:1px solid var(--ew-line);overflow-x:auto}
-#sessionEditorPanel .ew-session-tabs button{flex-shrink:0}
-#sessionEditorPanel .ew-session-body{overflow:auto;min-height:0;padding:16px 18px;overscroll-behavior:contain}
-#sessionEditorPanel .session-form-grid label{font:500 13px/1.5 var(--ew-font);letter-spacing:0;text-transform:none;min-width:0}
-#sessionEditorPanel .session-form-grid textarea{resize:vertical;min-height:110px}
-#sessionEditorPanel .ew-session-note,#sessionEditorPanel .field-note{font:13px/1.5 var(--ew-font);color:var(--ew-muted);margin:0 0 12px}
-#sessionEditorPanel .ew-session-preview{border:1px solid var(--ew-line);border-radius:var(--ew-radius);background:var(--ew-input);padding:12px;margin-bottom:16px;display:grid;gap:5px;overflow-wrap:anywhere;font:13px/1.5 var(--ew-font)}
-#sessionEditorPanel .ew-session-preview small{font-size:10px;letter-spacing:.5px;color:var(--ew-muted)}
-#sessionEditorPanel .ew-session-preview strong{font:600 19px/1.4 var(--ew-font);color:var(--ew-accent)}
-#sessionEditorPanel #sessionPreviewAccess{color:var(--ew-muted)}
-#sessionEditorPanel .ew-session-footer{flex:none;padding:10px 18px 14px;background:var(--ew-surface);border-top:1px solid var(--ew-line)}
-#sessionEditorPanel #sessionOperationStatus:empty{display:none}
-#sessionEditorPanel .session-editor-actions{margin-top:8px;flex-wrap:wrap;gap:8px}
-#sessionEditorPanel #sessionDeleteBtn{margin-inline-end:auto}
+:is(#sessionEditorPanel,#timelineEditorPanel) .session-editor-card{display:flex;flex-direction:column;overflow:hidden;padding:0;max-height:92vh;max-height:92dvh;border-radius:var(--ew-radius)}
+:is(#sessionEditorPanel,#timelineEditorPanel) .session-editor-head{flex:none;padding:14px 18px;margin:0;gap:8px}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-eyebrow{font:10px/1.4 var(--ew-font);letter-spacing:.6px;color:var(--ew-muted);margin-bottom:4px}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-head-actions{display:flex;align-items:center;gap:8px}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-head-actions button{font:500 13px/1.4 var(--ew-font);min-height:40px;padding:6px 9px;border:1px solid var(--ew-line);border-radius:var(--ew-radius)}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-tabs{flex:none;padding:8px 18px;border-bottom:1px solid var(--ew-line);overflow-x:auto}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-tabs button{flex-shrink:0}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-body{overflow:auto;min-height:0;padding:16px 18px;overscroll-behavior:contain}
+:is(#sessionEditorPanel,#timelineEditorPanel) .session-form-grid label{font:500 13px/1.5 var(--ew-font);letter-spacing:0;text-transform:none;min-width:0}
+:is(#sessionEditorPanel,#timelineEditorPanel) .session-form-grid textarea{resize:vertical;min-height:110px}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-note,:is(#sessionEditorPanel,#timelineEditorPanel) .field-note{font:13px/1.5 var(--ew-font);color:var(--ew-muted);margin:0 0 12px}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-preview{border:1px solid var(--ew-line);border-radius:var(--ew-radius);background:var(--ew-input);padding:12px;margin-bottom:16px;display:grid;gap:5px;overflow-wrap:anywhere;font:13px/1.5 var(--ew-font)}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-preview small{font-size:10px;letter-spacing:.5px;color:var(--ew-muted)}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-preview strong{font:600 19px/1.4 var(--ew-font);color:var(--ew-accent)}
+:is(#sessionEditorPanel,#timelineEditorPanel) #sessionPreviewAccess{color:var(--ew-muted)}
+:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-footer{flex:none;padding:10px 18px 14px;background:var(--ew-surface);border-top:1px solid var(--ew-line)}
+:is(#sessionEditorPanel,#timelineEditorPanel) #sessionOperationStatus:empty{display:none}
+:is(#sessionEditorPanel,#timelineEditorPanel) .session-editor-actions{margin-top:8px;flex-wrap:wrap;gap:8px}
+:is(#sessionEditorPanel,#timelineEditorPanel) #sessionDeleteBtn{margin-inline-end:auto}
 @media(max-width:640px){
- #sessionEditorPanel .session-editor-card{max-height:96vh;max-height:96dvh}
- #sessionEditorPanel .session-editor-head,#sessionEditorPanel .ew-session-body,#sessionEditorPanel .ew-session-footer{padding-inline:12px}
- #sessionEditorPanel .ew-session-tabs{padding:6px 12px;flex-wrap:nowrap}
- #sessionEditorPanel .session-form-grid{grid-template-columns:minmax(0,1fr)}
- #sessionEditorPanel .session-editor-actions button{flex:1 1 auto;min-height:44px}
+ :is(#sessionEditorPanel,#timelineEditorPanel) .session-editor-card{max-height:96vh;max-height:96dvh}
+ :is(#sessionEditorPanel,#timelineEditorPanel) .session-editor-head,:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-body,:is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-footer{padding-inline:12px}
+ :is(#sessionEditorPanel,#timelineEditorPanel) .ew-session-tabs{padding:6px 12px;flex-wrap:nowrap}
+ :is(#sessionEditorPanel,#timelineEditorPanel) .session-form-grid{grid-template-columns:minmax(0,1fr)}
+ :is(#sessionEditorPanel,#timelineEditorPanel) .session-editor-actions button{flex:1 1 auto;min-height:44px}
 }
+
+/* Stage 6: chronology-specific controls on the shared narrative shell. */
+#timelineEditorPanel .ew-timeline-sort-preview{margin:16px 0 0}
+#timelineEditorPanel .timeline-editor-permalink{margin:0 0 12px;overflow-wrap:anywhere}
+#timelineEditorPanel .timeline-editor-status{font:12px/1.4 var(--ew-font);min-height:0;margin-top:5px}
+#timelineEditorPanel .timeline-editor-status:empty{display:none}
+#timelineEditorPanel #timelineEditorDelete{margin-inline-end:auto}
