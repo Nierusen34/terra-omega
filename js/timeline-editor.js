@@ -87,12 +87,9 @@ function setBusy(value){
   updateDraft();
 }
 function confirmLeave(next){
-  if(busy)return;
-  if(!isOpen()||!draft||!draft.isDirty()){next();return;}
   var token=epoch;
-  showConfirm("Descartar alterações não salvas?","O rascunho deste evento será descartado. Os registros já salvos permanecem intactos.",function(){
-    if(token===epoch&&isOpen()&&!busy&&canEdit())next();
-  },"Descartar e continuar");
+  foundation.confirmDiscard({busy:busy,dirty:!!(isOpen()&&draft&&draft.isDirty()),next:next,
+    valid:()=>token===epoch&&isOpen()&&!busy&&canEdit()});
 }
 function requestClose(){confirmLeave(close);}
 function returnTimeline(){confirmLeave(function(){close();var r=window.TerraOmegaApp.router;if(r&&r.go)r.go("/universo/linha-do-tempo");});}
@@ -307,10 +304,8 @@ function setup(){
   if(saveBtn) saveBtn.addEventListener("click",save);
   if(deleteBtn) deleteBtn.addEventListener("click",function(){ if(currentId) deleteEvent(currentId); });
   tabs=foundation.createTabs(panel,"identity");
-  var tablist=panel.querySelector("[data-ew-tablist]");
-  function resetScroll(){panel.querySelector(".ew-session-body").scrollTop=0;}
-  tablist.addEventListener("click",resetScroll);
-  tablist.addEventListener("keydown",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))resetScroll();});
+  foundation.bindTabScroll(panel,".ew-session-body");
+  foundation.bindCentralReturn(panel,confirmLeave,close);
   el("timelineEditorBack").addEventListener("click",returnTimeline);
   panel.addEventListener("input",()=>{updatePreview();updateDraft();});
   panel.addEventListener("change",()=>{updatePreview();updateDraft();});

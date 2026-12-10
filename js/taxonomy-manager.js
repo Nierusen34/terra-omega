@@ -125,14 +125,11 @@ function setBusy(value){
   el("taxonomyManagerSave").textContent=value?"Salvando…":"💾 Salvar taxonomias";
   updateDraftStatus();
 }
-function requestClose(){
-  if(busy)return;
-  if(!isDirty()){close();return;}
+function confirmLeave(next){
   var token=epoch;
-  showConfirm("Descartar alterações não salvas?","As alterações nas classificações e os nomes ainda não adicionados serão descartados. Os dados já salvos permanecerão intactos.",function(){
-    if(token===epoch&&isOpen()&&!busy&&canEdit())close();
-  },"Descartar e continuar");
+  foundation.confirmDiscard({busy:busy,dirty:isDirty(),next:next,valid:()=>token===epoch&&isOpen()&&!busy&&canEdit()});
 }
+function requestClose(){confirmLeave(close);}
 function selectKind(kind,focus){
   if(busy||!DEFINITIONS[kind])return;
   pendingLabels[activeKind]=el("taxonomyManagerNewLabel").value;
@@ -328,7 +325,7 @@ function setup(){
   input.addEventListener("input",function(){pendingLabels[activeKind]=input.value;updateDraftStatus();});
   el("taxonomyManagerSearch").addEventListener("input",renderList);
   el("taxonomyManagerTabs").addEventListener("keydown",function(e){var keys=Object.keys(DEFINITIONS),i=keys.indexOf(activeKind),next;if(e.key==="ArrowRight")next=keys[(i+1)%keys.length];else if(e.key==="ArrowLeft")next=keys[(i+keys.length-1)%keys.length];else if(e.key==="Home")next=keys[0];else if(e.key==="End")next=keys[keys.length-1];else return;e.preventDefault();selectKind(next,true);});
-  var panel=el("taxonomyManagerPanel");panel.addEventListener("click",function(e){if(e.target===panel)requestClose();});
+  var panel=el("taxonomyManagerPanel");foundation.bindCentralReturn(panel,confirmLeave,close);panel.addEventListener("click",function(e){if(e.target===panel)requestClose();});
   panel.addEventListener("keydown",function(e){if(e.key==="Escape"&&panel.contains(document.activeElement))requestClose();});
   document.addEventListener("terra-omega:runtime-data-loaded",refreshFromSource);
   document.addEventListener("terra-omega:auth-changed",function(){

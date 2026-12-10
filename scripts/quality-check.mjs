@@ -2831,6 +2831,16 @@ function checkTaxonomyEditorial(){
 }
 checkTaxonomyEditorial();
 
+function checkEditorialNavigation(){
+ const html=read("index.html"),foundation=read("js/admin-foundation.js");
+ const modules=[...html.matchAll(/data-ew-central="([^"]+)"/g)].map(m=>m[1]);
+ if(modules.length!==6||new Set(modules).size!==6||!foundation.includes("function confirmDiscard")||!foundation.includes("function returnToCentral")){
+   fail("Editorial: retornos e confirmação compartilhada");return;
+ }
+ pass("Editorial: seis retornos à Central e guard de descarte compartilhado");
+}
+checkEditorialNavigation();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

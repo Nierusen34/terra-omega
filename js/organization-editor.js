@@ -9,7 +9,7 @@ var showToast=core.showToast;
 var showConfirm=core.showConfirm;
 var currentId="";
 var creating=false;
-var tabs=null,draft=null,busy=false,epoch=0,confirmPending=false;
+var tabs=null,draft=null,busy=false,epoch=0;
 var foundation=window.TerraOmegaApp.adminFoundation;
 
 function el(id){return document.getElementById(id);}
@@ -112,15 +112,9 @@ function setBusy(value){
 function isOpen(){return el("organizationEditorModal").classList.contains("show");}
 function canEdit(){var b=backend();return !!(b&&b.isAuthenticated&&b.isAuthenticated());}
 function confirmLeave(next){
-  if(busy||confirmPending)return;
-  if(!isOpen()||!draft||!draft.isDirty()){next();return;}
   var token=epoch;
-  confirmPending=true;
-  showConfirm("Descartar alterações não salvas?","As alterações desta organização serão perdidas. Os registros já salvos permanecerão intactos.",function(){
-    confirmPending=false;if(token===epoch&&isOpen()&&!busy&&canEdit())next();
-  },"Descartar e continuar");
-  // The shared confirmation modal owns cancellation. Clear the local lock when it closes.
-  confirmPending=false;
+  foundation.confirmDiscard({busy:busy,dirty:!!(isOpen()&&draft&&draft.isDirty()),next:next,
+    valid:()=>token===epoch&&isOpen()&&!busy&&canEdit()});
 }
 function selectTab(key){
   tabs.select(key,false);
@@ -338,9 +332,8 @@ function setup(){
   var modal=el("organizationEditorModal");
   if(!modal)return;
   tabs=foundation.createTabs(modal,"identity");
-  var tablist=modal.querySelector("[data-ew-tablist]");
-  tablist.addEventListener("click",()=>{modal.querySelector(".organization-editor-scroll").scrollTop=0;});
-  tablist.addEventListener("keydown",event=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(event.key))modal.querySelector(".organization-editor-scroll").scrollTop=0;});
+  foundation.bindTabScroll(modal,".organization-editor-scroll");
+  foundation.bindCentralReturn(modal,confirmLeave,close);
   el("organizationEditorSearch").addEventListener("input",renderList);
   el("organizationEditorToggleList").addEventListener("click",()=>setListExpanded(el("organizationEditorSidebar").hidden));
   el("organizationEditorClose").addEventListener("click",requestClose);

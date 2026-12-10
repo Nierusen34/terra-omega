@@ -154,6 +154,33 @@ function setEditorialStatus(node,state,message){
   return true;
 }
 
+// Shared navigation and confirmation; editors own their draft, auth and lifecycle.
+function confirmDiscard(options){
+  if(options.busy)return false;
+  if(!options.dirty){options.next();return true;}
+  window.TerraOmegaCore.showConfirm("Descartar alterações não salvas?",options.message||
+    "As alterações não salvas serão descartadas. Os dados já salvos permanecerão intactos.",function(){
+    if(options.valid())options.next();
+  },"Descartar e continuar");
+  return false;
+}
+function returnToCentral(close){
+  var app=window.TerraOmegaApp,b=app.backend;
+  if(!b||!b.isAuthenticated||!b.isAuthenticated())return;
+  close();
+  if(app.adminPanel&&app.adminPanel.open)app.adminPanel.open();
+}
+function bindCentralReturn(root,leave,close){
+  var button=root.querySelector("[data-ew-central]");
+  if(button)button.addEventListener("click",function(){leave(function(){returnToCentral(close);});});
+}
+function bindTabScroll(root,bodySelector){
+  var list=root.querySelector("[data-ew-tablist]"),body=root.querySelector(bodySelector);
+  if(!list||!body)return;
+  function reset(){body.scrollTop=0;}
+  list.addEventListener("click",reset);
+  list.addEventListener("keydown",function(e){if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))reset();});
+}
 window.TerraOmegaApp.adminFoundation={
   normalize:normalize,
   slugify:slugify,
@@ -162,7 +189,11 @@ window.TerraOmegaApp.adminFoundation={
   filterRows:filterRows,
   createTabs:createTabs,
   createDraftTracker:createDraftTracker,
-  setEditorialStatus:setEditorialStatus
+  setEditorialStatus:setEditorialStatus,
+  confirmDiscard:confirmDiscard,
+  returnToCentral:returnToCentral,
+  bindCentralReturn:bindCentralReturn,
+  bindTabScroll:bindTabScroll
 };
 
 document.dispatchEvent(new CustomEvent("terra-omega:admin-foundation-ready"));

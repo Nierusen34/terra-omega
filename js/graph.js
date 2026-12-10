@@ -2708,14 +2708,12 @@ function graphPrivateTransitions(){
   return editorDraft.nodes.some(n=>editorOriginalMaster.has("node:"+n.id)&&normalizeVisibility(n.visibility)!=="master")||
     editorDraft.edges.some(e=>editorOriginalMaster.has("edge:"+e.id)&&normalizeVisibility(e.visibility)!=="master");
 }
-function requestGraphClose(){
-  if(editorBusy)return;
-  if(!graphDraftDirty()){closeGraphEditor();return;}
+function confirmGraphLeave(next){
   var request=editorOpenRequest;
-  showConfirm("Descartar alterações não salvas?","O rascunho de entidades, relações, núcleos e posições será descartado. O grafo já salvo continuará intacto.",function(){
-    if(request===editorOpenRequest&&!editorBusy&&graphEditorOpen())closeGraphEditor();
-  },"Descartar e continuar");
+  window.TerraOmegaApp.adminFoundation.confirmDiscard({busy:editorBusy,dirty:graphDraftDirty(),next:next,
+    valid:()=>request===editorOpenRequest&&!editorBusy&&graphEditorOpen()&&canEdit()});
 }
+function requestGraphClose(){confirmGraphLeave(closeGraphEditor);}
 function setGraphEditorMode(mode,id,relationFilter){
   if(!editorDraft||editorBusy)return;
   editorMode=["nodes","edges","nuclei","layout"].includes(mode)?mode:"nodes";
@@ -3857,6 +3855,7 @@ function resetDraft(){
 function setupGraphEditor(){
   var modal=document.getElementById("graphEditorModal");
   if(modal) modal.addEventListener("click",function(event){ if(event.target===modal) requestGraphClose(); });
+  modal.querySelector("[data-ew-central]").addEventListener("click",()=>confirmGraphLeave(()=>window.TerraOmegaApp.adminFoundation.returnToCentral(closeGraphEditor)));
 
   var tablist=modal.querySelector(".graph-editor-tabs");
   var buttons=Array.from(tablist.querySelectorAll("[data-ge-tab]"));

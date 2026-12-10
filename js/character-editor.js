@@ -240,9 +240,9 @@ function refreshCardPortrait(){
 function confirmLeave(next){
   if(editorBusy){showToast('Aguarde a operação em andamento.','warning');return;}
   var epoch=editorEpoch;
-  if(!anyDirty()){next();return;}
-  showConfirm('Descartar alterações não salvas?','As alterações pendentes da ficha ou do retrato serão perdidas. O que já foi salvo continuará preservado.',
-    function(){if(epoch===editorEpoch&&!editorBusy)next();},'Descartar e continuar');
+  window.TerraOmegaApp.adminFoundation.confirmDiscard({dirty:anyDirty(),busy:editorBusy,
+    valid:()=>epoch===editorEpoch&&!editorBusy&&backend()?.isAuthenticated(),next:next,
+    message:'As alterações pendentes da ficha ou do retrato serão perdidas. O que já foi salvo continuará preservado.'});
 }
 function requestClose(){confirmLeave(close);}
 function refreshMediaDrafts(){
@@ -817,6 +817,10 @@ async function loadExistingSecrets(name){
 }
 
 async function open(name){
+  if(el('characterEditorPanel').classList.contains('show')){
+    if(!createMode&&currentName===name)return;
+    confirmLeave(()=>{close();open(name);});return;
+  }
   var b = backend();
   if(!b || !b.isConfigured() || !b.isAuthenticated()){
     showToast('Entre como editor para editar personagens.','warning',5000);
@@ -871,6 +875,7 @@ async function open(name){
 }
 
 function openCreate(prefill){
+  if(el('characterEditorPanel').classList.contains('show')){confirmLeave(()=>{close();openCreate(prefill);});return;}
   var b = backend();
   if(!b || !b.isConfigured() || !b.isAuthenticated()){
     showToast('Entre como editor para criar personagens.','warning',5000);
@@ -1283,10 +1288,8 @@ function setup(){
   if(el('characterEditorRemovePortraitBtn')) el('characterEditorRemovePortraitBtn').addEventListener('click',removePortrait);
   if(el('characterEditorGraphBtn')) el('characterEditorGraphBtn').addEventListener('click',openGraph);
   editorTabs=window.TerraOmegaApp.adminFoundation.createTabs(panel,'basic');
-  var tablist=panel.querySelector('[data-ew-tablist]');
-  function resetTabScroll(){panel.querySelector('.ew-character-body').scrollTop=0;}
-  tablist.addEventListener('click',resetTabScroll);
-  tablist.addEventListener('keydown',function(event){if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key))resetTabScroll();});
+  window.TerraOmegaApp.adminFoundation.bindTabScroll(panel,'.ew-character-body');
+  window.TerraOmegaApp.adminFoundation.bindCentralReturn(panel,confirmLeave,close);
   el('characterEditorMediaDiscardBtn').addEventListener('click',discardMediaDrafts);
   panel.addEventListener('input',function(){refreshCardPreview();refreshDraftIndicator();});
   panel.addEventListener('change',function(){refreshCardPreview();refreshDraftIndicator();});

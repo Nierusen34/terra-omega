@@ -246,3 +246,9 @@
  #taxonomyManagerPanel .taxonomy-manager-order button,#taxonomyManagerPanel .taxonomy-manager-delete{min-width:44px;min-height:44px}
  #taxonomyManagerPanel .ew-tax-search{padding-inline:16px}
 }
+
+/* Stage 9: common return to the administrative hub. */
+[data-editorial-module] .ew-return-central{font:500 13px/1.4 var(--ew-font);color:var(--ew-muted);border:1px solid var(--ew-line);border-radius:var(--ew-radius);padding:8px 10px;min-height:40px;background:var(--ew-surface);cursor:pointer;text-transform:none}
+[data-editorial-module] .ew-return-central:hover{color:var(--ew-accent);border-color:var(--ew-accent)}
+#organizationEditorModal .organization-editor-actions{flex-wrap:wrap}
+@media(max-width:700px){[data-editorial-module] .ew-return-central{min-height:44px}#taxonomyManagerPanel .taxonomy-manager-actions{flex-wrap:wrap}}
