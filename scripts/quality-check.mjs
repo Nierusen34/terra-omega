@@ -2610,6 +2610,37 @@ async function checkRuntimeRevisionCache(){
 }
 await checkRuntimeRevisionCache();
 
+function checkSmartPublishDashboard(){
+  const api=read("api/publish.js"),html=read("index.html"),panel=read("js/admin-panel.js");
+  const source=api.slice(api.indexOf("function publicationScope("),api.indexOf("function escapeAttribute("));
+  const scope=new Function(source+"return publicationScope;")();
+  const head="a".repeat(40),prod="b".repeat(40);
+  const m=filename=>({status:"modified",filename});
+  const diff=files=>({status:"ahead",total_commits:1,files});
+  const cases=[
+    [scope(null,head,head),"synced"],
+    [scope(diff([m("data/organizations.js")]),head,prod),"dynamic"],
+    [scope(diff([{status:"added",filename:"data/jlu-shared/jlu-test.enc.json"}]),head,prod),"dynamic"],
+    [scope(diff([m("data/organizations.js"),m("js/graph.js")]),head,prod),"checkpoint"],
+    [scope(diff([m("data/private-character-data.enc.json")]),head,prod),"checkpoint"],
+    [scope(diff([{status:"removed",filename:"data/organizations.js"}]),head,prod),"checkpoint"],
+    [scope(diff([]),head,prod),"unknown"],
+    [scope(null,head,prod),"unknown"],
+    [scope({status:"diverged",files:[m("data/organizations.js")]},head,prod),"unknown"],
+    [scope(diff(Array.from({length:300},()=>m("data/organizations.js"))),head,prod),"unknown"]
+  ];
+  if(cases.some(([actual,expected])=>actual!==expected)||
+    !html.includes('id="adminEditorialCard"')||!html.includes('id="adminSmartScopeCard"')||
+    !panel.includes("runtimeData?.getSha?.()")||
+    !panel.includes("state==='development' && !pending")||
+    !api.includes("publication_scope:publicationScope(comparison,head,productionSha)")){
+    fail("Smart Publish: classificação informativa ou separação de revisões");return;
+  }
+  pass("Smart Publish: revisão do leitor, versão estrutural, classificação conservadora e checkpoint preservado");
+}
+checkSmartPublishDashboard();
+
+
 function checkRetiredGraphControls(){
   const html=read("index.html"),graph=read("js/graph.js"),css=read("terra-omega.css"),jlu=read("js/jlu-sheet.js");
   const obsolete=/graphNucleus(?:Picker|MenuBtn|MenuOpen|Menu|Options)|renderNucleusOptions|toggleNucleusMenu|useNativeMobileNucleusControls|syncNucleusControlSurface|graph-nucleus-(?:picker|menu|option|dot|mode)(?![\w-])/;
