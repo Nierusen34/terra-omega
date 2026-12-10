@@ -267,7 +267,26 @@ test("DC Wiki oferece Card, Grafo e Card + Grafo ao editor",async({page})=>{
   await expect(page.locator('[data-character-editor-jump="characterEditorOrganizationSection"]')).toBeEnabled();
   await page.locator('[data-character-editor-jump="characterEditorOrganizationSection"]').click();
   await expect(page.locator("#characterEditorOrganizationSection")).toBeVisible();
-  await page.evaluate(()=>window.TerraOmegaApp.characterEditor.close());
+  await expect(page.locator("#characterEditorBasicSection")).toBeHidden();
+  await page.locator("#characterEditorTabBasic").click();
+  await page.locator("#characterEditorCardCodename").fill("Teste de codinome");
+  await expect(page.locator("#characterEditorPreviewCodename")).toHaveText("Teste de codinome");
+  await expect(page.locator("#characterEditorDraftStatus")).toContainText("não salvas");
+  await page.locator("#characterEditorTabSheet").click();
+  const sections=page.locator("#characterEditorSections [data-character-section]");
+  const count=await sections.count();
+  await sections.first().locator('[data-ew-section-action="toggle"]').click();
+  await expect(sections.first().locator(".character-section-content")).toBeHidden();
+  await sections.first().locator('[data-ew-section-action="duplicate"]').click();
+  await expect(sections).toHaveCount(count+1);
+  await sections.nth(1).locator(".character-section-remove").click();
+  await expect(sections).toHaveCount(count);
+  await page.locator("#characterEditorTabBasic").click();
+  await expect(page.locator("#characterEditorCardCodename")).toHaveValue("Teste de codinome");
+  await page.locator("#characterEditorCancel").click();
+  await expect(page.locator("#characterEditorPanel")).toHaveClass(/show/);
+  await page.getByRole("button",{name:"Descartar e continuar",exact:true}).click();
+  await expect(page.locator("#characterEditorPanel")).not.toHaveClass(/show/);
 
   await page.evaluate(()=>window.TerraOmegaApp.search.openImport("Zatanna Zatara (Prime Earth)"));
   await expect(page.locator("#dcImportPanel")).toHaveClass(/show/);

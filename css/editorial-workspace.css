@@ -91,3 +91,37 @@
   #adminPanel .ew-module-grid .ew-module-main{min-height:105px}
   #adminPanel .ew-module-actions button{min-height:44px}
 }
+
+
+/* Stage 3: character editor, independent scroll area and persistent actions. */
+#characterEditorPanel .character-editor-card{display:flex;flex-direction:column;padding:0;overflow:hidden;max-height:92vh;max-height:92dvh}
+#characterEditorPanel .character-editor-head{flex:none;margin:0;padding:16px 20px 12px}
+#characterEditorPanel .ew-character-identity{font:500 13px/1.4 var(--ew-font);color:var(--ew-muted);margin-top:4px}
+#characterEditorPanel .character-editor-jumpnav{position:static;flex:none;flex-wrap:wrap;margin:0;padding:10px 20px;background:var(--ew-surface);border-bottom:1px solid var(--ew-line)}
+#characterEditorPanel .character-editor-jumpnav button{font:500 13px/1.3 var(--ew-font);text-transform:none;letter-spacing:0}
+#characterEditorPanel .ew-character-body{overflow:auto;min-height:0;padding:12px 20px 18px;overscroll-behavior:contain}
+#characterEditorPanel .ew-character-footer{flex:none;padding:10px 20px 14px;border-top:1px solid var(--ew-line);background:var(--ew-surface)}
+#characterEditorPanel .character-editor-status{margin-top:5px;font:12px/1.4 var(--ew-font);min-height:0}
+#characterEditorPanel .character-editor-actions{display:flex;flex-wrap:wrap;margin-top:8px;gap:8px}
+#characterEditorPanel .character-editor-actions button{width:auto}
+#characterEditorPanel #characterEditorDelete{margin-inline-end:auto}
+#characterEditorPanel .ew-character-preview{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;align-items:start;border:1px solid var(--ew-line);border-radius:var(--ew-radius);background:var(--ew-input);padding:12px;margin:14px 0}
+#characterEditorPanel .ew-character-preview-portrait{aspect-ratio:3/4;overflow:hidden;display:grid;place-items:center;background:var(--ew-surface);border:1px solid var(--ew-line);border-radius:4px}
+#characterEditorPanel .ew-character-preview-portrait>*{max-width:100%;width:100%;height:100%}
+#characterEditorPanel .ew-character-preview small{display:block;color:var(--ew-muted);font:10px/1.4 var(--ew-font);letter-spacing:.7px}
+#characterEditorPanel .ew-character-preview strong{display:block;color:var(--ew-accent);font:600 17px/1.4 var(--ew-font);overflow-wrap:anywhere}
+#characterEditorPanel .ew-character-preview dl{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin:8px 0 0;font:12px/1.4 var(--ew-font);overflow-wrap:anywhere}
+#characterEditorPanel .ew-character-preview dt{color:var(--ew-muted)}
+#characterEditorPanel .ew-character-preview dd{margin:0;color:var(--ew-text)}
+#characterEditorPanel .character-editor-section-head{flex-wrap:wrap}
+#characterEditorPanel .character-editor-section-head [data-ew-section-action]{min-width:32px;min-height:34px;border:1px solid var(--ew-line);border-radius:4px;background:var(--ew-surface);color:var(--ew-text);cursor:pointer}
+#characterEditorPanel .character-section-content[hidden]{display:none!important}
+#characterEditorPanel .character-editor-note{font:13px/1.5 var(--ew-font)}
+@media(max-width:640px){
+  #characterEditorPanel .character-editor-card{max-height:96vh;max-height:96dvh}
+  #characterEditorPanel .character-editor-head,#characterEditorPanel .ew-character-body,#characterEditorPanel .ew-character-footer{padding-inline:12px}
+  #characterEditorPanel .character-editor-jumpnav{padding:6px 12px;flex-wrap:nowrap;overflow-x:auto}
+  #characterEditorPanel .character-editor-actions button{flex:1 1 auto;min-height:44px}
+  #characterEditorPanel .character-editor-section-head [data-ew-section-action]{min-width:44px;min-height:44px}
+  #characterEditorPanel .ew-character-preview{grid-template-columns:64px minmax(0,1fr);gap:10px}
+}

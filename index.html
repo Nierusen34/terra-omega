@@ -1887,44 +1887,51 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 <div>
 <div class="character-editor-eyebrow">EDITOR DE PERSONAGEM</div>
 <h3 id="characterEditorTitle">✏️ Editar personagem</h3>
+<div id="characterEditorIdentityLabel" class="ew-character-identity"></div>
 </div>
-<button id="characterEditorClose">✕</button>
+<button id="characterEditorClose" type="button" aria-label="Fechar editor de personagem">✕</button>
 </div>
 
-<nav class="character-editor-jumpnav" aria-label="Navegação do editor">
-  <button type="button" data-character-editor-jump="characterEditorBasicSection">Básico</button>
-  <button type="button" data-character-editor-jump="characterEditorPortraitSection">Retrato</button>
-  <button type="button" data-character-editor-jump="characterEditorOrganizationSection">Organização</button>
-  <button type="button" data-character-editor-jump="characterEditorSheetSection">Ficha</button>
-  <button type="button" data-character-editor-jump="characterEditorMasterSection">Mestre</button>
+<nav class="character-editor-jumpnav" data-ew-tablist aria-label="Navegação do editor">
+  <button type="button" id="characterEditorTabBasic" data-ew-tab="basic" data-character-editor-jump="characterEditorBasicSection">Identidade</button>
+  <button type="button" id="characterEditorTabPortrait" data-ew-tab="portrait" data-character-editor-jump="characterEditorPortraitSection">Retrato</button>
+  <button type="button" id="characterEditorTabOrganization" data-ew-tab="organization" data-character-editor-jump="characterEditorOrganizationSection">Organização</button>
+  <button type="button" id="characterEditorTabSheet" data-ew-tab="sheet" data-character-editor-jump="characterEditorSheetSection">Ficha</button>
+  <button type="button" id="characterEditorTabRelations" data-ew-tab="relations">Relações</button>
+  <button type="button" id="characterEditorTabMaster" data-ew-tab="master" data-character-editor-jump="characterEditorMasterSection">Mestre</button>
 </nav>
 
-<div id="characterEditorBasicSection" class="character-editor-anchor">
+<div class="ew-character-body">
+<div id="characterEditorBasicSection" class="character-editor-anchor" data-ew-panel="basic">
 <div class="character-editor-grid">
 <label>Personagem<input id="characterEditorName" type="text" readonly maxlength="160"></label>
 <label>Subtítulo / classificação<input id="characterEditorEyebrow" type="text" maxlength="240"></label>
 </div>
 
+<div class="ew-character-preview"><div id="characterEditorPreviewPortrait" class="ew-character-preview-portrait" aria-hidden="true"></div><div><small>PRÉVIA DO RESUMO DO CARD</small><strong id="characterEditorPreviewName"></strong><div id="characterEditorPreviewEyebrow"></div><dl><div><dt>Codinome</dt><dd id="characterEditorPreviewCodename"></dd></div><div><dt>Idade</dt><dd id="characterEditorPreviewAge"></dd></div><div><dt>Origem</dt><dd id="characterEditorPreviewOrigin"></dd></div><div><dt>Status</dt><dd id="characterEditorPreviewStatus"></dd></div></dl></div></div>
 <div id="characterEditorCardFields" class="character-editor-create-fields" hidden>
 <div class="character-editor-section-title">Resumo do card</div>
-<p class="character-editor-note">Todos os cards usam exatamente estes quatro dados. Eles podem ser diferentes do texto completo da ficha.</p>
+<p class="character-editor-note">Os quatro dados exibidos no card podem ser diferentes do conteúdo completo da ficha.</p>
 <div class="character-editor-grid">
 <label>Ícone do card<input id="characterEditorIcon" type="text" maxlength="12" placeholder="👤"></label>
 <label>Codinome<input id="characterEditorCardCodename" type="text" maxlength="160" placeholder="Ex.: Gladiador Dourado"></label>
 <label>Idade<input id="characterEditorCardAge" type="text" maxlength="160" placeholder="Ex.: 37 anos"></label>
 <label>Origem<input id="characterEditorCardOrigin" type="text" maxlength="200" placeholder="Ex.: Humano do século XXV"></label>
-<label>Status<input id="characterEditorCardStatus" type="text" maxlength="200" placeholder="Ex.: Ativo"></label>
+<label>Status exibido no card<input id="characterEditorCardStatus" type="text" maxlength="200" placeholder="Ex.: Ativo"></label>
 </div>
 </div>
 </div>
 
+
+
+<div id="characterEditorPortraitSection" class="character-editor-anchor" data-ew-panel="portrait">
+<p class="character-editor-note">O retrato, sua fonte e seu enquadramento são salvos separadamente da ficha.</p>
 <div class="character-editor-toolbar">
 <button id="characterEditorPortraitBtn" type="button">🖼️ Trocar retrato</button>
 <button id="characterEditorRemovePortraitBtn" type="button" class="danger" hidden>🗑️ Remover retrato</button>
-<button id="characterEditorGraphBtn" type="button">◎ Ver / conectar no grafo</button>
-</div>
 
-<div id="characterEditorPortraitSection" class="character-editor-anchor">
+</div>
+<button id="characterEditorMediaDiscardBtn" type="button" class="character-editor-add">Descartar ajustes de fonte e enquadramento</button>
 <div id="characterEditorMediaSource" class="character-editor-media-source">
 <div class="character-editor-section-title">🛰️ Fonte automática do retrato</div>
 <p class="character-editor-note">Altera somente a imagem do personagem. O nome e o conteúdo da ficha não são modificados.</p>
@@ -2003,11 +2010,11 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
-<div id="characterEditorOrganizationSection" class="character-editor-anchor">
+<div id="characterEditorOrganizationSection" class="character-editor-anchor" data-ew-panel="organization">
 <div class="character-editor-section-title">Organização</div>
 <div class="character-editor-meta-grid">
 <label>Tipo<select id="characterEditorType"></select></label>
-<label>Status<select id="characterEditorStatusMeta"></select></label>
+<label>Status de classificação<select id="characterEditorStatusMeta"></select></label>
 <label>Prioridade narrativa
 <input id="characterEditorNarrativeOrder" type="number" min="1" max="9999" step="1" inputmode="numeric" placeholder="Automática">
 </label>
@@ -2032,24 +2039,31 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
-<div id="characterEditorSheetSection" class="character-editor-anchor">
+<div id="characterEditorSheetSection" class="character-editor-anchor" data-ew-panel="sheet">
 <div class="character-editor-section-title">Seções da ficha</div>
 <div id="characterEditorSections"></div>
 <button id="characterEditorAddSection" type="button" class="character-editor-add">＋ Adicionar seção</button>
 </div>
 
-<div id="characterEditorMasterSection" class="character-editor-anchor">
+<div id="characterEditorRelationsSection" class="character-editor-anchor" data-ew-panel="relations">
+<div class="character-editor-section-title">Relações do personagem</div><p class="character-editor-note">Abra o Grafo de Relações para consultar ou editar vínculos. Salve a ficha antes de sair se quiser conservar alterações.</p>
+<div class="character-editor-toolbar"><button id="characterEditorGraphBtn" type="button">◎ Ver / conectar no grafo</button></div></div>
+<div id="characterEditorMasterSection" class="character-editor-anchor" data-ew-panel="master">
 <div class="character-editor-section-title private">🔒 Segredos do Mestre</div>
 <p class="character-editor-note">Um segredo por linha. Estes dados são armazenados de forma privada e não entram na ficha pública.</p>
 <textarea id="characterEditorSecrets" rows="7" placeholder="Um segredo por linha"></textarea>
 </div>
 
-<div class="character-editor-status" id="characterEditorStatus"></div>
+</div>
+<div class="ew-character-footer">
+<div id="characterEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+<div class="character-editor-status" id="characterEditorStatus" role="status" aria-live="polite"></div>
 
 <div class="character-editor-actions">
 <button id="characterEditorDelete" class="danger" type="button" hidden>🗑️ Apagar personagem</button>
 <button id="characterEditorCancel">Cancelar</button>
 <button id="characterEditorSave" class="primary">💾 Salvar personagem</button>
+</div>
 </div>
 </div>
 </div>

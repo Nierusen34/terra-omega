@@ -21,6 +21,7 @@ function backend(){ return window.TerraOmegaApp && window.TerraOmegaApp.backend;
 var visibilityCapability=null;
 var portraitFramingCapability=null;
 var framingDraft=null;
+var editorTabs=null, draftTrackers=null, editorEpoch=0, editorBusy=false;
 
 async function supportsPortraitFraming(){
   if(portraitFramingCapability !== null) return portraitFramingCapability;
@@ -189,6 +190,78 @@ function collectOrganization(){
   };
 }
 
+
+// Each saved resource has its own baseline. No draft is persisted outside the dialog.
+function fieldValue(id){return el(id)?el(id).value:'';}
+function characterSnapshot(){
+  return {name:fieldValue('characterEditorName'),eyebrow:fieldValue('characterEditorEyebrow'),
+    card:['Icon','CardCodename','CardAge','CardOrigin','CardStatus'].map(key=>fieldValue('characterEditor'+key)),
+    organization:collectOrganization(),sections:collectSections()};
+}
+function sourceSnapshot(){
+  var provider=fieldValue('characterEditorMediaProvider');
+  return [provider,...(provider==='dc-fandom'?[fieldValue('characterEditorWikiTitle')]:provider==='external-url'?['ExternalUrl','ExternalPage','ExternalLabel'].map(key=>fieldValue('characterEditor'+key)):[])];
+}
+function setupDrafts(){
+  var foundation=window.TerraOmegaApp.adminFoundation;
+  draftTrackers={main:foundation.createDraftTracker(characterSnapshot),
+    secrets:foundation.createDraftTracker(()=>fieldValue('characterEditorSecrets')),
+    source:foundation.createDraftTracker(sourceSnapshot),
+    framing:foundation.createDraftTracker(()=>framingDraft)};
+  Object.values(draftTrackers).forEach(tracker=>tracker.reset());
+  refreshDraftIndicator();
+}
+function mediaDirty(){return !!(draftTrackers&&(draftTrackers.source.isDirty()||draftTrackers.framing.isDirty()));}
+function anyDirty(){return !!(draftTrackers&&Object.values(draftTrackers).some(tracker=>tracker.isDirty()));}
+function refreshDraftIndicator(){
+  if(!draftTrackers)return;
+  var foundation=window.TerraOmegaApp.adminFoundation;
+  var main=draftTrackers.main.isDirty()||draftTrackers.secrets.isDirty();
+  var media=mediaDirty();
+  foundation.setEditorialStatus(el('characterEditorDraftStatus'),editorBusy?'saving':main||media?'dirty':'idle',
+    editorBusy?'Operação em andamento…':main&&media?'Ficha e ajustes de retrato não salvos':main?'Alterações da ficha não salvas':media?'Ajustes de retrato não salvos':'Sem alterações pendentes');
+  el('characterEditorMediaDiscardBtn').disabled=!media||editorBusy;
+}
+function refreshCardPreview(){
+  var name=fieldValue('characterEditorName')||'Novo personagem';
+  el('characterEditorIdentityLabel').textContent=name;
+  el('characterEditorPreviewName').textContent=(fieldValue('characterEditorIcon')||'👤')+' '+name;
+  el('characterEditorPreviewEyebrow').textContent=fieldValue('characterEditorEyebrow');
+  ['Codename','Age','Origin','Status'].forEach(key=>{el('characterEditorPreview'+key).textContent=fieldValue('characterEditorCard'+key)||'—';});
+}
+function refreshCardPortrait(){
+  var root=el('characterEditorPreviewPortrait'),api=characterMediaApi();
+  root.replaceChildren();
+  if(currentName&&api&&api.renderPortraitHtml){
+    root.innerHTML=api.renderPortraitHtml(currentName,'small','card');
+    if(api.hydrate)api.hydrate(root);
+  }else root.textContent='👤';
+}
+function confirmLeave(next){
+  if(editorBusy){showToast('Aguarde a operação em andamento.','warning');return;}
+  var epoch=editorEpoch;
+  if(!anyDirty()){next();return;}
+  showConfirm('Descartar alterações não salvas?','As alterações pendentes da ficha ou do retrato serão perdidas. O que já foi salvo continuará preservado.',
+    function(){if(epoch===editorEpoch&&!editorBusy)next();},'Descartar e continuar');
+}
+function requestClose(){confirmLeave(close);}
+function refreshMediaDrafts(){
+  if(!draftTrackers||!draftTrackers.source.isDirty()){fillMediaSource(currentName);if(draftTrackers)draftTrackers.source.reset();}
+  if(!draftTrackers||!draftTrackers.framing.isDirty()){fillMediaFraming(currentName);if(draftTrackers)draftTrackers.framing.reset();}
+  refreshCardPortrait();refreshDraftIndicator();
+}
+function discardMediaDrafts(){
+  if(editorBusy||!currentName)return;
+  fillMediaSource(currentName);fillMediaFraming(currentName);
+  if(draftTrackers){draftTrackers.source.reset();draftTrackers.framing.reset();}
+  refreshDraftIndicator();
+}
+async function runEditorOperation(operation){
+  if(editorBusy)return;
+  editorBusy=true;refreshDraftIndicator();
+  try{return await operation();}finally{editorBusy=false;refreshDraftIndicator();}
+}
+
 function setStatus(message,state){
   var node = el('characterEditorStatus');
   if(!node) return;
@@ -207,7 +280,11 @@ function sectionHtml(section,index){
         '<option value="spoiler"' + (visibility === 'spoiler' ? ' selected' : '') + '>⚠️ Spoiler</option>' +
         '<option value="master"' + (visibility === 'master' ? ' selected' : '') + '>🔒 Mestre</option>' +
       '</select>' +
-      '<button type="button" class="character-section-remove" title="Remover seção">🗑</button>' +
+      '<button type="button" data-ew-section-action="toggle" aria-expanded="true" aria-label="Recolher seção" title="Recolher seção">▾</button>' +
+    '<button type="button" data-ew-section-action="up" aria-label="Mover seção para cima" title="Mover para cima">↑</button>' +
+    '<button type="button" data-ew-section-action="down" aria-label="Mover seção para baixo" title="Mover para baixo">↓</button>' +
+    '<button type="button" data-ew-section-action="duplicate" aria-label="Duplicar seção" title="Duplicar seção">＋</button>' +
+    '<button type="button" class="character-section-remove" title="Remover seção" aria-label="Remover seção">🗑</button>' +
     '</div>' +
     '<div class="character-section-content" contenteditable="true" spellcheck="true">' + (section.content || '') + '</div>' +
   '</div>';
@@ -240,6 +317,7 @@ function addSection(){
     var input = latest.querySelector('.character-section-title');
     if(input){ input.focus(); input.select(); }
   }
+  refreshDraftIndicator();
 }
 
 function collectSections(){
@@ -352,8 +430,9 @@ function renderFramingPreview(){
 
     var meta=api.get ? api.get(currentName) : {};
     if(meta && meta.automatic && !meta.src && api.resolveAutomatic){
+      var previewName=currentName,previewEpoch=editorEpoch;
       api.resolveAutomatic(currentName).then(function(result){
-        if(result && result.found && currentName && preview.isConnected){
+        if(result && result.found && currentName===previewName && editorEpoch===previewEpoch && currentFramingContext()===context && preview.isConnected){
           preview.innerHTML=api.renderPortraitHtml(
             currentName,
             context === 'card' ? 'small' : 'large',
@@ -434,10 +513,11 @@ function resetCurrentFraming(){
       : {fit:'cover',x:50,y:context === 'sheet' ? 50 : 24,zoom:1});
 
   framingDraft[context]=cloneFrame(fallback);
-  syncFramingControls();
+  syncFramingControls();refreshDraftIndicator();
 }
 
-async function saveMediaFraming(){
+async function saveMediaFraming(){return runEditorOperation(saveMediaFramingInternal);}
+async function saveMediaFramingInternal(){
   if(createMode || !currentName || !framingDraft) return;
 
   var b=backend();
@@ -475,6 +555,7 @@ async function saveMediaFraming(){
 
     framingDraft=buildFramingDraft(currentName);
     syncFramingControls();
+    if(draftTrackers)draftTrackers.framing.reset();
 
     document.dispatchEvent(new CustomEvent('terra-omega:character-media-changed',{
       detail:{character:currentName,framingChanged:true}
@@ -535,7 +616,8 @@ function fillMediaSource(name){
   syncMediaSourceFields();
 }
 
-async function saveMediaSource(){
+async function saveMediaSource(){return runEditorOperation(saveMediaSourceInternal);}
+async function saveMediaSourceInternal(){
   if(createMode || !currentName) return;
 
   var b = backend();
@@ -585,6 +667,7 @@ async function saveMediaSource(){
     if(characterMedia && characterMedia.refresh) characterMedia.refresh(document);
 
     fillMediaSource(currentName);
+    if(draftTrackers)draftTrackers.source.reset();
     refreshPortraitRemoval(currentName);
 
     document.dispatchEvent(new CustomEvent('terra-omega:character-media-changed',{
@@ -694,18 +777,14 @@ function preparePanel(){
   if(panel) panel.classList.add('show');
   var card=panel && panel.querySelector('.character-editor-card');
   if(card) card.scrollTop=0;
+  if(editorTabs)editorTabs.select('basic',false);
+  var body=panel && panel.querySelector('.ew-character-body');if(body)body.scrollTop=0;
+  refreshCardPreview();refreshCardPortrait();setupDrafts();
   document.body.style.overflow = 'hidden';
 }
 
-function jumpEditor(sectionId){
-  var target=el(sectionId);
-  if(!target) return;
-  target.scrollIntoView({behavior:'smooth',block:'start'});
-  target.classList.add('character-editor-anchor-focus');
-  setTimeout(function(){target.classList.remove('character-editor-anchor-focus');},900);
-}
-
 async function loadExistingSecrets(name){
+  var epoch=editorEpoch;
   privateLoaded = false;
   var secretsField = el('characterEditorSecrets');
   secretsField.value = '';
@@ -716,12 +795,14 @@ async function loadExistingSecrets(name){
   try {
     var privateApi = window.TerraOmegaApp.privateContent;
     var privateData = privateApi && privateApi.load ? await privateApi.load() : null;
+    if(epoch!==editorEpoch||currentName!==name||!backend()?.isAuthenticated())return;
     if(privateData){
       var secrets = privateApi.getCharacterSecrets ? privateApi.getCharacterSecrets(name) : null;
       secretsField.value = Array.isArray(secrets) ? secrets.join('\n') : '';
       secretsField.disabled = false;
       secretsField.placeholder = 'Um segredo por linha';
       privateLoaded = true;
+      if(draftTrackers)draftTrackers.secrets.reset();refreshDraftIndicator();
       setStatus('Ficha pública e conteúdo Mestre carregados.','ready');
     } else {
       secretsField.disabled = true;
@@ -729,6 +810,7 @@ async function loadExistingSecrets(name){
       setStatus('Conteúdo Mestre indisponível. Você ainda pode editar os dados públicos; os segredos serão preservados.','warning');
     }
   } catch(error){
+    if(epoch!==editorEpoch)return;
     console.error(error);
     setStatus('Não foi possível carregar os segredos. Os dados públicos ainda podem ser editados.','warning');
   }
@@ -749,8 +831,11 @@ async function open(name){
     return;
   }
 
+  editorEpoch++;draftTrackers=null;
   createMode = false;
   currentName = name;
+  privateLoaded=false;
+  el('characterEditorSecrets').value='';el('characterEditorSecrets').disabled=true;
 
   var nameField = el('characterEditorName');
   nameField.readOnly = true;
@@ -802,6 +887,7 @@ function openCreate(prefill){
       }
     : null;
 
+  editorEpoch++;draftTrackers=null;
   createMode = true;
   currentName = '';
   privateLoaded = true;
@@ -855,6 +941,11 @@ function openCreate(prefill){
 }
 
 function close(){
+  editorEpoch++;draftTrackers=null;
+  el('characterEditorSecrets').value='';el('characterEditorSecrets').disabled=true;
+  el('characterEditorSections').replaceChildren();
+  el('characterEditorPreviewPortrait').replaceChildren();
+  el('characterEditorDraftStatus').textContent='';
   currentName = '';
   createMode = false;
   privateLoaded = false;
@@ -881,6 +972,11 @@ function close(){
 }
 
 async function save(){
+  if(mediaDirty()){editorTabs.select('portrait',false);setStatus('Salve ou descarte os ajustes de retrato antes de salvar a ficha.','warning');return;}
+  return runEditorOperation(saveCharacter);
+}
+
+async function saveCharacter(){
   var b = backend();
   if(!b || !b.isAuthenticated()){
     close();
@@ -891,12 +987,14 @@ async function save(){
   var name = createMode ? el('characterEditorName').value.trim() : currentName;
   if(!name){
     setStatus('Informe o nome do personagem.','error');
+    if(editorTabs)editorTabs.select('basic',false);
     el('characterEditorName').focus();
     return;
   }
 
   var sections = collectSections();
   if(!sections.length){
+    if(editorTabs)editorTabs.select('sheet',false);
     setStatus('A ficha precisa ter ao menos uma seção.','error');
     return;
   }
@@ -1035,13 +1133,14 @@ async function save(){
 }
 
 function requestDelete(){
+  if(editorBusy)return;
   if(createMode || !currentName) return;
 
   var name = currentName;
   showConfirm(
     'Apagar personagem',
     'Apagar "' + name + '"? A ficha, o card, os metadados, a associação de retrato e os segredos privados serão removidos. Referências históricas em sessões, textos e relações não serão reescritas automaticamente.',
-    function(){ performDelete(name); },
+    function(){ if(currentName===name)runEditorOperation(()=>performDelete(name)); },
     'Apagar personagem'
   );
 }
@@ -1144,7 +1243,8 @@ function removePortrait(){
   }
 }
 
-async function openGraph(){
+function openGraph(){confirmLeave(openGraphInternal);}
+async function openGraphInternal(){
   if(createMode){
     showToast('Salve o personagem antes de adicioná-lo ao grafo.','info',4000);
     return;
@@ -1174,19 +1274,22 @@ function setup(){
   var sections = el('characterEditorSections');
 
   if(el('addCharacterBtn')) el('addCharacterBtn').addEventListener('click',openCreate);
-  if(el('characterEditorClose')) el('characterEditorClose').addEventListener('click',close);
-  if(el('characterEditorCancel')) el('characterEditorCancel').addEventListener('click',close);
+  if(el('characterEditorClose')) el('characterEditorClose').addEventListener('click',requestClose);
+  if(el('characterEditorCancel')) el('characterEditorCancel').addEventListener('click',requestClose);
   if(el('characterEditorSave')) el('characterEditorSave').addEventListener('click',save);
   if(el('characterEditorDelete')) el('characterEditorDelete').addEventListener('click',requestDelete);
   if(el('characterEditorAddSection')) el('characterEditorAddSection').addEventListener('click',addSection);
   if(el('characterEditorPortraitBtn')) el('characterEditorPortraitBtn').addEventListener('click',openPortrait);
   if(el('characterEditorRemovePortraitBtn')) el('characterEditorRemovePortraitBtn').addEventListener('click',removePortrait);
   if(el('characterEditorGraphBtn')) el('characterEditorGraphBtn').addEventListener('click',openGraph);
-  document.querySelectorAll('[data-character-editor-jump]').forEach(function(button){
-    button.addEventListener('click',function(){
-      jumpEditor(button.getAttribute('data-character-editor-jump') || '');
-    });
-  });
+  editorTabs=window.TerraOmegaApp.adminFoundation.createTabs(panel,'basic');
+  var tablist=panel.querySelector('[data-ew-tablist]');
+  function resetTabScroll(){panel.querySelector('.ew-character-body').scrollTop=0;}
+  tablist.addEventListener('click',resetTabScroll);
+  tablist.addEventListener('keydown',function(event){if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key))resetTabScroll();});
+  el('characterEditorMediaDiscardBtn').addEventListener('click',discardMediaDrafts);
+  panel.addEventListener('input',function(){refreshCardPreview();refreshDraftIndicator();});
+  panel.addEventListener('change',function(){refreshCardPreview();refreshDraftIndicator();});
   if(el('characterEditorMediaProvider')) el('characterEditorMediaProvider').addEventListener('change',syncMediaSourceFields);
   if(el('characterEditorMediaBrowseBtn')) el('characterEditorMediaBrowseBtn').addEventListener('click',function(){
     if(currentName) window.TerraOmegaApp.adminLoader?.runTool('portraitBrowser','open',currentName);
@@ -1203,16 +1306,27 @@ function setup(){
 
   if(sections){
     sections.addEventListener('click',function(event){
-      var btn = event.target.closest('.character-section-remove');
-      if(!btn) return;
-      var row = btn.closest('[data-character-section]');
-      if(row) row.remove();
+      var btn=event.target.closest('.character-section-remove,[data-ew-section-action]');
+      if(!btn||editorBusy)return;
+      var row=btn.closest('[data-character-section]');
+      if(!row)return;
+      var action=btn.dataset.ewSectionAction;
+      if(action==='toggle'){
+        var content=row.querySelector('.character-section-content');
+        content.hidden=!content.hidden;btn.setAttribute('aria-expanded',String(!content.hidden));btn.textContent=content.hidden?'▸':'▾';btn.setAttribute('aria-label',content.hidden?'Expandir seção':'Recolher seção');
+      }else if(action==='up'&&row.previousElementSibling){sections.insertBefore(row,row.previousElementSibling);}
+      else if(action==='down'&&row.nextElementSibling){sections.insertBefore(row.nextElementSibling,row);}
+      else if(action==='duplicate'){
+        row.insertAdjacentHTML('afterend',sectionHtml({title:row.querySelector('.character-section-title').value,content:row.querySelector('.character-section-content').innerHTML,visibility:row.querySelector('.character-section-visibility').value},0));
+      }else if(btn.classList.contains('character-section-remove'))row.remove();
+      Array.from(sections.children).forEach((item,index)=>{item.dataset.characterSection=String(index);});
+      refreshDraftIndicator();
     });
   }
 
   if(panel){
     panel.addEventListener('click',function(event){
-      if(event.target === panel) close();
+      if(event.target === panel) requestClose();
     });
   }
 
@@ -1229,8 +1343,7 @@ function setup(){
     taxonomy = (window.TerraOmegaData && window.TerraOmegaData.characterTaxonomy) || taxonomy;
     if(currentName){
       refreshPortraitRemoval(currentName);
-      fillMediaSource(currentName);
-      fillMediaFraming(currentName);
+      refreshMediaDrafts();
     }
   });
 
@@ -1238,8 +1351,7 @@ function setup(){
     var changed = event.detail && event.detail.character;
     if(currentName && changed === currentName){
       refreshPortraitRemoval(currentName);
-      fillMediaSource(currentName);
-      fillMediaFraming(currentName);
+      refreshMediaDrafts();
     }
   });
 

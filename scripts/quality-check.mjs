@@ -998,7 +998,7 @@ function checkGraph(data){
     fail("Editor de personagem não oferece prévia/salvamento do enquadramento.");
   }
   if(!html.includes('class="character-editor-jumpnav"') ||
-     !characterEditor.includes("jumpEditor") ||
+     !characterEditor.includes("adminFoundation.createTabs") ||
      !characterEditor.includes("graph.focusCharacter")){
     fail("Atalhos contextuais do editor de personagem não estão completos.");
   }
@@ -2742,6 +2742,22 @@ function checkEditorialCentral(){
   pass("Editorial: seis gerenciadores, criação contextual e 14 módulos preservados");
 }
 checkEditorialCentral();
+
+function checkCharacterEditorial(){
+ const html=read("index.html"),js=read("js/character-editor.js");
+ const panel=html.slice(html.indexOf('id="characterEditorPanel"'),html.indexOf('id="fichaModal"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]);
+ const panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==6||new Set(tabs).size!==6||panels.length!==6||tabs.some(key=>!panels.includes(key))||
+ !js.includes("draftTrackers.secrets.reset()")||!js.includes("epoch!==editorEpoch")||
+ !js.includes("confirmLeave(openGraphInternal)")||!js.includes("if(mediaDirty())")||
+ !js.includes("if(!draftTrackers||!draftTrackers.source.isDirty())")||
+ !js.includes("if(privateLoaded){\n      payload.secrets")){
+   fail("Editorial: abas, rascunhos separados, proteção de saída ou dados Mestre");return;
+ }
+ pass("Editorial: editor de personagens com seis abas, prévia e rascunhos independentes");
+}
+checkCharacterEditorial();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);
