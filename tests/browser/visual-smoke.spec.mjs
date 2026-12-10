@@ -693,8 +693,8 @@ test("editor visual do grafo auto-organiza e permite arrastar, adicionar e remov
     await page.mouse.move(sx+55,sy+35,{steps:5});
     await page.mouse.up();
   }
-  const after=await movable.getAttribute("transform");
-  expect(after).not.toBe(before);
+  await expect(movable,"O nó de Oliver deve ser selecionado pelo ponteiro real, mesmo com áreas de hit sobrepostas").toHaveClass(/selected/);
+  await expect.poll(()=>movable.getAttribute("transform"),{message:"O arraste deve deslocar o nó de Oliver"}).not.toBe(before);
 
   await expect(page.locator("#geLayoutConnectSelected")).toBeEnabled();
   await page.locator("#geLayoutConnectSelected").click();
