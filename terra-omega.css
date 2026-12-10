@@ -8264,6 +8264,34 @@ button,
 }
 @media print{.area-navigation-ready .tabs-nav>.area-nav-btn{display:none!important}}
 
+/* Graph layout: keep the desktop scroll surface inside the viewport.
+   Avoid the sticky modal header/footer covering an auto-arranged node. */
+@media(min-width:621px){
+  #graphEditorModal.graph-editor-layout-mode .graph-editor-v2{
+    height:calc(100dvh - 44px);
+    min-height:0;
+  }
+  #graphEditorModal.graph-editor-layout-mode .graph-editor-workspace{
+    grid-template-rows:minmax(0,1fr);
+    min-height:0;
+  }
+  #graphEditorModal.graph-editor-layout-mode .graph-editor-detail{
+    min-height:0;
+    overflow:hidden;
+  }
+  #graphEditorModal.graph-editor-layout-mode .ge-layout-editor{
+    height:100%;
+    min-height:0;
+  }
+  #graphEditorModal.graph-editor-layout-mode .ge-layout-toolbar,
+  #graphEditorModal.graph-editor-layout-mode .ge-layout-hint{
+    flex-shrink:0;
+  }
+  #graphEditorModal.graph-editor-layout-mode .ge-layout-canvas{
+    scrollbar-gutter:stable;
+  }
+}
+
 /* Smart Publish · continuidade editorial e checkpoint estrutural */
 #adminPanel .admin-smart-publish{margin-top:8px}
 #adminPanel .admin-smart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 10px 0}
