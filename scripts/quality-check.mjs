@@ -2804,6 +2804,19 @@ function checkTimelineEditorial(){
 }
 checkTimelineEditorial();
 
+function checkGraphEditorial(){
+ const html=read("index.html"),js=read("js/graph.js");
+ if(!html.includes('id="graphEditorDraftStatus"')||!html.includes('id="graphEditorRelationFilter"')||
+ !js.includes("createDraftTracker(graphDraftSnapshot)")||!js.includes("graphPrivateTransitions()")||
+ !js.includes("if(graphEditorOpen()&&editorDraft)")||!js.includes('setGraphEditorMode("edges","",item.id)')||
+ !js.includes('revision:editorGraphRevision,removedPrivateIds:removedPrivateIds')||
+ !js.includes("editorRemovedPrivate=new Set(snapshot.removed)")||!js.includes('graphEditorClose:requestGraphClose')){
+ fail("Editorial: grafo, rascunho, filtro contextual ou segurança de revisão");return;
+ }
+ pass("Editorial: grafo com rascunho compartilhado, filtro contextual e proteção de revisão");
+}
+checkGraphEditorial();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

@@ -194,3 +194,24 @@
 #timelineEditorPanel .timeline-editor-status{font:12px/1.4 var(--ew-font);min-height:0;margin-top:5px}
 #timelineEditorPanel .timeline-editor-status:empty{display:none}
 #timelineEditorPanel #timelineEditorDelete{margin-inline-end:auto}
+
+/* Stage 7: editorial graph catalog; do not touch the public map or SVG geometry. */
+#graphEditorModal .graph-editor-tabs button{font:500 13px/1.4 var(--ew-font);letter-spacing:0;text-transform:none;border-radius:var(--ew-radius)}
+#graphEditorModal .graph-editor-tabs button[aria-selected="true"]{border-color:var(--ew-accent);box-shadow:inset 0 -2px var(--ew-accent)}
+#graphEditorModal .ge-list-item{border-radius:var(--ew-radius);overflow-wrap:anywhere}
+#graphEditorModal .ge-list-item strong{font:600 13px/1.4 var(--ew-font)}
+#graphEditorModal .ge-list-item span,#graphEditorModal .ge-list-empty{font:12px/1.45 var(--ew-font);color:var(--ew-muted)}
+#graphEditorModal .ge-form-grid label{font:500 13px/1.4 var(--ew-font);letter-spacing:0;text-transform:none}
+#graphEditorModal .ew-graph-count{font:12px/1.5 var(--ew-font);color:var(--ew-muted);padding:8px 12px}
+#graphEditorModal .ew-graph-statusbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:6px 14px;border-top:1px solid var(--ew-line);background:var(--ew-surface)}
+#graphEditorModal .ew-graph-statusbar .ew-graph-count{padding:0}
+#graphEditorModal .ew-graph-context,#graphEditorModal .ew-graph-filter{padding:8px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px/1.5 var(--ew-font)}
+#graphEditorModal .ew-graph-context{padding-inline:0;margin-bottom:10px}
+#graphEditorModal .ew-graph-filter[hidden]{display:none!important}
+#graphEditorModal :is(.ew-graph-context,.ew-graph-filter) button{font:500 13px/1.4 var(--ew-font);color:var(--ew-text);background:var(--ew-input);border:1px solid var(--ew-line);border-radius:var(--ew-radius);padding:8px;cursor:pointer}
+@media(max-width:620px){
+ #graphEditorModal .graph-editor-tabs{display:flex;overflow-x:auto}
+ #graphEditorModal .graph-editor-tabs button{flex-shrink:0;min-height:44px}
+ #graphEditorModal .ew-graph-statusbar{padding:6px 12px}
+ #graphEditorModal .ge-list-item{min-height:44px}
+}

@@ -328,3 +328,32 @@ test("Editor de eventos preserva chave cronológica, vínculo de sessão e rascu
  await expect(page.locator("#timelineEditorText")).toHaveValue("");
  await expect(page.locator("#timelinePreviewTitle")).toBeEmpty();
 });
+
+
+test("Grafo editorial preserva rascunho entre modos, filtra relações e limpa ao descartar",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true,relations_graph_v3:true,relations_entity_editor:true,graph_nuclei_v1:true,media_library_v1:true,graph_independent_media:true,graph_revision_v1:true});
+  const graph={version:3,nuclei:[],quadrants:[],nodes:[{id:"ew-alpha",label:"Alfa Editorial",kind:"custom",x:100,y:100,r:38,visibility:"public"},{id:"ew-beta",label:"Beta Editorial",kind:"custom",x:250,y:100,r:38,visibility:"public"}],edges:[{id:"ew-edge",from:"ew-alpha",to:"ew-beta",type:"ally",strength:3,visibility:"public"}]};
+  a.backend.request=async(path,opts)=>String(path)==="/api/graph"&&opts?.method==="GET"?{graph,revision:"editorial-test"}:{ok:true,content:{characters:{},master:{},graph:{nodes:[],edges:[]}},items:[]};
+  await a.adminLoader.loadCore();await a.graph.openEditor("nodes","ew-alpha");
+ });
+ await expect(page.locator("#graphEditorDraftStatus")).toHaveText("Sem alterações pendentes");
+ await page.locator('#graphEditorDetail [data-ge-field="label"]').fill("Alfa alterada");
+ await expect(page.locator("#graphEditorDraftStatus")).toHaveText("Alterações não salvas");
+ await page.locator("#geRelatedEdges").click();
+ await expect(page.locator("#graphEditorTab-edges")).toHaveAttribute("aria-selected","true");
+ await expect(page.locator("#graphEditorList [data-ge-select]")).toHaveCount(1);
+ await expect(page.locator("#graphEditorRelationFilterLabel")).toContainText("Alfa alterada");
+ await page.evaluate(()=>window.TerraOmegaApp.graph.openEditor("nodes","ew-alpha"));
+ await expect(page.locator('#graphEditorDetail [data-ge-field="label"]')).toHaveValue("Alfa alterada");
+ await page.locator("#graphCancelBtn").click();
+ await expect(page.locator("#confirmModal")).toHaveClass(/show/);
+ await page.locator("#confirmOk").click();
+ await expect(page.locator("#graphEditorModal")).not.toHaveClass(/show/);
+ await expect(page.locator("#graphEditorDetail")).toBeEmpty();
+ await expect(page.locator("#graphEditorList")).toBeEmpty();
+});

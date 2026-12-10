@@ -2289,27 +2289,30 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 
 <div class="graph-editor-topbar">
-  <div class="graph-editor-tabs" role="tablist">
-    <button type="button" data-ge-tab="nodes" class="active" aria-pressed="true">◎ Entidades</button>
-    <button type="button" data-ge-tab="edges" aria-pressed="false">↔ Relações</button>
-    <button type="button" data-ge-tab="nuclei" aria-pressed="false">◉ Núcleos</button>
-    <button type="button" data-ge-tab="layout" aria-pressed="false">✥ Layout visual</button>
+  <div class="graph-editor-tabs" role="tablist" aria-label="Modo de edição do grafo">
+    <button type="button" id="graphEditorTab-nodes" role="tab" aria-controls="graphEditorDetail" aria-selected="true" tabindex="0" data-ge-tab="nodes" class="active" aria-pressed="true">◎ Entidades</button>
+    <button type="button" id="graphEditorTab-edges" role="tab" aria-controls="graphEditorDetail" aria-selected="false" tabindex="-1" data-ge-tab="edges" aria-pressed="false">↔ Relações</button>
+    <button type="button" id="graphEditorTab-nuclei" role="tab" aria-controls="graphEditorDetail" aria-selected="false" tabindex="-1" data-ge-tab="nuclei" aria-pressed="false">◉ Núcleos</button>
+    <button type="button" id="graphEditorTab-layout" role="tab" aria-controls="graphEditorDetail" aria-selected="false" tabindex="-1" data-ge-tab="layout" aria-pressed="false">✥ Layout visual</button>
   </div>
-  <input id="graphEditorSearch" type="search" placeholder="Buscar no editor..." autocomplete="off">
+  <input id="graphEditorSearch" type="search" aria-label="Buscar no acervo do grafo" placeholder="Buscar no editor..." autocomplete="off">
   <button id="graphEditorAdd" class="primary" type="button">＋ Nova entidade</button>
 </div>
 
 <div class="graph-editor-workspace">
   <aside class="graph-editor-list-panel">
+    <div id="graphEditorListCount" class="ew-graph-count" aria-live="polite"></div>
+    <div id="graphEditorRelationFilter" class="ew-graph-filter" hidden><span id="graphEditorRelationFilterLabel"></span><button id="graphEditorClearRelationFilter" type="button">Limpar filtro</button></div>
     <div id="graphEditorList" class="graph-editor-list"></div>
   </aside>
-  <section id="graphEditorDetail" class="graph-editor-detail"></section>
+  <section id="graphEditorDetail" class="graph-editor-detail" role="tabpanel" aria-labelledby="graphEditorTab-nodes"></section>
 </div>
 
+<div class="ew-graph-statusbar"><div id="graphEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div><div id="graphEditorSummary" class="ew-graph-count"></div></div>
 <div class="graph-editor-footer graph-editor-footer-v2">
   <div class="graph-editor-footer-left">
     <button id="graphAutoArrangeBtn" type="button">✦ Auto-organizar inteligente</button>
-    <button id="graphUndoBtn" type="button">↶ Desfazer</button>
+    <button id="graphUndoBtn" type="button" title="Desfazer última operação estrutural ou de layout">↶ Desfazer operação</button>
     <button id="graphRestoreBtn" type="button">⏮ Layout anterior</button>
     <button id="graphResetBtn" type="button">⟳ Carregar padrão</button>
   </div>
