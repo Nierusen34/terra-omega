@@ -114,3 +114,40 @@ test("Central compacta preserva acessos contextuais e migrações pendentes",asy
  await expect(page.locator("#addCharacterBtn")).toBeVisible();
  await expect(page.locator("#characterBulkEditBtn")).toBeVisible();
 });
+
+
+test("Fundação editorial é administrativa e suporta abas acessíveis sem descartar campos",async({page})=>{
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await expect(page.locator("link[data-editorial-style]")).toHaveCount(0);
+ await page.locator("#adminPanelBtn").click();
+ await expect(page.locator("#adminLoggedOut")).toBeVisible();
+ await expect(page.locator("link[data-editorial-style]")).toHaveCount(0);
+ await page.evaluate(async()=>{await window.TerraOmegaApp.adminLoader.load();});
+ await expect(page.locator('link[data-editorial-style][data-loaded="true"]')).toHaveCount(1);
+ await expect(page.locator("[data-editorial-module]")).toHaveCount(6);
+ await page.evaluate(()=>{
+   const root=document.createElement("section");root.id="ew-test";root.dataset.editorialModule="test";
+   root.innerHTML='<div data-ew-tablist><button id="ew-tab-a" data-ew-tab="a">Identidade</button><button id="ew-tab-b" data-ew-tab="b">Ficha</button></div><div id="ew-panel-a" data-ew-panel="a"><input id="ew-field" value="Original"></div><div id="ew-panel-b" data-ew-panel="b">Ficha</div>';
+   document.body.appendChild(root);
+   const api=window.TerraOmegaApp.adminFoundation;
+   window.__ewTabs=api.createTabs(root,"a");
+   window.__ewDraft=api.createDraftTracker(()=>({title:document.getElementById("ew-field").value}));
+   window.__ewDraft.reset();
+   // Close existing admin overlay so the isolated component can receive keyboard focus.
+   window.TerraOmegaApp.adminPanel.close();
+ });
+ await expect(page.locator("#ew-tab-a")).toHaveAttribute("aria-selected","true");
+ await expect(page.locator("#ew-panel-b")).toBeHidden();
+ await page.locator("#ew-field").fill("Alterado");
+ await page.locator("#ew-tab-a").focus();
+ await page.keyboard.press("ArrowRight");
+ await expect(page.locator("#ew-tab-b")).toBeFocused();
+ await expect(page.locator("#ew-panel-a")).toBeHidden();
+ await expect(page.locator("#ew-panel-b")).toBeVisible();
+ await page.keyboard.press("Home");
+ await expect(page.locator("#ew-field")).toHaveValue("Alterado");
+ expect(await page.evaluate(()=>window.__ewDraft.isDirty())).toBe(true);
+ await page.locator("#ew-field").fill("Original");
+ expect(await page.evaluate(()=>window.__ewDraft.isDirty())).toBe(false);
+ await page.evaluate(()=>{window.__ewTabs.destroy();document.getElementById("ew-test").remove();});
+});

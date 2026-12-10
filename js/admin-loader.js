@@ -41,6 +41,23 @@ var coreLoaded=false;
 var promise=null;
 var loaded=false;
 var pendingScripts=new Map();
+var editorialStylePending=null;
+function loadEditorialStyle(){
+  var existing=document.querySelector('link[data-editorial-style]');
+  if(existing&&existing.dataset.loaded==="true")return Promise.resolve();
+  if(editorialStylePending)return editorialStylePending;
+  var link=existing||document.createElement("link");
+  editorialStylePending=new Promise(function(resolve,reject){
+    link.addEventListener("load",function(){link.dataset.loaded="true";resolve();},{once:true});
+    link.addEventListener("error",function(){link.remove();reject(new Error("Estilo editorial indisponível."));},{once:true});
+    if(!existing){link.rel="stylesheet";link.href="css/editorial-workspace.css";link.dataset.editorialStyle="true";document.head.appendChild(link);}
+  }).finally(function(){editorialStylePending=null;});
+  return editorialStylePending;
+}
+function ensureEditorialStyle(){
+  // Existing CSS is the fallback; an unavailable stylesheet must not block editing.
+  return loadEditorialStyle().catch(function(error){console.warn("Terra Omega editorial:",error);});
+}
 function authenticated(){
   var b=window.TerraOmegaApp.backend;
   return !!(b&&b.isConfigured&&b.isConfigured()&&b.isAuthenticated&&b.isAuthenticated());
@@ -73,12 +90,14 @@ function detachBootstrap(){
   if(button)button.removeEventListener("click",openAdmin);
 }
 async function loadCore(){
-  if(coreLoaded)return window.TerraOmegaApp;
+  if(coreLoaded){await ensureEditorialStyle();return window.TerraOmegaApp;}
   if(corePromise)return corePromise;
   corePromise=(async function(){
     var hints=preloadScripts(coreScripts);
+    var style=ensureEditorialStyle();
     try{
       for(const src of coreScripts)await loadScript(src);
+      await style;
       coreLoaded=true;detachBootstrap();
       document.dispatchEvent(new CustomEvent("terra-omega:admin-modules-loaded"));
       return window.TerraOmegaApp;

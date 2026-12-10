@@ -2697,6 +2697,35 @@ async function checkImmutablePdfAndPublicHealth(){
 }
 await checkImmutablePdfAndPublicHealth();
 
+function checkEditorialFoundation(){
+  const html=read("index.html"),loader=read("js/admin-loader.js"),foundation=read("js/admin-foundation.js"),css=read("css/editorial-workspace.css");
+  const modules=["characters","organizations","sessions","timeline","relations","taxonomies"];
+  const actual=[...html.matchAll(/data-editorial-module="([^"]+)"/g)].map(m=>m[1]);
+  if(actual.length!==6||modules.some(key=>!actual.includes(key))||html.includes("css/editorial-workspace.css")||
+     !loader.includes('link.href="css/editorial-workspace.css"')||!loader.includes("await style;")||
+     !css.includes('[data-editorial-module] [data-ew-panel][hidden]')){
+    fail("Editorial: escopo dos seis módulos ou carregamento sob demanda");return;
+  }
+  const win={};const doc={dispatchEvent(){}};
+  new Function("window","document","CustomEvent",foundation)(win,doc,function(){});
+  const api=win.TerraOmegaApp.adminFoundation;
+  let model={title:"Original"},states=[];
+  const tracker=api.createDraftTracker(()=>model,state=>states.push(state));
+  if(tracker.isDirty()||tracker.reset()||tracker.isDirty()){fail("Editorial: baseline inicial");return;}
+  model={title:"Alterado"};
+  if(!tracker.refresh()||!tracker.isDirty()){fail("Editorial: alteração não detectada");return;}
+  model={title:"Original"};
+  if(tracker.refresh()){fail("Editorial: reversão não detectada");return;}
+  model={title:"Salvo"};tracker.reset();
+  if(tracker.isDirty()||states.join(",")!=="false,true,false,false"){fail("Editorial: reset de baseline");return;}
+  const node={dataset:{},setAttribute(){},textContent:""};
+  if(!api.setEditorialStatus(node,"saving","Salvando")||node.textContent!=="Salvando"||api.setEditorialStatus(node,"unknown","inválido")||node.dataset.state!=="saving"){
+    fail("Editorial: estado de salvamento");return;
+  }
+  pass("Editorial: seis módulos, CSS administrativo sob demanda e baseline reutilizável");
+}
+checkEditorialFoundation();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

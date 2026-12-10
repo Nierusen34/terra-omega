@@ -1,0 +1,24 @@
+# Terra Ômega — Editorial Workspace
+
+Base: produção 571e90c699d3c077cc4a3a1df7d5f1ac4d4ebb40. Escopo: consulta e documentação do Universo Oblívio, sem VTT. Este ciclo não altera regras JLU, cânone, artes, API, modelo de privacidade ou publicação. Os seis módulos continuam com suas fontes de verdade e fluxos existentes. Alterações somente em branch de trabalho até validação cumulativa.
+
+## Roadmap
+1. Arquitetura administrativa universal.
+2. Central Editorial: substituir atalhos dispersos por entrada única, reutilizar gerenciadores atuais; manter publicação, diagnóstico, backup, mídia e Mestre acessíveis.
+3. Personagens: abas reais, prévias, estado de edição, acessos contextuais.
+4. Organizações: gerenciador e editor no mesmo padrão; preservar a limitação atual de privacidade do arquivo de organizações.
+5. Sessões: consulta, criação e edição; preservar Diário e visibilidade.
+6. Linha do Tempo: gerenciador, datas, ordem e referências; preservar IDs, links e privacidade.
+7. Relações e Grafo: entidades, conexões e layout existentes, sem alterar posições ou regras.
+8. Taxonomias: preservar categorias fixas, referências e classificações.
+9. Integração: reduzir duplicações comprovadas, retornos contextuais e avisos de edição.
+10. Auditoria cumulativa desktop/mobile, acessibilidade, PWA, privacidade, publicação.
+
+## Etapa 1
+- Estender adminFoundation, não criar framework: normalize, slugify, unique, seleção e filtros continuam; createTabs, createDraftTracker e setEditorialStatus são opt-in.
+- createTabs(root,initial): pares data-ew-tab/data-ew-panel com IDs únicos; controla hidden/ARIA e foco via teclado. Campos permanecem no DOM. Usar uma instância por editor e destroy ao desmontar. Não vincular automaticamente as abas legadas.
+- createDraftTracker(snapshot,onChange): snapshot determinístico e normalizado pelo editor, reset após hidratação/salvamento confirmado; refresh após alteração. Sem persistência, sem publicação, sem incluir segredos desnecessários. Cada editor continua responsável por avisos de saída e pelo save real.
+- setEditorialStatus: idle/dirty/saving/saved/error, texto seguro, aria-live. Diferenciar salvar local, salvar dados e publicar produção conforme fluxo real.
+- CSS administrativo com escopo data-editorial-module, seis superfícies marcadas. Tokens derivados do tema atual, campos legíveis, foco, opções de select, ações e tamanhos mobile. Nenhum layout estrutural, campo, handler ou contrato de edição substituído. CSS carregado pelo núcleo administrativo, não pela página pública ou login isolado. Se falhar, CSS legado permanece. Sem novo script de boot, fonte externa ou dependência.
+- Teste estático/isolado de baseline, escopo e status; teste browser de carregamento, navegação por teclado e conservação dos valores. Versão PWA atualizada. Não afirmar aprovação antes da execução.
+- Etapa 2 aplicará a central e fluxo de navegação; etapas seguintes adotarão explicitamente os componentes. Não instalar confirmação de saída genérica que possa interromper salvamentos independentes de mídia ou dados privados.
