@@ -998,7 +998,7 @@ function checkGraph(data){
     fail("Editor de personagem não oferece prévia/salvamento do enquadramento.");
   }
   if(!html.includes('class="character-editor-jumpnav"') ||
-     !characterEditor.includes("jumpEditor") ||
+     !characterEditor.includes("adminFoundation.createTabs") ||
      !characterEditor.includes("graph.focusCharacter")){
     fail("Atalhos contextuais do editor de personagem não estão completos.");
   }
@@ -2696,6 +2696,169 @@ async function checkImmutablePdfAndPublicHealth(){
   pass("PWA: PDF oficial cache-first, reload de recuperação, integridade e health concorrente");
 }
 await checkImmutablePdfAndPublicHealth();
+
+function checkEditorialFoundation(){
+  const html=read("index.html"),loader=read("js/admin-loader.js"),foundation=read("js/admin-foundation.js"),css=read("css/editorial-workspace.css");
+  const modules=["characters","organizations","sessions","timeline","relations","taxonomies"];
+  const actual=[...html.matchAll(/data-editorial-module="([^"]+)"/g)].map(m=>m[1]);
+  if(actual.length!==6||modules.some(key=>!actual.includes(key))||html.includes("css/editorial-workspace.css")||
+     !loader.includes('link.href="css/editorial-workspace.css"')||!loader.includes("await style;")||
+     !css.includes('[data-editorial-module] [data-ew-panel][hidden]')){
+    fail("Editorial: escopo dos seis módulos ou carregamento sob demanda");return;
+  }
+  const win={};const doc={dispatchEvent(){}};
+  new Function("window","document","CustomEvent",foundation)(win,doc,function(){});
+  const api=win.TerraOmegaApp.adminFoundation;
+  let model={title:"Original"},states=[];
+  const tracker=api.createDraftTracker(()=>model,state=>states.push(state));
+  if(tracker.isDirty()||tracker.reset()||tracker.isDirty()){fail("Editorial: baseline inicial");return;}
+  model={title:"Alterado"};
+  if(!tracker.refresh()||!tracker.isDirty()){fail("Editorial: alteração não detectada");return;}
+  model={title:"Original"};
+  if(tracker.refresh()){fail("Editorial: reversão não detectada");return;}
+  model={title:"Salvo"};tracker.reset();
+  if(tracker.isDirty()||states.join(",")!=="false,true,false,false"){fail("Editorial: reset de baseline");return;}
+  const node={dataset:{},setAttribute(){},textContent:""};
+  if(!api.setEditorialStatus(node,"saving","Salvando")||node.textContent!=="Salvando"||api.setEditorialStatus(node,"unknown","inválido")||node.dataset.state!=="saving"){
+    fail("Editorial: estado de salvamento");return;
+  }
+  pass("Editorial: seis módulos, CSS administrativo sob demanda e baseline reutilizável");
+}
+checkEditorialFoundation();
+
+function checkEditorialCentral(){
+  const html=read("index.html"),js=read("js/admin-panel.js");
+  const panel=html.slice(html.indexOf('id="adminPanel"'),html.indexOf('id="historyManagerPanel"'));
+  const modules=[...panel.matchAll(/data-admin-module="([^"]+)"/g)].map(m=>m[1]);
+  const main=panel.slice(panel.indexOf('class="admin-section admin-module-section ew-central"'),panel.indexOf('Conteúdo e mídia'));
+  const required=["characters","organizations","graph","taxonomy","sessions","timeline-list","new-character","bulk-edit","new-session","timeline"];
+  if(modules.length!==14||new Set(modules).size!==14||required.some(action=>!main.includes('data-admin-action="'+action+'"'))||
+    panel.indexOf("ewCentralTitle")>panel.indexOf("adminDashboardTitle")||
+    ["publish","checkpoint","master","visibility","media-library","comic-manager","integrity","history","backup-export","edit"].some(action=>!panel.includes('data-admin-action="'+action+'"'))||
+    !js.includes("action==='sessions'?'/universo/sessoes':'/universo/linha-do-tempo'")||
+    !js.includes("requireEditorAction(action,function(){")){
+    fail("Editorial: central, rotas de consulta ou ações essenciais ausentes");return;
+  }
+  pass("Editorial: seis gerenciadores, criação contextual e 14 módulos preservados");
+}
+checkEditorialCentral();
+
+function checkCharacterEditorial(){
+ const html=read("index.html"),js=read("js/character-editor.js");
+ const panel=html.slice(html.indexOf('id="characterEditorPanel"'),html.indexOf('id="fichaModal"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]);
+ const panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==6||new Set(tabs).size!==6||panels.length!==6||tabs.some(key=>!panels.includes(key))||
+ !js.includes("draftTrackers.secrets.reset()")||!js.includes("epoch!==editorEpoch")||
+ !js.includes("confirmLeave(openGraphInternal)")||!js.includes("if(mediaDirty())")||
+ !js.includes("if(!draftTrackers||!draftTrackers.source.isDirty())")||
+ !js.includes("if(privateLoaded){\n      payload.secrets")){
+   fail("Editorial: abas, rascunhos separados, proteção de saída ou dados Mestre");return;
+ }
+ pass("Editorial: editor de personagens com seis abas, prévia e rascunhos independentes");
+}
+checkCharacterEditorial();
+
+function checkOrganizationEditorial(){
+ const html=read("index.html"),js=read("js/organization-editor.js"),api=read("api/organization.js");
+ const panel=html.slice(html.indexOf('id="organizationEditorModal"'),html.indexOf('id="characterEditorPanel"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]),panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==5||new Set(tabs).size!==5||panels.length!==5||tabs.some(key=>!panels.includes(key))||
+ !js.includes("foundation.filterRows")||!js.includes("foundation.createDraftTracker(readForm)")||
+ !js.includes("confirmLeave(function(){")||!js.includes("token!==epoch")||
+ !api.includes('new Set(["public","spoiler"])')||!panel.includes("não é armazenamento privado criptografado")){
+ fail("Editorial: organizações, abas, busca, baseline ou limites de privacidade");return;
+ }
+ pass("Editorial: organizações com cinco abas, acervo pesquisável, prévia e proteção de rascunho");
+}
+checkOrganizationEditorial();
+
+function checkSessionEditorial(){
+ const html=read("index.html"),js=read("js/session-editor.js"),api=read("api/session.js");
+ const panel=html.slice(html.indexOf('id="sessionEditorPanel"'),html.indexOf('id="timelineEditorPanel"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]),panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==4||new Set(tabs).size!==4||panels.length!==4||tabs.some(key=>!panels.includes(key))||
+ !js.includes("foundation.createDraftTracker(readForm)")||!js.includes("confirmLeave(close)")||
+ !js.includes("originalVisibility==='master'")||!js.includes("if(token!==epoch||!canEdit())return;")||
+ !js.includes("if(!canEdit())close();")||!js.includes("router.go('/universo/sessoes')")||
+ !api.includes('new Set(["public","spoiler","master"])')){
+ fail("Editorial: sessões, abas, rascunho, visibilidade ou proteção após logout");return;
+ }
+ pass("Editorial: sessões com quatro abas, prévia, Diário canônico e proteção de rascunhos privados");
+}
+checkSessionEditorial();
+
+function checkTimelineEditorial(){
+ const html=read("index.html"),js=read("js/timeline-editor.js");
+ const panel=html.slice(html.indexOf('id="timelineEditorPanel"'),html.indexOf('id="organizationEditorModal"'));
+ const tabs=[...panel.matchAll(/data-ew-tab="([^"]+)"/g)].map(m=>m[1]),panels=[...panel.matchAll(/data-ew-panel="([^"]+)"/g)].map(m=>m[1]);
+ if(tabs.length!==5||new Set(tabs).size!==5||panels.length!==5||tabs.some(key=>!panels.includes(key))||
+ !js.includes("foundation.createDraftTracker(readForm)")||!js.includes('originalVisibility==="master"')||
+ !js.includes('event.source==="session"')||!js.includes("sessionEditor.open(event.sessionId)")||
+ !js.includes('action:"timeline-event-upsert",id:payload.id')||
+ !js.includes("clearLocalDrafts(previous)")||!js.includes("if(token!==epoch||!canEdit())return;")||
+ !js.includes("openTimelineEvent(result.event.id")||!panel.includes("timelinePreviewSort")){
+ fail("Editorial: cronologia, abas, IDs, eventos de sessão ou proteção privada");return;
+ }
+ pass("Editorial: Linha do Tempo com cinco abas, prévia de ordem e IDs preservados");
+}
+checkTimelineEditorial();
+
+function checkGraphEditorial(){
+ const html=read("index.html"),js=read("js/graph.js");
+ if(!html.includes('id="graphEditorDraftStatus"')||!html.includes('id="graphEditorRelationFilter"')||
+ !js.includes("createDraftTracker(graphDraftSnapshot)")||!js.includes("graphPrivateTransitions()")||
+ !js.includes("if(graphEditorOpen()&&editorDraft)")||!js.includes('setGraphEditorMode("edges","",item.id)')||
+ !js.includes('revision:editorGraphRevision,removedPrivateIds:removedPrivateIds')||
+ !js.includes("editorRemovedPrivate=new Set(snapshot.removed)")||!js.includes('graphEditorClose:requestGraphClose')){
+ fail("Editorial: grafo, rascunho, filtro contextual ou segurança de revisão");return;
+ }
+ pass("Editorial: grafo com rascunho compartilhado, filtro contextual e proteção de revisão");
+}
+checkGraphEditorial();
+
+function checkTaxonomyEditorial(){
+ const html=read("index.html"),js=read("js/taxonomy-manager.js"),api=read("api/character.js");
+ if(!html.includes('id="taxonomyManagerSearch"')||!html.includes('id="taxonomyManagerDraftStatus"')||
+ !js.includes("createDraftTracker(()=>draft)")||!js.includes("sourceSnapshot()!==sourceBaseline")||
+ !js.includes("if(isDirty())sourceConflict=true")||!js.includes("if(token!==epoch||!canEdit())return;")||
+ !js.includes('action:"update-taxonomy"')||!js.includes("LIMITS={nuclei:40,types:30,statuses:30,tags:80}")||
+ !api.includes('nuclei:{max:40')||!api.includes('types:{max:30,required:"other"')||
+ !api.includes('statuses:{max:30,required:"unknown"')||!api.includes('tags:{max:80')){
+ fail("Editorial: taxonomias, proteção de rascunho ou limites divergentes");return;
+ }
+ pass("Editorial: taxonomias com pesquisa, baseline, limites e categorias protegidas");
+}
+checkTaxonomyEditorial();
+
+function checkEditorialNavigation(){
+ const html=read("index.html"),foundation=read("js/admin-foundation.js");
+ const modules=[...html.matchAll(/data-ew-central="([^"]+)"/g)].map(m=>m[1]);
+ if(modules.length!==6||new Set(modules).size!==6||!foundation.includes("function confirmDiscard")||!foundation.includes("function returnToCentral")){
+   fail("Editorial: retornos e confirmação compartilhada");return;
+ }
+ pass("Editorial: seis retornos à Central e guard de descarte compartilhado");
+}
+checkEditorialNavigation();
+
+function checkEditorialIntegration(){
+ const foundation=read("js/admin-foundation.js"),character=read("js/character-editor.js"),graph=read("js/graph.js");
+ if(!character.includes("publicSheetProjection(visibility,sections)")||
+ !character.includes("resetPublicSheetPreview()")||!character.includes("graph.openCharacterRelations(name)")||
+ !graph.includes("confirmGraphLeave(function(){if(!canEdit())return;closeGraphEditor();")||
+ !graph.includes('n.kind==="character"&&n.ref===name')){
+ fail("Editorial: navegação contextual ou prévia pública");return;
+ }
+ const win={};new Function("window","document","CustomEvent",foundation)(win,{dispatchEvent(){}},function(){});
+ const projection=win.TerraOmegaApp.adminFoundation.publicSheetProjection;
+ const sections=[{title:"Visível",text:"Público",visibility:"public"},{title:"Restrito",text:"Spoiler",visibility:"spoiler"},{title:"Privado",text:"Mestre",visibility:"master"}];
+ if(projection("public",sections).length!==1||projection("master",sections).length||projection("spoiler",sections).length||
+ JSON.stringify(projection("public",sections)).includes("Privado")){
+ fail("Editorial: prévia não respeita visibilidade");return;
+ }
+ pass("Editorial: navegação contextual e projeção pública filtrada");
+}
+checkEditorialIntegration();
 
 console.log("\nResumo");
 console.log("  OK:",passes.length);

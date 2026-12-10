@@ -78,6 +78,7 @@ var editorSelectedId="";
 var editorSearch="";
 var editorUndoStack=[];
 var editorLayoutDrag=null;
+var editorTracker=null,editorBusy=false,editorOpenRequest=0,editorRelationFilter="",editorOriginalMaster=new Set(),editorStatusFrame=0;
 
 var graphViewPositions=Object.create(null);
 var graphViewDrag=null;
@@ -2678,14 +2679,58 @@ function makeId(prefix,label){
   return candidate;
 }
 
+
+function graphEditorOpen(){return !!document.getElementById("graphEditorModal")?.classList.contains("show");}
+function graphDraftSnapshot(){return {graph:editorDraft,removed:[...editorRemovedPrivate].sort()};}
+function graphDraftDirty(){return !!(editorTracker&&editorTracker.isDirty());}
+function updateGraphEditorStatus(){
+  if(!editorDraft||!editorTracker)return;
+  var foundation=window.TerraOmegaApp.adminFoundation;
+  foundation.setEditorialStatus(document.getElementById("graphEditorDraftStatus"),editorBusy?"saving":graphDraftDirty()?"dirty":"idle",
+    editorBusy?"Operação em andamento…":graphDraftDirty()?"Alterações não salvas":"Sem alterações pendentes");
+  document.getElementById("graphEditorSummary").textContent=editorDraft.nodes.length+" entidades · "+editorDraft.edges.length+" relações · "+(editorDraft.nuclei||[]).length+" núcleos";
+  document.getElementById("graphUndoBtn").disabled=editorBusy||!editorUndoStack.length;
+}
+function scheduleGraphEditorStatus(){
+  if(!editorTracker||editorStatusFrame)return;
+  editorStatusFrame=requestAnimationFrame(function(){editorStatusFrame=0;updateGraphEditorStatus();});
+}
+function setGraphEditorBusy(value){
+  editorBusy=value;
+  var modal=document.getElementById("graphEditorModal");
+  modal.querySelector(".graph-editor-topbar").inert=value;
+  modal.querySelector(".graph-editor-workspace").inert=value;
+  modal.querySelectorAll(".graph-editor-footer button,#graphEditorClose").forEach(button=>button.disabled=value);
+  updateGraphEditorStatus();
+}
+function graphPrivateTransitions(){
+  if(!editorDraft)return false;
+  return editorDraft.nodes.some(n=>editorOriginalMaster.has("node:"+n.id)&&normalizeVisibility(n.visibility)!=="master")||
+    editorDraft.edges.some(e=>editorOriginalMaster.has("edge:"+e.id)&&normalizeVisibility(e.visibility)!=="master");
+}
+function confirmGraphLeave(next){
+  var request=editorOpenRequest;
+  window.TerraOmegaApp.adminFoundation.confirmDiscard({busy:editorBusy,dirty:graphDraftDirty(),next:next,
+    valid:()=>request===editorOpenRequest&&!editorBusy&&graphEditorOpen()&&canEdit()});
+}
+function requestGraphClose(){confirmGraphLeave(closeGraphEditor);}
+function setGraphEditorMode(mode,id,relationFilter){
+  if(!editorDraft||editorBusy)return;
+  editorMode=["nodes","edges","nuclei","layout"].includes(mode)?mode:"nodes";
+  editorSelectedId=id||"";editorRelationFilter=editorMode==="edges"?(relationFilter||""):"";
+  editorSearch="";document.getElementById("graphEditorSearch").value="";
+  renderEditorTabs();renderEditorList();renderEditorDetail();
+}
 function renderEditorTabs(){
   document.querySelectorAll("[data-ge-tab]").forEach(function(button){
     var active=button.getAttribute("data-ge-tab")===editorMode;
     button.classList.toggle("active",active);
     button.setAttribute("aria-pressed",active?"true":"false");
+    button.setAttribute("aria-selected",String(active));button.tabIndex=active?0:-1;
   });
   var modal=document.getElementById("graphEditorModal");
   if(modal) modal.classList.toggle("graph-editor-layout-mode",editorMode==="layout");
+  document.getElementById("graphEditorDetail").setAttribute("aria-labelledby","graphEditorTab-"+editorMode);
   var add=document.getElementById("graphEditorAdd");
   if(add){
     add.hidden=false;
@@ -2732,6 +2777,7 @@ function editorItems(){
   var items=editorMode==="edges"
     ? graph.edges
     : (editorMode==="nuclei" ? (graph.nuclei||[]) : graph.nodes);
+  if(editorMode==="edges"&&editorRelationFilter)items=items.filter(edge=>edge.from===editorRelationFilter||edge.to===editorRelationFilter);
   var needle=editorSearch.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   if(!needle) return items;
   return items.filter(function(item){
@@ -2743,11 +2789,15 @@ function editorItems(){
 function renderEditorList(){
   var root=document.getElementById("graphEditorList");
   if(!root) return;
-  if(editorMode==="layout"){ root.innerHTML=""; return; }
-  var items=editorItems();
+  scheduleGraphEditorStatus();
+  var filter=document.getElementById("graphEditorRelationFilter"),filtered=editorMode==="edges"&&!!editorRelationFilter;
+  filter.hidden=!filtered;document.getElementById("graphEditorRelationFilterLabel").textContent=filtered?"Relações de "+(nodeById(editorRelationFilter,editorDraft)?.label||editorRelationFilter):"";
+  if(editorMode==="layout"){ root.innerHTML="";document.getElementById("graphEditorListCount").textContent="";return; }
+  var items=editorItems(),total=editorMode==="edges"?editorDraft.edges.length:editorMode==="nuclei"?(editorDraft.nuclei||[]).length:editorDraft.nodes.length;
+  document.getElementById("graphEditorListCount").textContent=items.length+" de "+total+" registros";
   root.innerHTML=items.length ? items.map(function(item){
     var id=item.id;
-    return '<button type="button" class="ge-list-item'+(id===editorSelectedId?' active':'')+'" data-ge-select="'+escapeAttr(id)+'">'+
+    return '<button type="button" class="ge-list-item'+(id===editorSelectedId?' active':'')+'"'+(id===editorSelectedId?' aria-current="true"':'')+' data-ge-select="'+escapeAttr(id)+'">'+
       '<strong>'+escapeHtml(editorItemTitle(item))+'</strong>'+
       '<span>'+escapeHtml(editorItemSubtitle(item))+'</span>'+
     '</button>';
@@ -2841,7 +2891,7 @@ function graphEditorMediaPreview(item){
 
 function pushEditorUndoSnapshot(snapshot){
   if(!snapshot) return;
-  editorUndoStack.push(clone(snapshot));
+  editorUndoStack.push({graph:clone(snapshot),removed:[...editorRemovedPrivate]});
   if(editorUndoStack.length>12) editorUndoStack.shift();
 }
 
@@ -2850,17 +2900,18 @@ function pushEditorUndo(){
 }
 
 function undoEditorDraft(){
+  if(editorBusy)return;
   if(!editorUndoStack.length){
     showToast("Nada para desfazer nesta edição.","info",3000);
     return;
   }
-  editorDraft=normalizeGraph(editorUndoStack.pop());
+  var snapshot=editorUndoStack.pop();editorDraft=normalizeGraph(snapshot.graph);editorRemovedPrivate=new Set(snapshot.removed);
   if(editorSelectedId &&
      !nodeById(editorSelectedId,editorDraft) &&
      !edgeById(editorSelectedId,editorDraft) &&
      !editorNucleusById(editorSelectedId)) editorSelectedId="";
   renderEditorTabs();renderEditorList();renderEditorDetail();
-  showToast("Última alteração de layout desfeita.","info",3000);
+  showToast("Última operação estrutural ou de layout desfeita.","info",3000);
 }
 
 function smartLayoutAssignments(graph){
@@ -3174,7 +3225,7 @@ function renderLayoutEditor(root){
         window.removeEventListener("pointerup",end,true);
         window.removeEventListener("pointercancel",end,true);
 
-        editorLayoutDrag=null;
+        editorLayoutDrag=null;scheduleGraphEditorStatus();
       };
 
       window.addEventListener("pointermove",move,{capture:true,passive:false});
@@ -3214,6 +3265,7 @@ function renderLayoutEditor(root){
 function renderEditorDetail(){
   var root=document.getElementById("graphEditorDetail");
   if(!root) return;
+  scheduleGraphEditorStatus();
   if(editorMode==="layout"){ renderLayoutEditor(root); return; }
 
   if(!editorSelectedId){
@@ -3229,6 +3281,7 @@ function renderEditorDetail(){
 
   if(editorMode==="nodes"){
     root.innerHTML='<div class="ge-detail-head"><div><span>ENTIDADE</span><h3>'+escapeHtml(item.label)+'</h3></div><button type="button" class="danger" id="geDeleteCurrent">🗑️ Excluir</button></div>'+
+      '<div class="ew-graph-context"><button type="button" id="geRelatedEdges">Ver relações desta entidade ('+editorDraft.edges.filter(e=>e.from===item.id||e.to===item.id).length+')</button><button type="button" id="geEditCharacter" hidden>Editar ficha vinculada</button></div>'+
       '<div class="ge-form-grid">'+
         '<label>Nome / rótulo<input data-ge-field="label" type="text" maxlength="100" value="'+escapeAttr(item.label)+'"></label>'+
         '<label>Tipo<select data-ge-field="kind">'+kindOptions(item.kind)+'</select></label>'+
@@ -3361,11 +3414,28 @@ function renderEditorDetail(){
       item.mediaFraming[field]=value;
       var preview=root.querySelector(".ge-media-preview-row");
       if(preview) preview.innerHTML=graphEditorMediaPreview(item);
+      scheduleGraphEditorStatus();
     };
     input.addEventListener("input",update);
     input.addEventListener("change",update);
   });
 
+  var related=document.getElementById("geRelatedEdges");
+  if(related)related.addEventListener("click",function(){setGraphEditorMode("edges","",item.id);});
+  var fichaButton=document.getElementById("geEditCharacter");
+  if(fichaButton){
+    function linkedName(){
+      var manager=window.TerraOmegaApp.characters;
+      return item.kind==="character"&&item.ref&&manager&&manager.get&&manager.get(item.ref)?item.ref:"";
+    }
+    function updateLink(){fichaButton.hidden=!linkedName();}
+    updateLink();
+    root.querySelectorAll('[data-ge-field="kind"],[data-ge-field="ref"]').forEach(input=>{input.addEventListener("input",updateLink);input.addEventListener("change",updateLink);});
+    fichaButton.addEventListener("click",function(){
+      var name=linkedName();if(!name||!canEdit())return;
+      confirmGraphLeave(function(){if(!canEdit())return;closeGraphEditor();window.TerraOmegaApp.characterEditor.open(name);});
+    });
+  }
   var libraryButton=document.getElementById("geOpenMediaLibrary");
   if(libraryButton) libraryButton.addEventListener("click",function(){
     window.TerraOmegaApp.adminLoader?.runTool('mediaLibrary','open');
@@ -3376,6 +3446,7 @@ function renderEditorDetail(){
 }
 
 function addEditorItem(){
+  if(!editorDraft||editorBusy)return;
   pushEditorUndo();
 
   if(editorMode==="nuclei"){
@@ -3415,7 +3486,7 @@ function addEditorItem(){
     }
     var edgeIdValue=makeId("relacao","relacao-"+(editorDraft.edges.length+1));
     var edge={
-      id:edgeIdValue,from:editorDraft.nodes[0].id,to:editorDraft.nodes[1].id,
+      id:edgeIdValue,from:editorRelationFilter&&nodeById(editorRelationFilter,editorDraft)?editorRelationFilter:editorDraft.nodes[0].id,to:editorDraft.nodes.find(n=>n.id!==(editorRelationFilter&&nodeById(editorRelationFilter,editorDraft)?editorRelationFilter:editorDraft.nodes[0].id)).id,
       type:"ally",label:"",note:"",strength:3,directed:false,visibility:"public"
     };
     editorDraft.edges.push(edge);
@@ -3443,7 +3514,9 @@ function deleteEditorCurrent(){
       : 'Excluir esta relação do grafo?');
   var noun=isNucleus?"núcleo":(isNode?"entidade":"relação");
 
+  var request=editorOpenRequest;
   showConfirm("Excluir "+noun,message,function(){
+    if(request!==editorOpenRequest||!editorDraft||editorBusy||!canEdit())return;
     pushEditorUndo();
     if(isNucleus){
       editorDraft.nuclei=(editorDraft.nuclei||[]).filter(function(nucleus){return nucleus.id!==item.id;});
@@ -3466,7 +3539,7 @@ function deleteEditorCurrent(){
 }
 
 function autoArrangeDraft(){
-  if(!editorDraft || !editorDraft.nodes.length) return;
+  if(!editorDraft || editorBusy || !editorDraft.nodes.length) return;
   pushEditorUndo();
   smartArrangeGraph(editorDraft);
   showToast("Layout reorganizado por núcleos e relações. Revise arrastando os nós antes de salvar.","info",5000);
@@ -3476,38 +3549,37 @@ function autoArrangeDraft(){
 async function openGraphEditor(mode,id){
   if(!canEdit()){
     showToast("Entre como editor para administrar Relações 2.0.","warning",5000);
-    if(window.TerraOmegaApp.publishing) window.TerraOmegaApp.publishing.open();
-    return;
+    if(window.TerraOmegaApp.publishing)window.TerraOmegaApp.publishing.open();
+    return false;
   }
-
-  if(!(await supportsGraphV3())){
-    showToast("Publique primeiro o checkpoint desta etapa para ativar o backend de Relações 2.0.","warning",6500);
-    return;
-  }
-
+  if(editorBusy)return false;
+  // Contextual entry within an existing editor must never replace its draft.
+  if(graphEditorOpen()&&editorDraft){setGraphEditorMode(mode,id);return true;}
+  var request=++editorOpenRequest,authEpoch=graphAuthEpoch;
   try{
+    await window.TerraOmegaApp.adminLoader.loadCore();
+    if(request!==editorOpenRequest||authEpoch!==graphAuthEpoch||!canEdit())return false;
+    if(!(await supportsGraphV3())){showToast("Publique primeiro o checkpoint desta etapa para ativar o backend de Relações 2.0.","warning",6500);return false;}
     var snapshot=await fetchEditableGraph();
+    if(request!==editorOpenRequest||authEpoch!==graphAuthEpoch||!canEdit())return false;
     editorDraft=snapshot.graph;editorGraphRevision=snapshot.revision;editorRemovedPrivate=new Set();
-  }catch(error){showToast(error.message||"Não foi possível abrir a versão completa do grafo.","error",6500);return;}
-  editorMode=mode==="edges"
-    ? "edges"
-    : (mode==="layout" ? "layout" : (mode==="nuclei" ? "nuclei" : "nodes"));
-  editorSelectedId=id || "";
-  editorSearch="";
-  editorUndoStack=[];
-  editorLayoutDrag=null;
-
-  var modal=document.getElementById("graphEditorModal");
-  var search=document.getElementById("graphEditorSearch");
-  if(search) search.value="";
-  renderEditorTabs();renderEditorList();renderEditorDetail();
-
-  if(modal){
-    modal.classList.add("show");
-    document.body.style.overflow="hidden";
-  }
+  }catch(error){if(request===editorOpenRequest)showToast(error.message||"Não foi possível abrir a versão completa do grafo.","error",6500);return false;}
+  editorUndoStack=[];editorLayoutDrag=null;editorOriginalMaster=new Set();
+  editorDraft.nodes.filter(n=>normalizeVisibility(n.visibility)==="master").forEach(n=>editorOriginalMaster.add("node:"+n.id));
+  editorDraft.edges.filter(e=>normalizeVisibility(e.visibility)==="master").forEach(e=>editorOriginalMaster.add("edge:"+e.id));
+  editorTracker=window.TerraOmegaApp.adminFoundation.createDraftTracker(graphDraftSnapshot);editorTracker.reset();
+  setGraphEditorMode(mode,id);
+  document.getElementById("graphEditorModal").classList.add("show");document.body.style.overflow="hidden";
+  setGraphEditorBusy(false);return true;
 }
 
+async function openCharacterRelations(name){
+  if(!(await openGraphEditor("nodes",""))||!editorDraft||!canEdit())return false;
+  var node=editorDraft.nodes.find(n=>n.kind==="character"&&n.ref===name);
+  if(!node){showToast("Nenhuma entidade com referência exata a esta ficha. Use a importação ou crie a entidade no grafo.","info",5000);return false;}
+  setGraphEditorMode("edges","",node.id);
+  return true;
+}
 function importKey(value){
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -3574,8 +3646,7 @@ async function importDcNode(options){
     return {ok:false,reason:"auth"};
   }
 
-  await openGraphEditor("layout","");
-  if(!editorDraft) return {ok:false,reason:"editor"};
+  if(!(await openGraphEditor("layout",""))||!editorDraft) return {ok:false,reason:"editor"};
 
   var characterName=String(options.characterName || "").trim();
   var wikiTitle=String(options.wikiTitle || "").trim();
@@ -3636,13 +3707,18 @@ async function importDcNode(options){
 }
 
 function closeGraphEditor(){
+  editorOpenRequest++;
+  if(editorStatusFrame)cancelAnimationFrame(editorStatusFrame);editorStatusFrame=0;
+  editorTracker=null;editorOriginalMaster=new Set();editorRelationFilter="";
   if(quickRelationState.draft){
     closeQuickRelationModal();
     resetQuickRelationState();
   }
   var modal=document.getElementById("graphEditorModal");
-  if(modal) modal.classList.remove("show");
-  document.body.style.overflow="";
+  if(modal&&modal.classList.contains("show")){modal.classList.remove("show");document.body.style.overflow="";}
+  setGraphEditorBusy(false);document.getElementById("graphSaveBtn").textContent="💾 Salvar alterações";
+  ["graphEditorDetail","graphEditorList","graphEditorListCount","graphEditorRelationFilterLabel","graphEditorDraftStatus","graphEditorSummary"].forEach(id=>{document.getElementById(id).replaceChildren();});
+  document.getElementById("graphEditorSearch").value="";document.getElementById("graphEditorRelationFilter").hidden=true;
   editorDraft=null;editorGraphRevision="";editorRemovedPrivate=new Set();editorSelectedId="";editorSearch="";editorUndoStack=[];editorLayoutDrag=null;
 }
 
@@ -3681,8 +3757,20 @@ function graphUsesAdvancedVisibility(graph){
     (graph.edges || []).some(function(edge){ return normalizeVisibility(edge.visibility)!=="public"; });
 }
 
-async function saveGraphEditor(){
-  if(!editorDraft) return;
+function saveGraphEditor(){
+  if(!editorDraft||editorBusy||!canEdit())return;
+  if(graphPrivateTransitions()){
+    var request=editorOpenRequest,snapshot=JSON.stringify(graphDraftSnapshot());
+    showConfirm("Retirar registros do cofre privado?","Entidades ou relações Mestre foram alteradas para outro nível. Confirme somente se não houver informações confidenciais nesses registros.",function(){if(request===editorOpenRequest&&editorDraft&&!editorBusy&&canEdit()&&snapshot===JSON.stringify(graphDraftSnapshot()))saveGraphEditorInternal();},"Confirmar mudança de visibilidade");return;
+  }
+  return saveGraphEditorInternal();
+}
+async function saveGraphEditorInternal(){
+  if(!editorDraft||editorBusy||!canEdit())return;
+  var request=editorOpenRequest;setGraphEditorBusy(true);
+  try{return await persistGraphEditor(request);}finally{if(request===editorOpenRequest)setGraphEditorBusy(false);}
+}
+async function persistGraphEditor(request){
   var b=backend();
 
   if(!(await supportsGraphV3())){
@@ -3690,11 +3778,13 @@ async function saveGraphEditor(){
     return;
   }
 
+  if(request!==editorOpenRequest||!editorDraft||!canEdit())return;
   if(graphUsesAdvancedVisibility(editorDraft) && !(await supportsVisibilitySystem())){
     showToast("Publique primeiro o backend consolidado para salvar conteúdo Spoiler/Mestre no grafo.","warning",6500);
     return;
   }
 
+  if(request!==editorOpenRequest||!editorDraft||!canEdit())return;
   var nucleusIds=new Set();
   var nucleusLabels=new Set();
   for(var n=0;n<(editorDraft.nuclei||[]).length;n++){
@@ -3761,17 +3851,18 @@ async function saveGraphEditor(){
     console.error("Terra Omega graph save:",error);
     showToast(error.message || "Falha ao salvar o grafo.","error",6500);
   }finally{
-    if(save){ save.disabled=false;save.textContent="💾 Salvar alterações"; }
+    if(save&&request===editorOpenRequest){save.textContent="💾 Salvar alterações";}
   }
 }
 
 function resetDraft(){
-  if(!editorDraft) return;
+  if(!editorDraft||editorBusy) return;
   if(editorDraft.nodes.some(n=>n.visibility==="master")||editorDraft.edges.some(e=>e.visibility==="master")){showToast("O grafo contém dados Mestre. Use a restauração de posições, sem substituir os dados protegidos.","warning",6500);return;}
   showConfirm(
     "Restaurar grafo padrão",
     "Substituir o rascunho atual pelo grafo padrão do Terra Omega? Nada será publicado até você clicar em Salvar alterações.",
     function(){
+      if(!editorDraft||editorBusy||!canEdit()||!graphEditorOpen())return;
       pushEditorUndo();
       editorDraft=syncCharacterRegistry(normalizeGraph(defaultGraph),window.TerraOmegaData);
       editorSelectedId="";
@@ -3784,18 +3875,22 @@ function resetDraft(){
 
 function setupGraphEditor(){
   var modal=document.getElementById("graphEditorModal");
-  if(modal) modal.addEventListener("click",function(event){ if(event.target===modal) closeGraphEditor(); });
+  if(modal) modal.addEventListener("click",function(event){ if(event.target===modal) requestGraphClose(); });
+  modal.querySelector("[data-ew-central]").addEventListener("click",()=>confirmGraphLeave(()=>window.TerraOmegaApp.adminFoundation.returnToCentral(closeGraphEditor)));
 
-  document.querySelectorAll("[data-ge-tab]").forEach(function(button){
-    button.addEventListener("click",function(){
-      var requested=button.getAttribute("data-ge-tab");
-      editorMode=requested==="edges"
-        ? "edges"
-        : (requested==="layout" ? "layout" : (requested==="nuclei" ? "nuclei" : "nodes"));
-      editorSelectedId="";
-      renderEditorTabs();renderEditorList();renderEditorDetail();
-    });
+  var tablist=modal.querySelector(".graph-editor-tabs");
+  var buttons=Array.from(tablist.querySelectorAll("[data-ge-tab]"));
+  buttons.forEach(button=>button.addEventListener("click",()=>setGraphEditorMode(button.dataset.geTab,"")));
+  tablist.addEventListener("keydown",function(event){
+    var i=buttons.indexOf(event.target),next;
+    if(i<0||editorBusy)return;
+    if(event.key==="ArrowRight")next=buttons[(i+1)%buttons.length];
+    else if(event.key==="ArrowLeft")next=buttons[(i+buttons.length-1)%buttons.length];
+    else if(event.key==="Home")next=buttons[0];else if(event.key==="End")next=buttons[buttons.length-1];else return;
+    event.preventDefault();setGraphEditorMode(next.dataset.geTab,"");next.focus();
   });
+  document.getElementById("graphEditorClearRelationFilter").addEventListener("click",()=>setGraphEditorMode("edges",""));
+  modal.addEventListener("keydown",function(event){if(event.key==="Escape"&&!quickRelationState.draft&&modal.contains(document.activeElement))requestGraphClose();});
 
   var search=document.getElementById("graphEditorSearch");
   if(search) search.addEventListener("input",function(){
@@ -3804,8 +3899,8 @@ function setupGraphEditor(){
   });
 
   var actions={
-    graphEditorClose:closeGraphEditor,
-    graphCancelBtn:closeGraphEditor,
+    graphEditorClose:requestGraphClose,
+    graphCancelBtn:requestGraphClose,
     graphEditorAdd:addEditorItem,
     graphAutoArrangeBtn:autoArrangeDraft,
     graphUndoBtn:undoEditorDraft,
@@ -3986,6 +4081,7 @@ function focusEntityInGraph(kind,value){
 window.TerraOmegaApp.graph={
   render:function(){renderGraph();renderInspector();},
   openEditor:openGraphEditor,
+  openCharacterRelations:openCharacterRelations,
   closeEditor:closeGraphEditor,
   autoArrange:function(){ if(editorDraft){ autoArrangeDraft(); return clone(editorDraft); } return null; },
   openLayout:function(){ return openGraphEditor("layout",""); },
@@ -4017,7 +4113,7 @@ window.TerraOmegaApp.graph={
   importFromDc:function(options){ return importDcNode(options || {}); },
   resetView:function(){ resetGraphViewPositions(true); },
   getViewPositions:function(){ return clone(graphViewPositions); },
-  reset:function(){ openGraphEditor("nodes",""); resetDraft(); },
+  reset:async function(){ if(await openGraphEditor("nodes",""))resetDraft(); },
   getData:function(){ return graphData ? clone(graphData) : {version:3,nuclei:[],quadrants:[],nodes:[],edges:[]}; },
   getAuthorizedData:function(){return clone(authorizedGraph());},
   getCharacterMap:function(){

@@ -127,10 +127,10 @@
   <div class="admin-card">
     <div class="admin-head">
       <div>
-        <div class="admin-eyebrow">TERRA OMEGA · CONTROLE DO MESTRE</div>
-        <h3 id="adminPanelTitle">⚙️ Central Administrativa</h3>
+        <div class="admin-eyebrow">TERRA ÔMEGA · EDITORIAL WORKSPACE</div>
+        <h3 id="adminPanelTitle">Central Editorial</h3>
       </div>
-      <button id="adminCloseBtn" type="button">✕</button>
+      <button id="adminCloseBtn" type="button" aria-label="Fechar Central Editorial">✕</button>
     </div>
 
     <div id="adminLoggedOut" class="admin-login">
@@ -155,12 +155,106 @@
         <button id="adminLogoutBtn" type="button">Sair</button>
       </div>
 
+      <section class="admin-section admin-module-section ew-central" aria-labelledby="ewCentralTitle">
+        <div class="ew-central-heading">
+          <div><h4 id="ewCentralTitle">Universo e campanha</h4><p>Consulte, crie e edite os registros do dossiê.</p></div>
+        </div>
+        <div id="adminTextPending" class="admin-text-pending" hidden>
+          <span id="adminPublishHint">Alterações textuais pendentes.</span>
+          <button type="button" data-admin-action="publish">Enviar textos ao GitHub</button>
+        </div>
+        <div class="admin-grid admin-module-grid admin-universe-grid ew-module-grid">
+          <article class="ew-module-card">
+            <button type="button" data-admin-module="character-management" class="admin-action ew-module-main" data-admin-action="characters">
+              <span class="admin-action-icon" aria-hidden="true">👤</span><strong>Personagens</strong>
+              <small>Fichas, retratos e identidades.</small><span class="ew-module-link">Abrir gerenciador <span aria-hidden="true">›</span></span>
+            </button>
+            <div class="ew-module-actions"><button type="button" data-admin-action="new-character">＋ Criar personagem</button><button type="button" data-admin-action="bulk-edit">Edição em lote</button></div>
+          </article>
+          <article class="ew-module-card">
+            <button type="button" data-admin-module="organizations" class="admin-action ew-module-main" data-admin-action="organizations">
+              <span class="admin-action-icon" aria-hidden="true">🏢</span><strong>Organizações</strong>
+              <small>Facções, instituições e empresas.</small><span class="ew-module-link">Abrir gerenciador <span aria-hidden="true">›</span></span>
+            </button>
+          </article>
+          <article class="ew-module-card">
+            <button type="button" data-admin-module="graph" class="admin-action ew-module-main" data-admin-action="graph">
+              <span class="admin-action-icon" aria-hidden="true">🔗</span><strong>Relações / Grafo</strong>
+              <small>Entidades, conexões e organização visual.</small><span class="ew-module-link">Abrir gerenciador <span aria-hidden="true">›</span></span>
+            </button>
+          </article>
+          <article class="ew-module-card">
+            <button type="button" data-admin-module="taxonomy" class="admin-action ew-module-main" data-admin-action="taxonomy">
+              <span class="admin-action-icon" aria-hidden="true">🏷️</span><strong>Taxonomias</strong>
+              <small>Núcleos, tipos, status e tags.</small><span class="ew-module-link">Abrir gerenciador <span aria-hidden="true">›</span></span>
+            </button>
+          </article>
+          <article class="ew-module-card">
+            <button type="button" data-admin-module="session-management" class="admin-action ew-module-main" data-admin-action="sessions">
+              <span class="admin-action-icon" aria-hidden="true">📓</span><strong>Sessões</strong>
+              <small>Diário e registros da campanha.</small><span class="ew-module-link">Abrir gerenciador <span aria-hidden="true">›</span></span>
+            </button>
+            <div class="ew-module-actions"><button type="button" data-admin-action="new-session">＋ Registrar sessão</button></div>
+          </article>
+          <article class="ew-module-card">
+            <button type="button" data-admin-module="timeline" class="admin-action ew-module-main" data-admin-action="timeline-list">
+              <span class="admin-action-icon" aria-hidden="true">📅</span><strong>Linha do Tempo</strong>
+              <small>Cronologia e acontecimentos do universo.</small><span class="ew-module-link">Abrir gerenciador <span aria-hidden="true">›</span></span>
+            </button>
+            <div class="ew-module-actions"><button type="button" data-admin-action="timeline">＋ Novo evento</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="admin-section admin-module-section">
+        <h4 class="admin-section-title">Conteúdo e mídia</h4>
+        <div class="admin-grid admin-module-grid">
+          <button type="button" data-admin-module="content" class="admin-action" data-admin-action="edit">
+            <span class="admin-action-icon">✏️</span><strong>Editar textos do dossiê</strong>
+            <small>Editar conteúdo e salvar rascunhos no próprio editor.</small>
+          </button>
+          <button type="button" data-admin-module="visibility" class="admin-action" data-admin-action="visibility">
+            <span class="admin-action-icon">👁️</span>
+            <strong>Visibilidade e acesso</strong>
+            <small>Revisar o que está Público, Spoiler ou Mestre em toda a campanha.</small>
+          </button>
+          <button type="button" data-admin-module="media-library" class="admin-action" data-admin-action="media-library">
+            <span class="admin-action-icon">🖼️</span>
+            <strong>Biblioteca de Mídia</strong>
+            <small>Gerenciar imagens reutilizáveis, retratos e ativos usados no grafo.</small>
+          </button>
+          <button type="button" data-admin-module="comic-manager" class="admin-action" data-admin-action="comic-manager">
+            <span class="admin-action-icon">📖</span>
+            <strong>Editor de Quadrinhos</strong>
+            <small>Criar edições, subir, substituir, reordenar e remover páginas.</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="admin-section admin-module-section">
+        <h4 class="admin-section-title">Mestre e ferramentas</h4>
+        <div class="admin-grid admin-module-grid">
+          <button type="button" data-admin-module="master-center" class="admin-action private" data-admin-action="master">
+            <span class="admin-action-icon">🗝️</span><strong>Conteúdo Mestre</strong><small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
+          </button>
+          <button type="button" data-admin-module="integrity" class="admin-action integrity-action" data-admin-action="integrity">
+            <span class="admin-action-icon">🩺</span><strong>Diagnóstico</strong><small>Verificar dados e integridade do universo.</small>
+          </button>
+          <button type="button" data-admin-module="history" class="admin-action history-action" data-admin-action="history">
+            <span class="admin-action-icon">🕘</span><strong>Histórico e Produção</strong><small>Revisar alterações e restaurar checkpoints.</small>
+          </button>
+          <button type="button" data-admin-module="backup" class="admin-action" data-admin-action="backup-export">
+            <span class="admin-action-icon">🧳</span><strong>Backup e Exportação</strong><small>Cópias, exportações e recuperação de rascunhos.</small>
+          </button>
+        </div>
+      </section>
+
       <section class="admin-dashboard" aria-labelledby="adminDashboardTitle">
         <div class="admin-dashboard-head">
           <div>
             <div class="admin-section-title">Visão geral</div>
-            <h4 id="adminDashboardTitle">Central de Continuidade</h4>
-            <p>Saúde do projeto e sincronização da produção.</p>
+            <h4 id="adminDashboardTitle">Continuidade e publicação</h4>
+            <p>Diagnóstico, histórico e sincronização da produção.</p>
           </div>
           <button id="adminDashboardRefresh" type="button">↻ Atualizar</button>
         </div>
@@ -222,84 +316,6 @@
         </div>
       </section>
 
-
-
-      <section class="admin-section admin-module-section">
-        <h4 class="admin-section-title">Conteúdo e editorial</h4>
-        <div id="adminTextPending" class="admin-text-pending" hidden>
-          <span id="adminPublishHint">Alterações textuais pendentes.</span>
-          <button type="button" data-admin-action="publish">Enviar textos ao GitHub</button>
-        </div>
-        <div class="admin-grid admin-module-grid">
-          <button type="button" data-admin-module="content" class="admin-action" data-admin-action="edit">
-            <span class="admin-action-icon">✏️</span><strong>Editar textos do dossiê</strong>
-            <small>Editar conteúdo e salvar rascunhos no próprio editor.</small>
-          </button>
-          <button type="button" data-admin-module="visibility" class="admin-action" data-admin-action="visibility">
-            <span class="admin-action-icon">👁️</span>
-            <strong>Visibilidade e acesso</strong>
-            <small>Revisar o que está Público, Spoiler ou Mestre em toda a campanha.</small>
-          </button>
-          <button type="button" data-admin-module="media-library" class="admin-action" data-admin-action="media-library">
-            <span class="admin-action-icon">🖼️</span>
-            <strong>Biblioteca de Mídia</strong>
-            <small>Gerenciar imagens reutilizáveis, retratos e ativos usados no grafo.</small>
-          </button>
-          <button type="button" data-admin-module="comic-manager" class="admin-action" data-admin-action="comic-manager">
-            <span class="admin-action-icon">📖</span>
-            <strong>Editor de Quadrinhos</strong>
-            <small>Criar edições, subir, substituir, reordenar e remover páginas.</small>
-          </button>
-        </div>
-      </section>
-
-      <section class="admin-section admin-module-section">
-        <h4 class="admin-section-title">Universo e campanha</h4>
-        <div class="admin-grid admin-module-grid admin-universe-grid">
-          <button type="button" data-admin-module="character-management" class="admin-action" data-admin-action="characters">
-            <span class="admin-action-icon">👤</span><strong>Personagens</strong><small>Consultar, criar, editar e organizar fichas.</small>
-          </button>
-          <button type="button" data-admin-module="organizations" class="admin-action" data-admin-action="organizations">
-            <span class="admin-action-icon">🏢</span>
-            <strong>Organizações</strong>
-            <small>Criar, editar e excluir facções, empresas, instituições e veículos de mídia.</small>
-          </button>
-          <button type="button" data-admin-module="graph" class="admin-action" data-admin-action="graph">
-            <span class="admin-action-icon">🔗</span>
-            <strong>Relações / Grafo</strong>
-            <small>Editar conexões entre personagens.</small>
-          </button>
-          <button type="button" data-admin-module="taxonomy" class="admin-action" data-admin-action="taxonomy">
-            <span class="admin-action-icon">🏷️</span>
-            <strong>Taxonomias</strong>
-            <small>Gerenciar núcleos, tipos, status e tags do universo.</small>
-          </button>
-          <button type="button" data-admin-module="session-management" class="admin-action" data-admin-action="new-session">
-            <span class="admin-action-icon">📓</span><strong>Registrar sessão</strong><small>Adicionar uma entrada ao Diário da Campanha.</small>
-          </button>
-          <button type="button" data-admin-module="timeline" class="admin-action" data-admin-action="timeline">
-            <span class="admin-action-icon">📅</span><strong>Linha do Tempo</strong><small>Registrar um novo evento na cronologia.</small>
-          </button>
-        </div>
-      </section>
-
-      <section class="admin-section admin-module-section">
-        <h4 class="admin-section-title">Mestre e administração</h4>
-        <div class="admin-grid admin-module-grid">
-          <button type="button" data-admin-module="master-center" class="admin-action private" data-admin-action="master">
-            <span class="admin-action-icon">🗝️</span><strong>Conteúdo Mestre</strong><small>Notas, revelações, objetivos, pistas e NPCs privados.</small>
-          </button>
-          <button type="button" data-admin-module="integrity" class="admin-action integrity-action" data-admin-action="integrity">
-            <span class="admin-action-icon">🩺</span><strong>Diagnóstico</strong><small>Verificar dados e integridade do universo.</small>
-          </button>
-          <button type="button" data-admin-module="history" class="admin-action history-action" data-admin-action="history">
-            <span class="admin-action-icon">🕘</span><strong>Histórico e Produção</strong><small>Revisar alterações e restaurar checkpoints.</small>
-          </button>
-          <button type="button" data-admin-module="backup" class="admin-action" data-admin-action="backup-export">
-            <span class="admin-action-icon">🧳</span><strong>Backup e Exportação</strong><small>Cópias, exportações e recuperação de rascunhos.</small>
-          </button>
-        </div>
-      </section>
     </div>
   </div>
 </div>
@@ -499,11 +515,11 @@
   </div>
 </div>
 
-<div id="taxonomyManagerPanel" class="taxonomy-manager-panel" role="dialog" aria-modal="true" aria-labelledby="taxonomyManagerTitle">
+<div id="taxonomyManagerPanel" data-editorial-module="taxonomies" class="taxonomy-manager-panel" role="dialog" aria-modal="true" aria-labelledby="taxonomyManagerTitle">
   <div class="taxonomy-manager-card">
     <div class="taxonomy-manager-head">
       <div>
-        <div class="taxonomy-manager-eyebrow">ETAPA 11 · ORGANIZAÇÃO DO UNIVERSO</div>
+        <div class="taxonomy-manager-eyebrow">EDITORIAL WORKSPACE · CLASSIFICAÇÕES</div>
         <h3 id="taxonomyManagerTitle">🏷️ Taxonomias</h3>
       </div>
       <button id="taxonomyManagerClose" type="button" aria-label="Fechar">✕</button>
@@ -515,20 +531,25 @@
       <div class="taxonomy-system-chip"><strong>Fallbacks</strong><span>Outros / Desconhecido protegidos</span></div>
     </div>
 
-    <div id="taxonomyManagerTabs" class="taxonomy-manager-tabs"></div>
+    <div id="taxonomyManagerTabs" class="taxonomy-manager-tabs" role="tablist" aria-label="Tipos de classificação"></div>
+    <div class="ew-tax-body" id="taxonomyManagerBody" role="tabpanel" aria-labelledby="taxonomyTab-nuclei">
     <div id="taxonomyManagerHelp" class="taxonomy-manager-copy"></div>
 
     <div class="taxonomy-manager-toolbar">
-      <input id="taxonomyManagerNewLabel" type="text" maxlength="100" placeholder="Nova categoria">
+      <input id="taxonomyManagerNewLabel" type="text" maxlength="100" aria-label="Nome da nova categoria" placeholder="Nova categoria">
       <button id="taxonomyManagerAdd" type="button">＋ Adicionar</button>
     </div>
 
+    <div class="ew-tax-search"><input id="taxonomyManagerSearch" type="search" aria-label="Buscar classificação" placeholder="Buscar por nome ou ID" autocomplete="off"><span id="taxonomyManagerCount" aria-live="polite"></span></div>
     <div id="taxonomyManagerList" class="taxonomy-manager-list"></div>
-    <div id="taxonomyManagerStatus" class="taxonomy-manager-status" data-state="idle"></div>
+    </div>
+    <div class="ew-tax-footer"><div id="taxonomyManagerDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+    <div id="taxonomyManagerStatus" class="taxonomy-manager-status" data-state="idle" role="status" aria-live="polite"></div>
 
     <div class="taxonomy-manager-actions">
-      <button id="taxonomyManagerCancel" type="button">Cancelar</button>
+      <button type="button" class="ew-return-central" data-ew-central="taxonomies">← Central Editorial</button><button id="taxonomyManagerCancel" type="button">Cancelar</button>
       <button id="taxonomyManagerSave" type="button" class="primary">💾 Salvar taxonomias</button>
+    </div>
     </div>
   </div>
 </div>
@@ -1714,150 +1735,173 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
   </div>
 </div>
 
-<div class="session-editor-panel" id="sessionEditorPanel" role="dialog" aria-modal="true" aria-labelledby="sessionEditorTitle">
+<div class="session-editor-panel" id="sessionEditorPanel" data-editorial-module="sessions" role="dialog" aria-modal="true" aria-labelledby="sessionEditorTitle">
 <div class="session-editor-card">
 <div class="session-editor-head">
-<h3 id="sessionEditorTitle">📓 Registrar sessão</h3>
-<button id="sessionEditorClose">✕</button>
+<div><div class="ew-session-eyebrow">EDITORIAL WORKSPACE · DIÁRIO</div><h3 id="sessionEditorTitle">📓 Registrar sessão</h3></div>
+<div class="ew-session-head-actions"><button id="sessionDiaryBtn" type="button">Voltar ao Diário</button><button id="sessionEditorClose" type="button" aria-label="Fechar editor de sessões">✕</button></div>
 </div>
-<div class="session-form-grid">
+<nav class="ew-session-tabs" data-ew-tablist aria-label="Seções da sessão"><button type="button" id="sessionTab-identity" data-ew-tab="identity">Identificação</button><button type="button" id="sessionTab-narrative" data-ew-tab="narrative">Narrativa</button><button type="button" id="sessionTab-relations" data-ew-tab="relations">Conexões</button><button type="button" id="sessionTab-access" data-ew-tab="access">Visibilidade</button></nav>
+<div class="ew-session-body">
+<section id="sessionSection-identity" data-ew-panel="identity"><div class="ew-session-preview"><small>RESUMO DO REGISTRO · PRÉVIA ADMINISTRATIVA</small><strong id="sessionPreviewTitle"></strong><div id="sessionPreviewDates"></div><span id="sessionPreviewAccess"></span><div id="sessionPreviewCounts"></div></div><div class="session-form-grid">
 <label>Título<input id="sessionTitle" type="text" maxlength="160" placeholder="Ex.: Ecos da Fenda"></label>
 <label>Data real<input id="sessionRealDate" type="date"></label>
 <label>Data no universo<input id="sessionWorldDate" type="text" maxlength="120" placeholder="Ex.: Janeiro de 2027"></label>
-<label>Visibilidade<select id="sessionVisibility"><option value="public">🌐 Público</option><option value="spoiler">⚠️ Spoiler</option><option value="master">🔒 Mestre</option></select><span class="field-note">Público aparece para todos. Spoiler some no Modo Jogador. Mestre é armazenado criptografado e só aparece ao editor autenticado.</span></label>
+</div></section>
+<section id="sessionSection-narrative" data-ew-panel="narrative"><div class="session-form-grid">
 <label class="session-wide">Resumo<textarea id="sessionSummary" rows="5" placeholder="O que aconteceu nesta sessão?"></textarea></label>
+<label class="session-wide">Consequências<textarea id="sessionConsequences" rows="4" placeholder="Uma consequência por linha"></textarea></label>
+</div></section>
+<section id="sessionSection-relations" data-ew-panel="relations"><p class="ew-session-note">Separe os nomes por vírgulas. As referências continuam vinculadas pelo Diário existente; não criam entidades automaticamente.</p><div class="session-form-grid">
 <label class="session-wide">Personagens<input id="sessionCharacters" type="text" placeholder="Tristan Queen, Riot, M'ark"></label>
 <label class="session-wide">Locais<input id="sessionLocations" type="text" placeholder="A Fenda, O Dique"></label>
-<label class="session-wide">Consequências<textarea id="sessionConsequences" rows="4" placeholder="Uma consequência por linha"></textarea></label>
+</div></section>
+<section id="sessionSection-access" data-ew-panel="access"><p class="ew-session-note">A visibilidade se aplica ao registro inteiro, incluindo resumo, consequências e vínculos. Spoiler é ocultação de interface; Mestre é armazenado no arquivo privado criptografado.</p><div class="session-form-grid">
+<label>Visibilidade<select id="sessionVisibility"><option value="public">🌐 Público</option><option value="spoiler">⚠️ Spoiler</option><option value="master">🔒 Mestre</option></select><span class="field-note">Público aparece para todos. Spoiler some no Modo Jogador. Mestre é armazenado criptografado e só aparece ao editor autenticado.</span></label>
+</div></section>
 </div>
+<div class="ew-session-footer"><div id="sessionDraftStatus" class="ew-status" role="status" aria-live="polite"></div><div id="sessionOperationStatus" class="ew-status" role="status" aria-live="polite"></div>
 <div class="session-editor-actions">
 <button id="sessionDeleteBtn" class="danger" type="button" hidden>🗑️ Apagar sessão</button>
-<button id="sessionCancelBtn">Cancelar</button>
-<button id="sessionSaveBtn" class="primary">💾 Registrar sessão</button>
+<button type="button" class="ew-return-central" data-ew-central="sessions">← Central Editorial</button><button id="sessionCancelBtn" type="button">Cancelar</button>
+<button id="sessionSaveBtn" class="primary" type="button">💾 Registrar sessão</button>
+</div>
 </div>
 </div>
 </div>
 
-<div class="session-editor-panel timeline-editor-panel" id="timelineEditorPanel" role="dialog" aria-modal="true" aria-labelledby="timelineEditorHeading">
+<div class="session-editor-panel timeline-editor-panel" id="timelineEditorPanel" data-editorial-module="timeline" role="dialog" aria-modal="true" aria-labelledby="timelineEditorHeading">
 <div class="session-editor-card timeline-editor-card">
 <div class="session-editor-head">
 <div>
 <div class="timeline-editor-eyebrow">EDITOR DE EVENTOS · LINHA DO TEMPO</div>
 <h3 id="timelineEditorHeading">＋ Novo evento</h3>
 </div>
-<button id="timelineEditorClose" type="button">✕</button>
+<div class="ew-session-head-actions"><button id="timelineEditorBack" type="button">Voltar à cronologia</button><button id="timelineEditorClose" type="button" aria-label="Fechar editor de eventos">✕</button></div>
 </div>
-<div class="session-form-grid">
-<label>Título opcional<input id="timelineEditorTitleText" type="text" maxlength="180" placeholder="Ex.: Crise do Leviatã"></label>
-<label>Data exibida / período<input id="timelineEditorYear" type="text" maxlength="120" placeholder="Ex.: 4 Jan 2027, 2028 ou Era Antiga"></label>
-<label>Ordem cronológica<input id="timelineEditorSortKey" type="text" maxlength="16" placeholder="Ex.: 2027-01-04 ou 20270104"><span class="field-note">Define onde o evento entra na cronologia. Para períodos antigos, números menores podem ser usados.</span></label>
+<nav class="ew-session-tabs" data-ew-tablist aria-label="Seções do evento"><button type="button" id="timelineTab-identity" data-ew-tab="identity">Identificação</button><button type="button" id="timelineTab-chronology" data-ew-tab="chronology">Cronologia</button><button type="button" id="timelineTab-narrative" data-ew-tab="narrative">Acontecimento</button><button type="button" id="timelineTab-relations" data-ew-tab="relations">Conexões</button><button type="button" id="timelineTab-access" data-ew-tab="access">Visibilidade</button></nav>
+<div class="ew-session-body">
+<section id="timelineSection-identity" data-ew-panel="identity"><div class="ew-session-preview"><small>PRÉVIA ADMINISTRATIVA DO EVENTO</small><strong id="timelinePreviewTitle"></strong><div id="timelinePreviewDate"></div><div id="timelinePreviewCategory"></div><div id="timelinePreviewAccess"></div></div><div id="timelineEditorPermalink" class="timeline-editor-permalink">O ID permanente e o link serão criados automaticamente.</div><div class="session-form-grid"><label>Título opcional<input id="timelineEditorTitleText" type="text" maxlength="180" placeholder="Ex.: Crise do Leviatã"></label>
 <label>Camada<select id="timelineEditorCategory">
 <option value="history">📜 História</option>
 <option value="pre-campaign">⏳ Pré-Campanha</option>
 <option value="campaign">🎲 Campanha</option>
 <option value="current" selected>📡 Atualidade</option>
 <option value="future">⌛ Futuro</option>
-</select></label>
-<label>Visibilidade<select id="timelineEditorVisibility">
+</select></label></div></section>
+<section id="timelineSection-chronology" data-ew-panel="chronology"><p class="ew-session-note">A data exibida é livre. A chave numérica determina a posição na cronologia, independentemente do texto.</p><div class="session-form-grid"><label>Data exibida / período<input id="timelineEditorYear" type="text" maxlength="120" placeholder="Ex.: 4 Jan 2027, 2028 ou Era Antiga"></label>
+<label>Ordem cronológica<input id="timelineEditorSortKey" type="text" maxlength="16" placeholder="Ex.: 2027-01-04 ou 20270104"><span class="field-note">Define onde o evento entra na cronologia. Para períodos antigos, números menores podem ser usados.</span></label></div><div class="ew-session-preview ew-timeline-sort-preview"><small>CHAVE DE ORDENAÇÃO CALCULADA</small><strong id="timelinePreviewSort"></strong><div id="timelinePreviewSortNote"></div></div></section>
+<section id="timelineSection-narrative" data-ew-panel="narrative"><div class="session-form-grid"><label class="session-wide">Descrição<textarea id="timelineEditorText" rows="6" maxlength="12000" placeholder="O que aconteceu neste evento?"></textarea></label></div></section>
+<section id="timelineSection-relations" data-ew-panel="relations"><p class="ew-session-note">Separe referências por vírgulas. Os vínculos não criam novos registros nem alteram o Grafo automaticamente.</p><div class="session-form-grid"><label class="session-wide">Personagens relacionados<input id="timelineEditorCharacters" type="text" placeholder="Tristan Queen, Riot, M'ark"></label>
+<label class="session-wide">Locais relacionados<input id="timelineEditorLocations" type="text" placeholder="Vanguard Bay, O Dique, Gotham City"></label>
+<label class="session-wide">Equipes relacionadas<input id="timelineEditorTeams" type="text" placeholder="Liga da Justiça, Titãs"></label></div></section>
+<section id="timelineSection-access" data-ew-panel="access"><p class="ew-session-note">Spoiler é ocultação de interface; Mestre armazena o evento inteiro no cofre privado. Não inclua segredos em registros públicos ou spoiler.</p><div class="session-form-grid"><label>Visibilidade<select id="timelineEditorVisibility">
 <option value="public">🌐 Público</option>
 <option value="spoiler">⚠️ Spoiler</option>
 <option value="master">🔒 Mestre</option>
-</select><span class="field-note">Mestre é removido do arquivo público e salvo criptografado no cofre privado.</span></label>
-<label class="session-wide">Descrição<textarea id="timelineEditorText" rows="6" maxlength="12000" placeholder="O que aconteceu neste evento?"></textarea></label>
-<label class="session-wide">Personagens relacionados<input id="timelineEditorCharacters" type="text" placeholder="Tristan Queen, Riot, M'ark"></label>
-<label class="session-wide">Locais relacionados<input id="timelineEditorLocations" type="text" placeholder="Vanguard Bay, O Dique, Gotham City"></label>
-<label class="session-wide">Equipes relacionadas<input id="timelineEditorTeams" type="text" placeholder="Liga da Justiça, Titãs"></label>
+</select><span class="field-note">Mestre é removido do arquivo público e salvo criptografado no cofre privado.</span></label></div></section>
 </div>
-<div id="timelineEditorPermalink" class="timeline-editor-permalink">O ID permanente e o link serão criados automaticamente.</div>
-<div id="timelineEditorStatus" class="timeline-editor-status" data-state="idle"></div>
+<div class="ew-session-footer"><div id="timelineEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+<div id="timelineEditorStatus" class="timeline-editor-status" role="status" aria-live="polite" data-state="idle"></div>
 <div class="session-editor-actions">
 <button id="timelineEditorDelete" class="danger" type="button" hidden>🗑️ Excluir evento</button>
-<button id="timelineEditorCancel" type="button">Cancelar</button>
+<button type="button" class="ew-return-central" data-ew-central="timeline">← Central Editorial</button><button id="timelineEditorCancel" type="button">Cancelar</button>
 <button id="timelineEditorSave" class="primary" type="button">💾 Criar evento</button>
 </div>
 </div>
 </div>
+</div>
 
-<div id="organizationEditorModal" class="organization-editor-panel" role="dialog" aria-modal="true" aria-labelledby="organizationEditorTitle">
+<div id="organizationEditorModal" data-editorial-module="organizations" class="organization-editor-panel" role="dialog" aria-modal="true" aria-labelledby="organizationEditorTitle">
   <div class="organization-editor-card">
     <div class="organization-editor-head">
       <div>
         <div id="organizationEditorMode" class="organization-editor-eyebrow">EDITAR ORGANIZAÇÃO</div>
         <h3 id="organizationEditorTitle">Organização</h3>
       </div>
-      <button id="organizationEditorClose" type="button" aria-label="Fechar">✕</button>
+      <div class="ew-org-head-actions"><button id="organizationEditorToggleList" type="button" aria-controls="organizationEditorSidebar" aria-expanded="true">Acervo</button><button id="organizationEditorClose" type="button" aria-label="Fechar editor de organizações">✕</button></div>
     </div>
 
     <div class="organization-editor-layout">
-      <aside class="organization-editor-sidebar">
+      <aside class="organization-editor-sidebar" id="organizationEditorSidebar">
         <button id="organizationEditorNew" type="button" class="primary">＋ Nova organização</button>
-        <div id="organizationEditorList" class="organization-editor-list"></div>
+        <label class="ew-org-search-label" for="organizationEditorSearch">Buscar organização</label>
+<input id="organizationEditorSearch" type="search" placeholder="Nome, categoria ou alias" autocomplete="off">
+<div id="organizationEditorCount" class="ew-org-count" aria-live="polite"></div>
+<div id="organizationEditorList" class="organization-editor-list"></div>
       </aside>
 
       <div class="organization-editor-main">
-        <div class="organization-editor-scroll">
-        <div class="organization-editor-grid">
-          <label class="organization-editor-wide">Nome
+        <nav class="ew-org-tabs" data-ew-tablist aria-label="Seções da organização"><button type="button" id="organizationEditorTab-identity" data-ew-tab="identity">Identidade</button><button type="button" id="organizationEditorTab-structure" data-ew-tab="structure">Estrutura</button><button type="button" id="organizationEditorTab-dossier" data-ew-tab="dossier">Dossiê</button><button type="button" id="organizationEditorTab-relations" data-ew-tab="relations">Relações</button><button type="button" id="organizationEditorTab-access" data-ew-tab="access">Visibilidade</button></nav>
+<div class="organization-editor-scroll">
+<section id="organizationEditorSection-identity" data-ew-panel="identity"><div class="ew-org-preview" aria-label="Prévia do resumo institucional"><span id="organizationEditorPreviewIcon" class="ew-org-icon" aria-hidden="true">◆</span><div><small>PRÉVIA DO CARD</small><strong id="organizationEditorPreviewName"></strong><div id="organizationEditorPreviewCategory"></div><dl><div><dt>Base / sede</dt><dd id="organizationEditorPreviewBase"></dd></div><div><dt>Liderança</dt><dd id="organizationEditorPreviewLeader"></dd></div></dl></div></div><div class="organization-editor-grid">
+<label class="organization-editor-wide">Nome
             <input id="organizationEditorName" type="text" maxlength="160" autocomplete="off">
           </label>
-          <label>Ícone
+<label>Ícone
             <input id="organizationEditorIcon" type="text" maxlength="24" placeholder="🏢">
           </label>
-          <label>ID permanente
+<label>ID permanente
             <input id="organizationEditorId" type="text" readonly>
           </label>
-          <label>Categoria
+<label>Categoria
             <select id="organizationEditorCategory"></select>
           </label>
-          <label>Rótulo da categoria
+<label>Rótulo da categoria
             <input id="organizationEditorCategoryLabel" type="text" maxlength="100">
           </label>
-          <label>Base / sede
-            <input id="organizationEditorBase" type="text" maxlength="240">
-          </label>
-          <label>Liderança
-            <input id="organizationEditorLeader" type="text" maxlength="240">
-          </label>
-          <label>Visibilidade
-            <select id="organizationEditorVisibility"></select>
-          </label>
-          <label class="organization-editor-wide">Descrição
-            <textarea id="organizationEditorDescription" rows="4" maxlength="6000"></textarea>
-          </label>
-          <label>Atividades <small>Uma por linha</small>
-            <textarea id="organizationEditorActivities" rows="5"></textarea>
-          </label>
-          <label>Aliases <small>Um por linha</small>
+<label>Aliases <small>Um por linha</small>
             <textarea id="organizationEditorAliases" rows="5"></textarea>
           </label>
-          <label>Rivais <small>Um por linha</small>
-            <textarea id="organizationEditorRivals" rows="5"></textarea>
+</div></section>
+<section id="organizationEditorSection-structure" data-ew-panel="structure"><div class="organization-editor-grid">
+<label>Base / sede
+            <input id="organizationEditorBase" type="text" maxlength="240">
           </label>
-          <label>Estruturas relacionadas <small>Uma por linha</small>
+<label>Liderança
+            <input id="organizationEditorLeader" type="text" maxlength="240">
+          </label>
+<label>Estruturas relacionadas <small>Uma por linha</small>
             <textarea id="organizationEditorSubunits" rows="5"></textarea>
           </label>
-          <label>Personagens relacionados <small>Um por linha</small>
+</div></section>
+<section id="organizationEditorSection-dossier" data-ew-panel="dossier"><div class="organization-editor-grid">
+<label class="organization-editor-wide">Descrição
+            <textarea id="organizationEditorDescription" rows="4" maxlength="6000"></textarea>
+          </label>
+<label>Atividades <small>Uma por linha</small>
+            <textarea id="organizationEditorActivities" rows="5"></textarea>
+          </label>
+</div></section>
+<section id="organizationEditorSection-relations" data-ew-panel="relations"><p class="ew-org-note">Os vínculos abaixo são referências textuais do dossiê; não alteram automaticamente o Grafo de Relações nem a composição de equipes.</p><div class="organization-editor-grid">
+<label>Personagens relacionados <small>Um por linha</small>
             <textarea id="organizationEditorCharacters" rows="6"></textarea>
           </label>
-          <label>Locais relacionados <small>Um por linha</small>
+<label>Locais relacionados <small>Um por linha</small>
             <textarea id="organizationEditorLocations" rows="6"></textarea>
           </label>
-          <label class="organization-editor-wide">Informação restrita / spoiler
+<label>Rivais <small>Um por linha</small>
+            <textarea id="organizationEditorRivals" rows="5"></textarea>
+          </label>
+</div></section>
+<section id="organizationEditorSection-access" data-ew-panel="access"><div class="organization-editor-grid">
+<label>Visibilidade
+            <select id="organizationEditorVisibility"></select>
+          </label>
+<label class="organization-editor-wide">Informação restrita / spoiler
             <textarea id="organizationEditorSpoiler" rows="4" maxlength="6000"></textarea>
           </label>
-        </div>
-
-        <div class="organization-editor-privacy-note">
-          🔒 Organizações totalmente Mestre não são salvas neste arquivo público. Use <strong>Spoiler</strong> para conteúdo oculto ao Modo Jogador.
-        </div>
-        </div>
-
-        <div id="organizationEditorStatus" class="organization-editor-status" data-state="idle"></div>
+</div><div class="organization-editor-privacy-note">
+          🔒 Organizações totalmente Mestre não são salvas neste arquivo público. <strong>Spoiler</strong> apenas oculta a exibição no Modo Jogador; não é armazenamento privado criptografado. Não registre segredos do Mestre neste arquivo.
+        </div></section>
+</div>
+<div id="organizationEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+<div id="organizationEditorStatus" class="organization-editor-status" role="status" aria-live="polite" data-state="idle"></div>
 
         <div class="organization-editor-actions">
           <button id="organizationEditorDelete" type="button" class="danger">🗑️ Excluir</button>
           <span></span>
-          <button id="organizationEditorCancel" type="button">Cancelar</button>
+          <button type="button" class="ew-return-central" data-ew-central="organizations">← Central Editorial</button><button id="organizationEditorCancel" type="button">Cancelar</button>
           <button id="organizationEditorSave" type="button" class="primary">💾 Salvar organização</button>
         </div>
       </div>
@@ -1865,50 +1909,57 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
   </div>
 </div>
 
-<div id="characterEditorPanel" class="character-editor-panel" role="dialog" aria-modal="true" aria-labelledby="characterEditorTitle">
+<div id="characterEditorPanel" data-editorial-module="characters" class="character-editor-panel" role="dialog" aria-modal="true" aria-labelledby="characterEditorTitle">
 <div class="character-editor-card">
 <div class="character-editor-head">
 <div>
 <div class="character-editor-eyebrow">EDITOR DE PERSONAGEM</div>
 <h3 id="characterEditorTitle">✏️ Editar personagem</h3>
+<div id="characterEditorIdentityLabel" class="ew-character-identity"></div>
 </div>
-<button id="characterEditorClose">✕</button>
+<button id="characterEditorClose" type="button" aria-label="Fechar editor de personagem">✕</button>
 </div>
 
-<nav class="character-editor-jumpnav" aria-label="Navegação do editor">
-  <button type="button" data-character-editor-jump="characterEditorBasicSection">Básico</button>
-  <button type="button" data-character-editor-jump="characterEditorPortraitSection">Retrato</button>
-  <button type="button" data-character-editor-jump="characterEditorOrganizationSection">Organização</button>
-  <button type="button" data-character-editor-jump="characterEditorSheetSection">Ficha</button>
-  <button type="button" data-character-editor-jump="characterEditorMasterSection">Mestre</button>
+<nav class="character-editor-jumpnav" data-ew-tablist aria-label="Navegação do editor">
+  <button type="button" id="characterEditorTabBasic" data-ew-tab="basic" data-character-editor-jump="characterEditorBasicSection">Identidade</button>
+  <button type="button" id="characterEditorTabPortrait" data-ew-tab="portrait" data-character-editor-jump="characterEditorPortraitSection">Retrato</button>
+  <button type="button" id="characterEditorTabOrganization" data-ew-tab="organization" data-character-editor-jump="characterEditorOrganizationSection">Organização</button>
+  <button type="button" id="characterEditorTabSheet" data-ew-tab="sheet" data-character-editor-jump="characterEditorSheetSection">Ficha</button>
+  <button type="button" id="characterEditorTabRelations" data-ew-tab="relations">Relações</button>
+  <button type="button" id="characterEditorTabMaster" data-ew-tab="master" data-character-editor-jump="characterEditorMasterSection">Mestre</button>
 </nav>
 
-<div id="characterEditorBasicSection" class="character-editor-anchor">
+<div class="ew-character-body">
+<div id="characterEditorBasicSection" class="character-editor-anchor" data-ew-panel="basic">
 <div class="character-editor-grid">
 <label>Personagem<input id="characterEditorName" type="text" readonly maxlength="160"></label>
 <label>Subtítulo / classificação<input id="characterEditorEyebrow" type="text" maxlength="240"></label>
 </div>
 
+<div class="ew-character-preview"><div id="characterEditorPreviewPortrait" class="ew-character-preview-portrait" aria-hidden="true"></div><div><small>PRÉVIA DO RESUMO DO CARD</small><strong id="characterEditorPreviewName"></strong><div id="characterEditorPreviewEyebrow"></div><dl><div><dt>Codinome</dt><dd id="characterEditorPreviewCodename"></dd></div><div><dt>Idade</dt><dd id="characterEditorPreviewAge"></dd></div><div><dt>Origem</dt><dd id="characterEditorPreviewOrigin"></dd></div><div><dt>Status</dt><dd id="characterEditorPreviewStatus"></dd></div></dl></div></div>
 <div id="characterEditorCardFields" class="character-editor-create-fields" hidden>
 <div class="character-editor-section-title">Resumo do card</div>
-<p class="character-editor-note">Todos os cards usam exatamente estes quatro dados. Eles podem ser diferentes do texto completo da ficha.</p>
+<p class="character-editor-note">Os quatro dados exibidos no card podem ser diferentes do conteúdo completo da ficha.</p>
 <div class="character-editor-grid">
 <label>Ícone do card<input id="characterEditorIcon" type="text" maxlength="12" placeholder="👤"></label>
 <label>Codinome<input id="characterEditorCardCodename" type="text" maxlength="160" placeholder="Ex.: Gladiador Dourado"></label>
 <label>Idade<input id="characterEditorCardAge" type="text" maxlength="160" placeholder="Ex.: 37 anos"></label>
 <label>Origem<input id="characterEditorCardOrigin" type="text" maxlength="200" placeholder="Ex.: Humano do século XXV"></label>
-<label>Status<input id="characterEditorCardStatus" type="text" maxlength="200" placeholder="Ex.: Ativo"></label>
+<label>Status exibido no card<input id="characterEditorCardStatus" type="text" maxlength="200" placeholder="Ex.: Ativo"></label>
 </div>
 </div>
 </div>
 
+
+
+<div id="characterEditorPortraitSection" class="character-editor-anchor" data-ew-panel="portrait">
+<p class="character-editor-note">O retrato, sua fonte e seu enquadramento são salvos separadamente da ficha.</p>
 <div class="character-editor-toolbar">
 <button id="characterEditorPortraitBtn" type="button">🖼️ Trocar retrato</button>
 <button id="characterEditorRemovePortraitBtn" type="button" class="danger" hidden>🗑️ Remover retrato</button>
-<button id="characterEditorGraphBtn" type="button">◎ Ver / conectar no grafo</button>
-</div>
 
-<div id="characterEditorPortraitSection" class="character-editor-anchor">
+</div>
+<button id="characterEditorMediaDiscardBtn" type="button" class="character-editor-add">Descartar ajustes de fonte e enquadramento</button>
 <div id="characterEditorMediaSource" class="character-editor-media-source">
 <div class="character-editor-section-title">🛰️ Fonte automática do retrato</div>
 <p class="character-editor-note">Altera somente a imagem do personagem. O nome e o conteúdo da ficha não são modificados.</p>
@@ -1987,11 +2038,11 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
-<div id="characterEditorOrganizationSection" class="character-editor-anchor">
+<div id="characterEditorOrganizationSection" class="character-editor-anchor" data-ew-panel="organization">
 <div class="character-editor-section-title">Organização</div>
 <div class="character-editor-meta-grid">
 <label>Tipo<select id="characterEditorType"></select></label>
-<label>Status<select id="characterEditorStatusMeta"></select></label>
+<label>Status de classificação<select id="characterEditorStatusMeta"></select></label>
 <label>Prioridade narrativa
 <input id="characterEditorNarrativeOrder" type="number" min="1" max="9999" step="1" inputmode="numeric" placeholder="Automática">
 </label>
@@ -2016,24 +2067,33 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 </div>
 
-<div id="characterEditorSheetSection" class="character-editor-anchor">
+<div id="characterEditorSheetSection" class="character-editor-anchor" data-ew-panel="sheet">
 <div class="character-editor-section-title">Seções da ficha</div>
+<div class="ew-sheet-preview-control"><button id="characterEditorPublicPreviewBtn" type="button" class="character-editor-add" aria-expanded="false" aria-controls="characterEditorPublicPreview">Prévia textual pública</button></div>
+<div id="characterEditorPublicPreview" class="ew-sheet-preview" hidden></div>
 <div id="characterEditorSections"></div>
 <button id="characterEditorAddSection" type="button" class="character-editor-add">＋ Adicionar seção</button>
 </div>
 
-<div id="characterEditorMasterSection" class="character-editor-anchor">
+<div id="characterEditorRelationsSection" class="character-editor-anchor" data-ew-panel="relations">
+<div class="character-editor-section-title">Relações do personagem</div><p class="character-editor-note">Abra o Grafo de Relações para consultar ou editar vínculos. Salve a ficha antes de sair se quiser conservar alterações.</p>
+<div class="character-editor-toolbar"><button id="characterEditorGraphBtn" type="button">◎ Ver / conectar no grafo</button><button id="characterEditorManageRelations" type="button">Administrar relações</button></div></div>
+<div id="characterEditorMasterSection" class="character-editor-anchor" data-ew-panel="master">
 <div class="character-editor-section-title private">🔒 Segredos do Mestre</div>
 <p class="character-editor-note">Um segredo por linha. Estes dados são armazenados de forma privada e não entram na ficha pública.</p>
 <textarea id="characterEditorSecrets" rows="7" placeholder="Um segredo por linha"></textarea>
 </div>
 
-<div class="character-editor-status" id="characterEditorStatus"></div>
+</div>
+<div class="ew-character-footer">
+<div id="characterEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div>
+<div class="character-editor-status" id="characterEditorStatus" role="status" aria-live="polite"></div>
 
 <div class="character-editor-actions">
 <button id="characterEditorDelete" class="danger" type="button" hidden>🗑️ Apagar personagem</button>
-<button id="characterEditorCancel">Cancelar</button>
+<button type="button" class="ew-return-central" data-ew-central="characters">← Central Editorial</button><button id="characterEditorCancel">Cancelar</button>
 <button id="characterEditorSave" class="primary">💾 Salvar personagem</button>
+</div>
 </div>
 </div>
 </div>
@@ -2225,7 +2285,7 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
   </div>
 </div>
 
-<div id="graphEditorModal" role="dialog" aria-modal="true" aria-labelledby="graphEditorTitle">
+<div id="graphEditorModal" data-editorial-module="relations" role="dialog" aria-modal="true" aria-labelledby="graphEditorTitle">
 <div class="graph-editor-inner graph-editor-v2">
 <div class="graph-editor-header">
 <div>
@@ -2236,32 +2296,35 @@ UNIVERSO OBLÍVIO · TERRA OMEGA · DOSSIÊ CENTRAL · v2.2 · JAN 2027
 </div>
 
 <div class="graph-editor-topbar">
-  <div class="graph-editor-tabs" role="tablist">
-    <button type="button" data-ge-tab="nodes" class="active" aria-pressed="true">◎ Entidades</button>
-    <button type="button" data-ge-tab="edges" aria-pressed="false">↔ Relações</button>
-    <button type="button" data-ge-tab="nuclei" aria-pressed="false">◉ Núcleos</button>
-    <button type="button" data-ge-tab="layout" aria-pressed="false">✥ Layout visual</button>
+  <div class="graph-editor-tabs" role="tablist" aria-label="Modo de edição do grafo">
+    <button type="button" id="graphEditorTab-nodes" role="tab" aria-controls="graphEditorDetail" aria-selected="true" tabindex="0" data-ge-tab="nodes" class="active" aria-pressed="true">◎ Entidades</button>
+    <button type="button" id="graphEditorTab-edges" role="tab" aria-controls="graphEditorDetail" aria-selected="false" tabindex="-1" data-ge-tab="edges" aria-pressed="false">↔ Relações</button>
+    <button type="button" id="graphEditorTab-nuclei" role="tab" aria-controls="graphEditorDetail" aria-selected="false" tabindex="-1" data-ge-tab="nuclei" aria-pressed="false">◉ Núcleos</button>
+    <button type="button" id="graphEditorTab-layout" role="tab" aria-controls="graphEditorDetail" aria-selected="false" tabindex="-1" data-ge-tab="layout" aria-pressed="false">✥ Layout visual</button>
   </div>
-  <input id="graphEditorSearch" type="search" placeholder="Buscar no editor..." autocomplete="off">
+  <input id="graphEditorSearch" type="search" aria-label="Buscar no acervo do grafo" placeholder="Buscar no editor..." autocomplete="off">
   <button id="graphEditorAdd" class="primary" type="button">＋ Nova entidade</button>
 </div>
 
 <div class="graph-editor-workspace">
   <aside class="graph-editor-list-panel">
+    <div id="graphEditorListCount" class="ew-graph-count" aria-live="polite"></div>
+    <div id="graphEditorRelationFilter" class="ew-graph-filter" hidden><span id="graphEditorRelationFilterLabel"></span><button id="graphEditorClearRelationFilter" type="button">Limpar filtro</button></div>
     <div id="graphEditorList" class="graph-editor-list"></div>
   </aside>
-  <section id="graphEditorDetail" class="graph-editor-detail"></section>
+  <section id="graphEditorDetail" class="graph-editor-detail" role="tabpanel" aria-labelledby="graphEditorTab-nodes"></section>
 </div>
 
+<div class="ew-graph-statusbar"><div id="graphEditorDraftStatus" class="ew-status" role="status" aria-live="polite"></div><div id="graphEditorSummary" class="ew-graph-count"></div></div>
 <div class="graph-editor-footer graph-editor-footer-v2">
   <div class="graph-editor-footer-left">
     <button id="graphAutoArrangeBtn" type="button">✦ Auto-organizar inteligente</button>
-    <button id="graphUndoBtn" type="button">↶ Desfazer</button>
+    <button id="graphUndoBtn" type="button" title="Desfazer última operação estrutural ou de layout">↶ Desfazer operação</button>
     <button id="graphRestoreBtn" type="button">⏮ Layout anterior</button>
     <button id="graphResetBtn" type="button">⟳ Carregar padrão</button>
   </div>
   <div class="graph-editor-footer-right">
-    <button class="danger" id="graphCancelBtn" type="button">Cancelar</button>
+    <button type="button" class="ew-return-central" data-ew-central="relations">← Central Editorial</button><button class="danger" id="graphCancelBtn" type="button">Cancelar</button>
     <button class="primary" id="graphSaveBtn" type="button">💾 Salvar alterações</button>
   </div>
 </div>
