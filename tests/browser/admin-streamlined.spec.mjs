@@ -151,3 +151,35 @@ test("Fundação editorial é administrativa e suporta abas acessíveis sem desc
  expect(await page.evaluate(()=>window.__ewDraft.isDirty())).toBe(false);
  await page.evaluate(()=>{window.__ewTabs.destroy();document.getElementById("ew-test").remove();});
 });
+
+
+test("Central Editorial separa consulta de criação e mantém o acesso operacional",async({page})=>{
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+   const a=window.TerraOmegaApp;
+   a.backend.isConfigured=()=>true;a.backend.isAuthenticated=()=>true;
+   a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true,timeline_editor_v1:true});
+   a.backend.request=async()=>({content:{characters:{},master:{},graph:{nodes:[],edges:[]}},items:[],sync:{state:"synced"},history:[]});
+   await a.adminLoader.loadCore();a.adminPanel.open();
+ });
+ await expect(page.locator("#adminPanelTitle")).toHaveText("Central Editorial");
+ await expect(page.locator("#adminPanel .ew-module-card")).toHaveCount(6);
+ await expect(page.locator("#adminPanel [data-admin-module]")).toHaveCount(14);
+ await page.locator('#adminPanel [data-admin-action="sessions"]').click();
+ await expect(page.locator("#sub-tz-sessoes")).toHaveClass(/active/);
+ await expect(page.locator("#sessionEditorPanel")).not.toHaveClass(/show/);
+ await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
+ await page.locator('#adminPanel [data-admin-action="new-session"]').click();
+ await expect(page.locator("#sessionEditorPanel")).toHaveClass(/show/);
+ await page.locator("#sessionCancelBtn").click();
+ await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
+ await page.locator('#adminPanel [data-admin-action="timeline-list"]').click();
+ await expect(page.locator("#sub-tz-timeline")).toHaveClass(/active/);
+ await expect(page.locator("#timelineEditorPanel")).not.toHaveClass(/show/);
+ await page.evaluate(()=>window.TerraOmegaApp.adminPanel.open());
+ await expect(page.locator('#adminPanel [data-admin-action="timeline"]')).toBeVisible();
+ await expect(page.locator('#adminPanel [data-admin-action="checkpoint"]')).toBeVisible();
+ await expect(page.locator('#adminPanel [data-admin-action="backup-export"]')).toBeVisible();
+ await expect(page.locator('#adminPanel [data-admin-action="master"]')).toBeVisible();
+ expect(await page.evaluate(()=>{const card=document.querySelector("#adminPanel .admin-card");return card.scrollWidth<=card.clientWidth+2;})).toBe(true);
+});

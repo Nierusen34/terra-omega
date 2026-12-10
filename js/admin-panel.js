@@ -347,6 +347,8 @@ function open(){
   if(panel) panel.classList.add('show');
   document.body.style.overflow = 'hidden';
   setLoginStatus('','idle');
+  var card=panel && panel.querySelector('.admin-card');
+  if(card)card.scrollTop=0;
   refresh();
 
   if(isAuthenticated()) loadDashboard();
@@ -520,6 +522,16 @@ function handleAction(action){
     requireEditorAction(action,function(){
       close();
       if(app.characterEditor && app.characterEditor.openCreate) app.characterEditor.openCreate();
+    });
+    return;
+  }
+
+  // Reuse canonical routes as collection managers until their dedicated editors are migrated.
+  if(action === 'sessions' || action === 'timeline-list'){
+    requireEditorAction(action,function(){
+      if(!app.router || typeof app.router.go!=='function')throw Error('Navegação indisponível.');
+      close();
+      return app.router.go(action==='sessions'?'/universo/sessoes':'/universo/linha-do-tempo');
     });
     return;
   }

@@ -54,3 +54,40 @@
   [data-editorial-module] :is(.character-editor-actions,.organization-editor-actions,.session-editor-actions,.taxonomy-manager-actions,.graph-editor-footer) button,
   [data-editorial-module] [data-ew-tab]{min-height:44px}
 }
+
+
+/* Stage 2: one collection entry, optional quick-create actions, operational tools below. */
+#adminPanel .ew-central-heading h4{
+  margin:0 0 4px;color:var(--ink);font-family:var(--font-title);font-size:23px;line-height:1.2
+}
+#adminPanel .ew-central-heading p{
+  margin:0 0 12px;color:var(--ink2);font:13px/1.5 system-ui,sans-serif
+}
+#adminPanel .ew-module-card{
+  min-width:0;display:flex;flex-direction:column;border:1px solid var(--line);
+  background:var(--paper3);border-radius:6px;overflow:hidden
+}
+#adminPanel .ew-module-card:focus-within,#adminPanel .ew-module-card:hover{border-color:var(--accent)}
+#adminPanel .ew-module-grid .ew-module-main{
+  flex:1;min-width:0;min-height:126px;width:100%;border:0;background:transparent;padding:13px;
+  gap:6px;transform:none;text-align:left
+}
+#adminPanel .ew-module-main strong{font:600 15px/1.3 system-ui,sans-serif;color:var(--ink)}
+#adminPanel .ew-module-main small{font:12px/1.45 system-ui,sans-serif;color:var(--ink2)}
+#adminPanel .ew-module-link{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;margin-top:auto;padding-top:7px;color:var(--accent);font:600 12px/1.4 system-ui,sans-serif}
+#adminPanel .ew-module-actions{display:flex;flex-wrap:wrap;gap:1px;background:var(--line2);border-top:1px solid var(--line2)}
+#adminPanel .ew-module-actions button{
+  flex:1 1 100px;min-width:0;min-height:40px;border:0;padding:8px 10px;
+  background:var(--paper2);color:var(--ink);font:500 12px/1.4 system-ui,sans-serif;cursor:pointer
+}
+#adminPanel .ew-module-actions button:hover,#adminPanel .ew-module-main:hover{background:var(--paper)}
+#adminPanel .ew-module-card button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#adminPanel .admin-module-section:not(.ew-central) .admin-action strong{font:600 13px/1.4 system-ui,sans-serif}
+#adminPanel .admin-module-section:not(.ew-central) .admin-action small{font:12px/1.4 system-ui,sans-serif;color:var(--ink2)}
+#adminPanel .admin-module-section:not(.ew-central) .admin-action{border-radius:6px}
+#adminPanel .admin-dashboard{margin-bottom:16px}
+@media(max-width:560px){
+  #adminPanel .ew-module-grid{grid-template-columns:1fr}
+  #adminPanel .ew-module-grid .ew-module-main{min-height:105px}
+  #adminPanel .ew-module-actions button{min-height:44px}
+}

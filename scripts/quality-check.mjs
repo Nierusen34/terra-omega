@@ -2726,6 +2726,23 @@ function checkEditorialFoundation(){
 }
 checkEditorialFoundation();
 
+function checkEditorialCentral(){
+  const html=read("index.html"),js=read("js/admin-panel.js");
+  const panel=html.slice(html.indexOf('id="adminPanel"'),html.indexOf('id="historyManagerPanel"'));
+  const modules=[...panel.matchAll(/data-admin-module="([^"]+)"/g)].map(m=>m[1]);
+  const main=panel.slice(panel.indexOf('class="admin-section admin-module-section ew-central"'),panel.indexOf('Conteúdo e mídia'));
+  const required=["characters","organizations","graph","taxonomy","sessions","timeline-list","new-character","bulk-edit","new-session","timeline"];
+  if(modules.length!==14||new Set(modules).size!==14||required.some(action=>!main.includes('data-admin-action="'+action+'"'))||
+    panel.indexOf("ewCentralTitle")>panel.indexOf("adminDashboardTitle")||
+    ["publish","checkpoint","master","visibility","media-library","comic-manager","integrity","history","backup-export","edit"].some(action=>!panel.includes('data-admin-action="'+action+'"'))||
+    !js.includes("action==='sessions'?'/universo/sessoes':'/universo/linha-do-tempo'")||
+    !js.includes("requireEditorAction(action,function(){")){
+    fail("Editorial: central, rotas de consulta ou ações essenciais ausentes");return;
+  }
+  pass("Editorial: seis gerenciadores, criação contextual e 14 módulos preservados");
+}
+checkEditorialCentral();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);
