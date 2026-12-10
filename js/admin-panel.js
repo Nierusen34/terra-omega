@@ -76,6 +76,35 @@ function setDashboardCard(id,state,title,note){
   if(noteNode) noteNode.textContent = note || '';
 }
 
+function renderSmartPublish(){
+  var overview=dashboardOverview;
+  var state=el('adminSmartPublishState');
+  var scope=overview?.publication_scope;
+  var head=overview?.head_sha;
+  var runtimeSha=window.TerraOmegaApp?.runtimeData?.getSha?.();
+  var validSha=value=>/^[a-f0-9]{40}$/i.test(value||'');
+  var supported=dashboardHealth?.deployment_strategy==='github-actions-deploy-hook' &&
+    ['synced','dynamic','checkpoint','unknown'].includes(scope);
+  if(state){
+    state.textContent=dashboardBusy?'Verificando…':supported?'Ativo':'Não confirmado';
+    state.setAttribute('data-state',!dashboardBusy&&supported?'ok':'unknown');
+  }
+  var loaded=validSha(runtimeSha)&&validSha(head);
+  var equal=loaded&&runtimeSha===head;
+  setDashboardCard('adminEditorialCard',equal?'ok':loaded?'warning':'unknown',
+    equal?'Revisão carregada':loaded?'Revalidação pendente':'Não confirmada',
+    (validSha(runtimeSha)?'Leitor '+shortSha(runtimeSha)+' · ':'')+
+    (validSha(head)?'GitHub '+shortSha(head)+'. ':'')+
+    (equal?'Dados públicos dinâmicos na revisão atual.':loaded?'Atualize a Central para revalidar.':'Aguardando confirmação dos dados públicos.'));
+  var scopeCopy={
+    synced:['ok','Sem alterações pendentes','GitHub e checkpoint estrutural coincidem.'],
+    dynamic:['neutral','Alterações em dados dinâmicos','Dados compatíveis são lidos pela API. O checkpoint continua disponível para alinhar a versão estática/offline e verificar mudanças de visibilidade.'],
+    checkpoint:['warning','Checkpoint recomendado','Há arquivos fora do conjunto de dados dinâmicos; publique para atualizar a versão estrutural.'],
+    unknown:['warning','Revisão necessária','Não foi possível classificar a diferença com segurança. Consulte Histórico e Produção.']
+  };
+  var copy=scopeCopy[scope]||['unknown','Não confirmada','Atualize a Central para classificar as alterações.'];
+  setDashboardCard('adminSmartScopeCard',copy[0],copy[1],copy[2]);
+}
 function renderCheckpointAction(){
   var history=window.TerraOmegaApp && window.TerraOmegaApp.historyManager;
   var pending=history && history.isCheckpointPending && history.isCheckpointPending();
@@ -84,12 +113,12 @@ function renderCheckpointAction(){
   var ready=isAuthenticated() && (!loader||loader.isCoreLoaded()) && !dashboardBusy && state==='development' && !pending;
   document.querySelectorAll('#adminPanel [data-admin-action="checkpoint"]').forEach(function(button){
     button.disabled=!ready;
-    button.textContent=pending?'⏳ Checkpoint em andamento':'🚀 Publicar checkpoint';
+    button.textContent=pending?'⏳ Checkpoint em andamento':state==='synced'?'✓ Produção sincronizada':'🚀 Publicar checkpoint';
   });
   var status=el('adminCheckpointStatus');
   if(status){
     var count=Number(dashboardOverview?.sync?.ahead_by || 0);
-    status.textContent=pending?'Checkpoint em andamento.':dashboardBusy?'Verificando sincronização…':state==='synced'?'✓ Produção sincronizada.':state==='development'?count+' commit'+(count===1?'':'s')+' aguardando publicação.':state==='diverged'?'Divergência detectada. Consulte Histórico e Produção.':'Estado de produção indisponível. Atualize a Central.';
+    status.textContent=pending?'Checkpoint em andamento.':dashboardBusy?'Verificando sincronização…':state==='synced'?'✓ Produção sincronizada.':state==='development'?(dashboardOverview?.publication_scope==='dynamic'?'Dados dinâmicos alterados · '+count+' commit'+(count===1?'':'s')+' desde o checkpoint.':count+' commit'+(count===1?'':'s')+' desde o checkpoint.'):state==='diverged'?'Divergência detectada. Consulte Histórico e Produção.':'Estado de produção indisponível. Atualize a Central.';
     status.setAttribute('data-state',pending||dashboardBusy?'working':state==='synced'?'success':state==='development'?'warning':'idle');
   }
 }
@@ -113,6 +142,7 @@ function renderMigrationActions(){
 }
 function renderDashboard(){
   renderCheckpointAction();
+  renderSmartPublish();
   var status = el('adminDashboardStatus');
   if(!status) return;
 
@@ -172,17 +202,17 @@ function renderDashboard(){
     var ahead = Number(sync.ahead_by || 0);
 
     if(syncState === 'synced'){
-      setDashboardCard('adminProductionCard','ok','Sincronizada','GitHub main e Vercel estão no mesmo checkpoint.');
+      setDashboardCard('adminProductionCard','ok','Sincronizada','Produção '+shortSha(overview.production_sha)+' · main no mesmo checkpoint.');
     }else if(syncState === 'development'){
       setDashboardCard(
         'adminProductionCard',
         'warning',
         ahead + ' commit' + (ahead === 1 ? '' : 's') + ' à frente',
-        'Há desenvolvimento no main que ainda não foi publicado em produção.'
+        'Produção '+shortSha(overview.production_sha)+' · main '+shortSha(overview.head_sha)+'.'
       );
       alerts.push({
         level:'info',
-        text:ahead + ' commit' + (ahead === 1 ? '' : 's') + ' no main aguardando checkpoint de produção.'
+        text:overview.publication_scope==='dynamic'?'Alterações em dados dinâmicos desde o checkpoint. A versão estática ainda não foi sincronizada.':ahead + ' commit' + (ahead === 1 ? '' : 's') + ' no main desde o checkpoint de produção.'
       });
     }else if(syncState === 'diverged'){
       setDashboardCard('adminProductionCard','critical','Divergente','Main e produção não estão na mesma linha direta de histórico.');
@@ -715,7 +745,11 @@ function setup(){
   if(closeBtn) closeBtn.addEventListener('click',close);
   if(loginBtn) loginBtn.addEventListener('click',login);
   if(logoutBtn) logoutBtn.addEventListener('click',logout);
-  if(dashboardRefresh) dashboardRefresh.addEventListener('click',loadDashboard);
+  if(dashboardRefresh) dashboardRefresh.addEventListener('click',function(){
+    if(!isAuthenticated())return;
+    window.TerraOmegaApp?.runtimeData?.refresh?.({silent:true});
+    loadDashboard();
+  });
   el('characterBulkEditBtn')?.addEventListener('click',function(){handleAction('bulk-edit');});
   el('visibilityMigrateStatic')?.addEventListener('click',function(){handleAction('static-vault-migrate');});
   el('visibilityMigrateProfiles')?.addEventListener('click',function(){handleAction('privacy-migrate');});

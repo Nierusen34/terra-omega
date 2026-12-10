@@ -671,15 +671,31 @@ test("editor visual do grafo auto-organiza e permite arrastar, adicionar e remov
   const movable=layout.locator('[data-layout-node-id="oliver"]');
   const before=await movable.getAttribute("transform");
   const hit=movable.locator(".ge-layout-hit");
-  await hit.scrollIntoViewIfNeeded();
-  // SVG group bounds can include labels, clipping and offscreen geometry.
-  // Use the actual circle center transformed to viewport coordinates.
-  const {sx,sy}=await hit.evaluate(circle=>{
+  // Center the actual SVG hit circle in the scrollable canvas. Playwright's
+  // generic scrollIntoViewIfNeeded can leave it underneath a sticky header.
+  await hit.evaluate(circle=>circle.scrollIntoView({block:"center",inline:"center",behavior:"instant"}));
+  const readPointer=()=>hit.evaluate(circle=>{
     const p=circle.ownerSVGElement.createSVGPoint();
     p.x=Number(circle.getAttribute("cx"));p.y=Number(circle.getAttribute("cy"));
     const client=p.matrixTransform(circle.getScreenCTM());
-    return {sx:client.x,sy:client.y};
+    const target=document.elementFromPoint(client.x,client.y);
+    const canvas=circle.closest(".ge-layout-canvas").getBoundingClientRect();
+    return {sx:client.x,sy:client.y,
+      inside:!!target?.closest("#graphLayoutSvg"),
+      node:target?.closest("[data-layout-node-id]")?.getAttribute("data-layout-node-id")||null,
+      target:target?.tagName||null,id:target?.id||null,cls:target?.getAttribute("class")||null,
+      viewport:[innerWidth,innerHeight],canvas:[canvas.x,canvas.y,canvas.width,canvas.height]};
   });
+  let pointer=await readPointer();
+  if(!testInfo.project.name.includes("mobile")){
+    // Recompute coordinates on every attempt: font/layout/scroll adjustments
+    // may move the SVG after auto-arrange. Do not force a click through overlays.
+    await expect.poll(async()=>{
+      pointer=await readPointer();
+      return pointer.inside ? "ready" : JSON.stringify(pointer);
+    },{message:"O centro do nó precisa estar visível e receber eventos reais"}).toBe("ready");
+  }
+  const {sx,sy}=pointer;
   if(testInfo.project.name.includes("mobile")){
     await page.evaluate(({sx,sy})=>{
       const target=document.querySelector('#graphLayoutSvg [data-layout-node-id="oliver"]');
@@ -693,12 +709,6 @@ test("editor visual do grafo auto-organiza e permite arrastar, adicionar e remov
       fire("pointerup",sx+55,sy+35,0);
     },{sx,sy});
   }else{
-    // Confirm the mouse actually hits the graph, not a modal overlay or
-    // clipped canvas. Fail with diagnostic information rather than forcing input.
-    await expect.poll(()=>page.evaluate(({sx,sy})=>{
-      const target=document.elementFromPoint(sx,sy);
-      return {inside:!!target?.closest("#graphLayoutSvg"),target:target?.tagName||null,id:target?.id||null,cls:target?.getAttribute("class")||null,node:target?.closest("[data-layout-node-id]")?.getAttribute("data-layout-node-id")||null};
-    },{sx,sy}),{message:"O centro visível do nó deve receber eventos do mouse"}).toMatchObject({inside:true});
     await page.mouse.move(sx,sy);
     await page.mouse.down();
     await expect(movable,"Oliver deve ser selecionado no pointerdown").toHaveClass(/selected/);
@@ -823,6 +833,34 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
   await expect(page.locator("#adminPanel [data-admin-action=checkpoint]")).toHaveCount(1);
   await expect(page.locator("#adminCheckpointDirect")).toBeVisible();
   await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
+  await expect(page.locator("#adminSmartPublishTitle")).toBeVisible();
+  await expect(page.locator("#adminSmartPublishState")).toHaveText("Não confirmado");
+  await page.evaluate(async()=>{
+    const app=window.TerraOmegaApp;
+    const head="a".repeat(40),production="b".repeat(40);
+    app.runtimeData.getSha=()=>head;
+    const health=app.backend.health;
+    app.backend.health=async()=>({...await health(),deployment_strategy:"github-actions-deploy-hook"});
+    const request=app.backend.request;
+    app.backend.request=async(path,...args)=>String(path).startsWith("/api/publish")
+      ?{ok:true,history:[],head_sha:head,production_sha:production,sync:{state:"development",ahead_by:1},publication_scope:"dynamic"}
+      :request(path,...args);
+    await app.adminPanel.loadDashboard();
+  });
+  await expect(page.locator("#adminSmartPublishState")).toHaveText("Ativo");
+  await expect(page.locator("#adminEditorialCard strong")).toHaveText("Revisão carregada");
+  await expect(page.locator("#adminSmartScopeCard strong")).toHaveText("Alterações em dados dinâmicos");
+  await expect(page.locator("#adminCheckpointDirect")).toBeEnabled();
+  await page.evaluate(async()=>{
+    const app=window.TerraOmegaApp,request=app.backend.request;
+    app.backend.request=async(path,...args)=>String(path).startsWith("/api/publish")
+      ?{ok:true,history:[],head_sha:"a".repeat(40),production_sha:"a".repeat(40),sync:{state:"synced",ahead_by:0},publication_scope:"synced"}
+      :request(path,...args);
+    await app.adminPanel.loadDashboard();
+  });
+  await expect(page.locator("#adminSmartScopeCard strong")).toHaveText("Sem alterações pendentes");
+  await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
+
   await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>Object.keys(window.TerraOmegaApp.editor.getPendingChanges()).length)).toBe(0);
   // A genuine text edit must still be detected and reveal the publish action.

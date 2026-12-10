@@ -268,7 +268,7 @@
             <small id="adminContinuityNote">Conferindo backend e escrita no GitHub.</small>
           </article>
           <article id="adminProductionCard" class="admin-continuity-card" data-state="unknown">
-            <span>Produção</span>
+            <span>Versão estrutural</span>
             <strong id="adminProductionState">Verificando…</strong>
             <small id="adminProductionNote">Comparando main com o SHA publicado.</small>
           </article>
@@ -284,10 +284,30 @@
           </article>
         </div>
 
+        <section class="admin-dashboard-block admin-smart-publish" aria-labelledby="adminSmartPublishTitle">
+          <div class="admin-dashboard-block-head">
+            <strong id="adminSmartPublishTitle">⚡ Smart Publish</strong>
+            <span id="adminSmartPublishState" class="admin-smart-status" data-state="unknown">Verificando…</span>
+          </div>
+          <div class="admin-smart-grid">
+            <article id="adminEditorialCard" class="admin-continuity-card" data-state="unknown">
+              <span>Dados editoriais · leitor</span>
+              <strong>Verificando…</strong>
+              <small>Comparando revisão carregada com o GitHub.</small>
+            </article>
+            <article id="adminSmartScopeCard" class="admin-continuity-card" data-state="unknown">
+              <span>Alterações desde o checkpoint</span>
+              <strong>Verificando…</strong>
+              <small>Classificando arquivos alterados.</small>
+            </article>
+          </div>
+          <p class="admin-smart-copy">O editor salva dados no GitHub; o leitor atualiza dados compatíveis pela API. O checkpoint sincroniza a versão estática, inclusive para uso offline, e executa os testes necessários.</p>
+        </section>
+
         <section class="history-manager-actions admin-checkpoint-block" aria-labelledby="adminCheckpointTitle">
           <div>
             <strong id="adminCheckpointTitle">Checkpoint de produção</strong>
-            <span>Executa Quality Gate → Vercel → smoke test do SHA publicado.</span>
+            <span>Classifica as alterações → testes necessários → Vercel → validação do SHA publicado.</span>
             <span id="adminCheckpointStatus" role="status" aria-live="polite">Verificando sincronização…</span>
           </div>
           <button id="adminCheckpointDirect" class="primary" type="button" data-admin-action="checkpoint" disabled>🚀 Publicar checkpoint</button>

@@ -36,10 +36,15 @@ jobs:
           echo $! > /tmp/terra-omega-browser-http.pid
           sleep 1
 
+      - name: Early desktop graph interaction regression check
+        env:
+          TERRA_Z_E2E_URL: http://127.0.0.1:4173/
+        run: npx playwright test --config=playwright.config.mjs --project=desktop-chromium --grep "editor visual do grafo auto-organiza" --repeat-each=2 --trace=retain-on-failure
+
       - name: Browser checks
         env:
           TERRA_Z_E2E_URL: http://127.0.0.1:4173/
-        run: npx playwright test --config=playwright.config.mjs
+        run: npx playwright test --config=playwright.config.mjs --trace=retain-on-failure
 
       - name: Stop local Terra Omega
         if: always()
