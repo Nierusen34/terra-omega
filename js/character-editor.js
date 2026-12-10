@@ -222,6 +222,31 @@ function refreshDraftIndicator(){
     editorBusy?'Operação em andamento…':main&&media?'Ficha e ajustes de retrato não salvos':main?'Alterações da ficha não salvas':media?'Ajustes de retrato não salvos':'Sem alterações pendentes');
   el('characterEditorMediaDiscardBtn').disabled=!media||editorBusy;
 }
+function renderPublicSheetPreview(){
+  var root=el('characterEditorPublicPreview');if(root.hidden)return;
+  root.replaceChildren();
+  var visibility=collectOrganization().visibility;
+  var sections=Array.from(el('characterEditorSections').querySelectorAll('[data-character-section]')).map(row=>{
+    var level=row.querySelector('.character-section-visibility').value;
+    if(level!=='public')return {visibility:level};
+    var content=row.querySelector('.character-section-content').cloneNode(true);
+    // Collapse is an editor preference, not a visibility level. Remove nested restricted nodes.
+    content.querySelectorAll('script,style,template,[hidden],[data-visibility]:not([data-visibility="public"])').forEach(node=>node.remove());
+    return {visibility:level,title:row.querySelector('.character-section-title').value,text:content.textContent};
+  });
+  var rows=window.TerraOmegaApp.adminFoundation.publicSheetProjection(visibility,sections);
+  var note=document.createElement('p');
+  note.textContent=visibility!=='public'?'Esta ficha não está disponível no Modo Jogador.':'Prévia textual do rascunho público. Não inclui formatação final, segredos ou seções restritas.';
+  root.appendChild(note);
+  rows.forEach(section=>{
+    var block=document.createElement('section'),title=document.createElement('h4'),text=document.createElement('p');
+    title.textContent=section.title;text.textContent=section.text;block.append(title,text);root.appendChild(block);
+  });
+}
+function resetPublicSheetPreview(){
+  var root=el('characterEditorPublicPreview');root.hidden=true;root.replaceChildren();
+  el('characterEditorPublicPreviewBtn').setAttribute('aria-expanded','false');
+}
 function refreshCardPreview(){
   var name=fieldValue('characterEditorName')||'Novo personagem';
   el('characterEditorIdentityLabel').textContent=name;
@@ -317,7 +342,7 @@ function addSection(){
     var input = latest.querySelector('.character-section-title');
     if(input){ input.focus(); input.select(); }
   }
-  refreshDraftIndicator();
+  refreshDraftIndicator();renderPublicSheetPreview();
 }
 
 function collectSections(){
@@ -753,6 +778,7 @@ function refreshPortraitRemoval(name){
 function setCreateDependentButtons(disabled){
   var portrait = el('characterEditorPortraitBtn');
   var graph = el('characterEditorGraphBtn');
+  el('characterEditorManageRelations').disabled=disabled;
 
   if(portrait){
     portrait.disabled = disabled;
@@ -779,7 +805,7 @@ function preparePanel(){
   if(card) card.scrollTop=0;
   if(editorTabs)editorTabs.select('basic',false);
   var body=panel && panel.querySelector('.ew-character-body');if(body)body.scrollTop=0;
-  refreshCardPreview();refreshCardPortrait();setupDrafts();
+  resetPublicSheetPreview();refreshCardPreview();refreshCardPortrait();setupDrafts();
   document.body.style.overflow = 'hidden';
 }
 
@@ -948,6 +974,7 @@ function openCreate(prefill){
 function close(){
   editorEpoch++;draftTrackers=null;
   el('characterEditorSecrets').value='';el('characterEditorSecrets').disabled=true;
+  resetPublicSheetPreview();
   el('characterEditorSections').replaceChildren();
   el('characterEditorPreviewPortrait').replaceChildren();
   el('characterEditorDraftStatus').textContent='';
@@ -1248,6 +1275,16 @@ function removePortrait(){
   }
 }
 
+function manageRelations(){
+  if(createMode||!currentName)return;
+  var name=currentName;
+  confirmLeave(async function(){
+    if(!backend()?.isAuthenticated())return;
+    close();
+    var graph=window.TerraOmegaApp.graph;
+    if(graph&&graph.openCharacterRelations)await graph.openCharacterRelations(name);
+  });
+}
 function openGraph(){confirmLeave(openGraphInternal);}
 async function openGraphInternal(){
   if(createMode){
@@ -1287,12 +1324,14 @@ function setup(){
   if(el('characterEditorPortraitBtn')) el('characterEditorPortraitBtn').addEventListener('click',openPortrait);
   if(el('characterEditorRemovePortraitBtn')) el('characterEditorRemovePortraitBtn').addEventListener('click',removePortrait);
   if(el('characterEditorGraphBtn')) el('characterEditorGraphBtn').addEventListener('click',openGraph);
+  el('characterEditorManageRelations').addEventListener('click',manageRelations);
   editorTabs=window.TerraOmegaApp.adminFoundation.createTabs(panel,'basic');
   window.TerraOmegaApp.adminFoundation.bindTabScroll(panel,'.ew-character-body');
   window.TerraOmegaApp.adminFoundation.bindCentralReturn(panel,confirmLeave,close);
   el('characterEditorMediaDiscardBtn').addEventListener('click',discardMediaDrafts);
-  panel.addEventListener('input',function(){refreshCardPreview();refreshDraftIndicator();});
-  panel.addEventListener('change',function(){refreshCardPreview();refreshDraftIndicator();});
+  el('characterEditorPublicPreviewBtn').addEventListener('click',function(){var root=el('characterEditorPublicPreview');root.hidden=!root.hidden;this.setAttribute('aria-expanded',String(!root.hidden));if(root.hidden)root.replaceChildren();else renderPublicSheetPreview();});
+  panel.addEventListener('input',function(){refreshCardPreview();refreshDraftIndicator();renderPublicSheetPreview();});
+  panel.addEventListener('change',function(){refreshCardPreview();refreshDraftIndicator();renderPublicSheetPreview();});
   if(el('characterEditorMediaProvider')) el('characterEditorMediaProvider').addEventListener('change',syncMediaSourceFields);
   if(el('characterEditorMediaBrowseBtn')) el('characterEditorMediaBrowseBtn').addEventListener('click',function(){
     if(currentName) window.TerraOmegaApp.adminLoader?.runTool('portraitBrowser','open',currentName);
@@ -1323,7 +1362,7 @@ function setup(){
         row.insertAdjacentHTML('afterend',sectionHtml({title:row.querySelector('.character-section-title').value,content:row.querySelector('.character-section-content').innerHTML,visibility:row.querySelector('.character-section-visibility').value},0));
       }else if(btn.classList.contains('character-section-remove'))row.remove();
       Array.from(sections.children).forEach((item,index)=>{item.dataset.characterSection=String(index);});
-      refreshDraftIndicator();
+      refreshDraftIndicator();renderPublicSheetPreview();
     });
   }
 

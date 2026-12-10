@@ -2841,6 +2841,25 @@ function checkEditorialNavigation(){
 }
 checkEditorialNavigation();
 
+function checkEditorialIntegration(){
+ const foundation=read("js/admin-foundation.js"),character=read("js/character-editor.js"),graph=read("js/graph.js");
+ if(!character.includes("publicSheetProjection(visibility,sections)")||
+ !character.includes("resetPublicSheetPreview()")||!character.includes("graph.openCharacterRelations(name)")||
+ !graph.includes("confirmGraphLeave(function(){if(!canEdit())return;closeGraphEditor();")||
+ !graph.includes('n.kind==="character"&&n.ref===name')){
+ fail("Editorial: navegação contextual ou prévia pública");return;
+ }
+ const win={};new Function("window","document","CustomEvent",foundation)(win,{dispatchEvent(){}},function(){});
+ const projection=win.TerraOmegaApp.adminFoundation.publicSheetProjection;
+ const sections=[{title:"Visível",text:"Público",visibility:"public"},{title:"Restrito",text:"Spoiler",visibility:"spoiler"},{title:"Privado",text:"Mestre",visibility:"master"}];
+ if(projection("public",sections).length!==1||projection("master",sections).length||projection("spoiler",sections).length||
+ JSON.stringify(projection("public",sections)).includes("Privado")){
+ fail("Editorial: prévia não respeita visibilidade");return;
+ }
+ pass("Editorial: navegação contextual e projeção pública filtrada");
+}
+checkEditorialIntegration();
+
 console.log("\nResumo");
 console.log("  OK:",passes.length);
 console.log("  Avisos:",warnings.length);

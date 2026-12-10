@@ -181,6 +181,11 @@ function bindTabScroll(root,bodySelector){
   list.addEventListener("click",reset);
   list.addEventListener("keydown",function(e){if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))reset();});
 }
+// Text-only projection: never copy markup or private sections.
+function publicSheetProjection(visibility,sections){
+  if(visibility!=="public")return [];
+  return (sections||[]).filter(section=>section.visibility==="public").map(section=>({title:String(section.title||"").trim(),text:String(section.text||"").trim()}));
+}
 window.TerraOmegaApp.adminFoundation={
   normalize:normalize,
   slugify:slugify,
@@ -193,7 +198,8 @@ window.TerraOmegaApp.adminFoundation={
   confirmDiscard:confirmDiscard,
   returnToCentral:returnToCentral,
   bindCentralReturn:bindCentralReturn,
-  bindTabScroll:bindTabScroll
+  bindTabScroll:bindTabScroll,
+  publicSheetProjection:publicSheetProjection
 };
 
 document.dispatchEvent(new CustomEvent("terra-omega:admin-foundation-ready"));

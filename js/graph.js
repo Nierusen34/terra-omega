@@ -3281,7 +3281,7 @@ function renderEditorDetail(){
 
   if(editorMode==="nodes"){
     root.innerHTML='<div class="ge-detail-head"><div><span>ENTIDADE</span><h3>'+escapeHtml(item.label)+'</h3></div><button type="button" class="danger" id="geDeleteCurrent">🗑️ Excluir</button></div>'+
-      '<div class="ew-graph-context"><button type="button" id="geRelatedEdges">Ver relações desta entidade ('+editorDraft.edges.filter(e=>e.from===item.id||e.to===item.id).length+')</button></div>'+
+      '<div class="ew-graph-context"><button type="button" id="geRelatedEdges">Ver relações desta entidade ('+editorDraft.edges.filter(e=>e.from===item.id||e.to===item.id).length+')</button><button type="button" id="geEditCharacter" hidden>Editar ficha vinculada</button></div>'+
       '<div class="ge-form-grid">'+
         '<label>Nome / rótulo<input data-ge-field="label" type="text" maxlength="100" value="'+escapeAttr(item.label)+'"></label>'+
         '<label>Tipo<select data-ge-field="kind">'+kindOptions(item.kind)+'</select></label>'+
@@ -3422,6 +3422,20 @@ function renderEditorDetail(){
 
   var related=document.getElementById("geRelatedEdges");
   if(related)related.addEventListener("click",function(){setGraphEditorMode("edges","",item.id);});
+  var fichaButton=document.getElementById("geEditCharacter");
+  if(fichaButton){
+    function linkedName(){
+      var manager=window.TerraOmegaApp.characters;
+      return item.kind==="character"&&item.ref&&manager&&manager.get&&manager.get(item.ref)?item.ref:"";
+    }
+    function updateLink(){fichaButton.hidden=!linkedName();}
+    updateLink();
+    root.querySelectorAll('[data-ge-field="kind"],[data-ge-field="ref"]').forEach(input=>{input.addEventListener("input",updateLink);input.addEventListener("change",updateLink);});
+    fichaButton.addEventListener("click",function(){
+      var name=linkedName();if(!name||!canEdit())return;
+      confirmGraphLeave(function(){if(!canEdit())return;closeGraphEditor();window.TerraOmegaApp.characterEditor.open(name);});
+    });
+  }
   var libraryButton=document.getElementById("geOpenMediaLibrary");
   if(libraryButton) libraryButton.addEventListener("click",function(){
     window.TerraOmegaApp.adminLoader?.runTool('mediaLibrary','open');
@@ -3559,6 +3573,13 @@ async function openGraphEditor(mode,id){
   setGraphEditorBusy(false);return true;
 }
 
+async function openCharacterRelations(name){
+  if(!(await openGraphEditor("nodes",""))||!editorDraft||!canEdit())return false;
+  var node=editorDraft.nodes.find(n=>n.kind==="character"&&n.ref===name);
+  if(!node){showToast("Nenhuma entidade com referência exata a esta ficha. Use a importação ou crie a entidade no grafo.","info",5000);return false;}
+  setGraphEditorMode("edges","",node.id);
+  return true;
+}
 function importKey(value){
   return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -4060,6 +4081,7 @@ function focusEntityInGraph(kind,value){
 window.TerraOmegaApp.graph={
   render:function(){renderGraph();renderInspector();},
   openEditor:openGraphEditor,
+  openCharacterRelations:openCharacterRelations,
   closeEditor:closeGraphEditor,
   autoArrange:function(){ if(editorDraft){ autoArrangeDraft(); return clone(editorDraft); } return null; },
   openLayout:function(){ return openGraphEditor("layout",""); },

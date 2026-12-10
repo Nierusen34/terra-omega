@@ -62,3 +62,8 @@ Base: produção 571e90c699d3c077cc4a3a1df7d5f1ac4d4ebb40. Escopo: consulta e do
 
 ## Etapa 9 — Integração (parte A)
 - Seis módulos com retorno à Central Editorial usando o guard do rascunho. Confirmação e rolagem de abas compartilhadas em adminFoundation; operações de persistência, mídia, logout e publicação mantêm os próprios contratos. Reentrada no editor de personagem não sobrescreve rascunho. Sem alteração de dados ou API.
+
+### Etapa 9 — Integração (parte B)
+- Navegação ficha ↔ editor de relações usa referência canônica exata e confirma saída, mantendo o atalho legado de foco/conexão no mapa. Não cria entidades automaticamente pelo novo atalho.
+- Prévia textual da ficha pública sob demanda: somente perfil público e seções públicas, sem copiar HTML nem segredos; exclui elementos internos explicitamente ocultos/restritos, limpa ao fechar. É projeção textual, não renderização final ou garantia de classificação correta do conteúdo pelo autor.
+- Fluxos auxiliares de mídia, publicação, cofre, backup e lote mantêm contratos próprios; não unificar à força. Testes de projeção e navegação; revisão visual cumulativa na etapa 10. Sem alterações de API ou dados.

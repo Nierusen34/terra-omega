@@ -394,3 +394,40 @@ test("Taxonomias preservam rascunho entre abas e bloqueiam sobrescrita externa",
  await expect(page.locator("#taxonomyManagerList [data-label='0']")).toHaveValue("Atualização externa");
  await expect(page.locator("#taxonomyManagerDraftStatus")).toHaveText("Sem alterações pendentes");
 });
+
+
+test("Integração editorial: prévia pública exclui seções restritas e retorno respeita rascunho",async({page})=>{
+ test.setTimeout(90000);
+ await page.goto("/#/capa",{waitUntil:"domcontentloaded"});
+ await page.evaluate(async()=>{
+  const a=window.TerraOmegaApp;
+  a.backend.isAuthenticated=()=>true;a.backend.isConfigured=()=>true;
+  a.backend.health=async()=>({ok:true,editor_auth:true,github_write:true});
+  a.backend.request=async()=>({content:{characters:{},master:{},graph:{nodes:[],edges:[]}},items:[]});
+  await a.adminLoader.load();
+  a.characterEditor.openCreate();
+ });
+ await page.locator("#characterEditorName").fill("Personagem editorial de teste");
+ await page.locator("#characterEditorTabSheet").click();
+ const rows=page.locator("#characterEditorSections [data-character-section]");
+ await rows.nth(0).locator(".character-section-content").fill("Texto público de teste");
+ await rows.nth(1).locator(".character-section-visibility").selectOption("spoiler");
+ await rows.nth(1).locator(".character-section-content").fill("Marcador spoiler de teste");
+ await rows.nth(2).locator(".character-section-visibility").selectOption("master");
+ await rows.nth(2).locator(".character-section-content").fill("Marcador Mestre de teste");
+ await page.locator("#characterEditorPublicPreviewBtn").click();
+ const preview=page.locator("#characterEditorPublicPreview");
+ await expect(preview).toContainText("Texto público de teste");
+ await expect(preview).not.toContainText("Marcador spoiler de teste");
+ await expect(preview).not.toContainText("Marcador Mestre de teste");
+ await page.locator("#characterEditorTabOrganization").click();
+ await page.locator("#characterEditorVisibility").selectOption("master");
+ await page.locator("#characterEditorTabSheet").click();
+ await expect(preview).not.toContainText("Texto público de teste");
+ await page.locator('[data-ew-central="characters"]').click();
+ await expect(page.locator("#characterEditorPanel")).toHaveClass(/show/);
+ await page.getByRole("button",{name:"Descartar e continuar",exact:true}).click();
+ await expect(page.locator("#characterEditorPanel")).not.toHaveClass(/show/);
+ await expect(page.locator("#adminPanel")).toHaveClass(/show/);
+ await expect(preview).toBeEmpty();
+});
