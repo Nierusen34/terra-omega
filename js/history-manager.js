@@ -30,6 +30,13 @@ pendingCheckpoint=readPending();
 function trackingCopy(){
   return pendingCheckpoint ? 'Checkpoint '+shortSha(pendingCheckpoint.sha)+' em acompanhamento. Você pode fechar este painel.' : '';
 }
+// Keep active monitoring responsive, back off during network failures or
+// background tabs. No extra deployment POST is issued by this tracker.
+function checkpointDelay(attempt,published,failures,hidden){
+  if(failures>0) return Math.min(30000,5000*Math.pow(2,Math.min(failures-1,3)));
+  if(hidden) return 15000;
+  return published?3000:attempt<=6?3000:attempt<=18?5000:10000;
+}
 function pause(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});}
 async function checkpointRead(path){
   var controller=new AbortController();
@@ -312,7 +319,7 @@ async function performRestore(targetSha){
       }
     });
 
-    setOperation('Conteúdo restaurado no GitHub. Sincronizando a GitHub Page…','working');
+    setOperation('Conteúdo restaurado no GitHub. Atualizando dados do leitor…','working');
 
     var publishing=app().publishing;
     if(publishing && publishing.waitForDeployment && result.status_url){
@@ -345,7 +352,7 @@ function resumeCheckpoint(){
   if(tracking || !pendingCheckpoint || !backend()?.isAuthenticated()) return tracking;
   var checkpoint=pendingCheckpoint;
   tracking=(async function(){
-    var until=Date.now()+20*60*1000,attempt=0,workflowPublished=false;
+    var until=Date.now()+20*60*1000,attempt=0,failures=0,workflowPublished=false;
     var statusPath='/api/status?kind=vercel&sha='+encodeURIComponent(checkpoint.sha);
     setOperation(trackingCopy(),'working');
     while(pendingCheckpoint===checkpoint && backend()?.isAuthenticated() && Date.now()<until){
@@ -381,13 +388,15 @@ function resumeCheckpoint(){
         }else{
           setOperation(trackingCopy(),'working');
         }
+        failures=0;
       }catch(error){
+        failures++;
         // Falha de leitura não significa falha de publicação.
         if(!backend()?.isAuthenticated()) return;
         setOperation('Conexão instável. Retomando a consulta do checkpoint '+shortSha(checkpoint.sha)+'…','working');
       }
       attempt++;
-      await pause(workflowPublished?3000:attempt<12?5000:10000);
+      await pause(checkpointDelay(attempt,workflowPublished,failures,document.hidden));
     }
     if(pendingCheckpoint===checkpoint && backend()?.isAuthenticated()){
       setOperation('Checkpoint ainda sem confirmação. Clique em Atualizar para retomar o acompanhamento; não é necessário publicar novamente.','warning');
@@ -515,7 +524,8 @@ window.TerraOmegaApp.historyManager={
   render:render,
   requestDirectCheckpoint:requestDirectCheckpoint,
   isCheckpointPending:function(){return !!pendingCheckpoint || busy;},
-  getOverview:function(){ return overview; }
+  getOverview:function(){ return overview; },
+  checkpointDelay:checkpointDelay
 };
 
 })();
