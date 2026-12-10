@@ -363,26 +363,27 @@ export async function commitFiles(files, message, expectedHeadSha){
   }
 
   const currentCommit = await getCommit(head);
-  const entries = [];
-
-  for(const file of files){
-    if(file.delete){
-      entries.push({
-        path:file.path,
-        mode:"100644",
-        type:"blob",
-        sha:null
-      });
-      continue;
-    }
-
-    const blob = await createBlob(file.content, file.encoding || "utf-8");
-    entries.push({
-      path:file.path,
-      mode:"100644",
-      type:"blob",
-      sha:blob.sha
-    });
+  // Upload independent blobs in small batches. Identical payloads share one
+  // upload; tree order and the single non-forced ref update are preserved.
+  const entries = new Array(files.length);
+  const uploads = new Map();
+  const concurrency = 3;
+  for(let offset=0;offset<files.length;offset+=concurrency){
+    const batch=files.slice(offset,offset+concurrency);
+    const results=await Promise.allSettled(batch.map(async (file,index)=>{
+      if(file.delete){
+        entries[offset+index]={path:file.path,mode:"100644",type:"blob",sha:null};
+        return;
+      }
+      const encoding=file.encoding || "utf-8";
+      // Cache only within this commit; never store payloads across requests.
+      const key=crypto.createHash("sha256").update(encoding).update("\0").update(file.content).digest("hex");
+      if(!uploads.has(key)) uploads.set(key,createBlob(file.content,encoding));
+      const blob=await uploads.get(key);
+      entries[offset+index]={path:file.path,mode:"100644",type:"blob",sha:blob.sha};
+    }));
+    const failed=results.find(result=>result.status==="rejected");
+    if(failed) throw failed.reason;
   }
 
   const tree = await request("/repos/" + repo() + "/git/trees",{
