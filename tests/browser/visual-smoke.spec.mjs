@@ -823,6 +823,34 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
   await expect(page.locator("#adminPanel [data-admin-action=checkpoint]")).toHaveCount(1);
   await expect(page.locator("#adminCheckpointDirect")).toBeVisible();
   await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
+  await expect(page.locator("#adminSmartPublishTitle")).toBeVisible();
+  await expect(page.locator("#adminSmartPublishState")).toHaveText("Não confirmado");
+  await page.evaluate(async()=>{
+    const app=window.TerraOmegaApp;
+    const head="a".repeat(40),production="b".repeat(40);
+    app.runtimeData.getSha=()=>head;
+    const health=app.backend.health;
+    app.backend.health=async()=>({...await health(),deployment_strategy:"github-actions-deploy-hook"});
+    const request=app.backend.request;
+    app.backend.request=async(path,...args)=>String(path).startsWith("/api/publish")
+      ?{ok:true,history:[],head_sha:head,production_sha:production,sync:{state:"development",ahead_by:1},publication_scope:"dynamic"}
+      :request(path,...args);
+    await app.adminPanel.loadDashboard();
+  });
+  await expect(page.locator("#adminSmartPublishState")).toHaveText("Ativo");
+  await expect(page.locator("#adminEditorialCard strong")).toHaveText("Revisão carregada");
+  await expect(page.locator("#adminSmartScopeCard strong")).toHaveText("Alterações em dados dinâmicos");
+  await expect(page.locator("#adminCheckpointDirect")).toBeEnabled();
+  await page.evaluate(async()=>{
+    const app=window.TerraOmegaApp,request=app.backend.request;
+    app.backend.request=async(path,...args)=>String(path).startsWith("/api/publish")
+      ?{ok:true,history:[],head_sha:"a".repeat(40),production_sha:"a".repeat(40),sync:{state:"synced",ahead_by:0},publication_scope:"synced"}
+      :request(path,...args);
+    await app.adminPanel.loadDashboard();
+  });
+  await expect(page.locator("#adminSmartScopeCard strong")).toHaveText("Sem alterações pendentes");
+  await expect(page.locator("#adminCheckpointDirect")).toBeDisabled();
+
   await expect(page.locator("#adminPanel [data-admin-action=publish]")).toBeHidden();
   await expect.poll(()=>page.evaluate(()=>Object.keys(window.TerraOmegaApp.editor.getPendingChanges()).length)).toBe(0);
   // A genuine text edit must still be detected and reveal the publish action.
