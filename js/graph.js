@@ -3113,6 +3113,25 @@ function updateLayoutNodeDom(svg,node){
   });
 }
 
+// SVG hit circles can overlap in densely packed auto-arranged nuclei.
+// Resolve the actual pointer to the closest node center, rather than letting
+// the last painted transparent hit circle steal the drag.
+function layoutPointerNode(svg,event,fallbackGroup){
+  var point=layoutPoint(svg,event);
+  var nearest=fallbackGroup,best=Infinity;
+  svg.querySelectorAll("[data-layout-node-id]").forEach(function(candidate){
+    var node=nodeById(candidate.getAttribute("data-layout-node-id"),editorDraft);
+    if(!node)return;
+    var hit=candidate.querySelector(".ge-layout-hit");
+    var radius=Number(hit&&hit.getAttribute("r"));
+    var distance=Math.hypot(point.x-node.x,point.y-node.y);
+    if(radius>0&&distance<=radius&&(distance<best||(distance===best&&candidate===fallbackGroup))){
+      nearest=candidate;best=distance;
+    }
+  });
+  return nearest;
+}
+
 function renderLayoutEditor(root){
   if(!editorDraft){root.innerHTML="";return;}
   var clips=editorDraft.nodes.map(function(node){
@@ -3157,13 +3176,16 @@ function renderLayoutEditor(root){
   var svg=root.querySelector("#graphLayoutSvg");
   refreshLayoutSelection(root);
 
-  svg.querySelectorAll("[data-layout-node-id]").forEach(function(group){
-    var id=group.getAttribute("data-layout-node-id");
-    group.addEventListener("pointerdown",function(event){
+  svg.querySelectorAll("[data-layout-node-id]").forEach(function(originalGroup){
+    var originalId=originalGroup.getAttribute("data-layout-node-id");
+    originalGroup.addEventListener("pointerdown",function(event){
       if(event.button!==undefined && event.button!==0) return;
       event.preventDefault();
       event.stopPropagation();
 
+      // Resolve overlapping hit areas consistently for mouse and touch.
+      var group=layoutPointerNode(svg,event,originalGroup);
+      var id=group.getAttribute("data-layout-node-id");
       if(quickRelationState.draft && quickRelationState.picking){
         selectQuickTarget(id);
         return;
@@ -3232,14 +3254,14 @@ function renderLayoutEditor(root){
       window.addEventListener("pointerup",end,{capture:true,passive:false});
       window.addEventListener("pointercancel",end,{capture:true,passive:false});
     });
-    group.addEventListener("dblclick",function(event){
+    originalGroup.addEventListener("dblclick",function(event){
       event.preventDefault();event.stopPropagation();
-      editorSelectedId=id;editorMode="nodes";
+      editorSelectedId=originalId;editorMode="nodes";
       renderEditorTabs();renderEditorList();renderEditorDetail();
     });
-    group.addEventListener("keydown",function(event){
+    originalGroup.addEventListener("keydown",function(event){
       if(event.key==="Enter"||event.key===" "){
-        event.preventDefault();editorSelectedId=id;refreshLayoutSelection(root);
+        event.preventDefault();editorSelectedId=originalId;refreshLayoutSelection(root);
       }
     });
   });

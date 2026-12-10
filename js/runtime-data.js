@@ -7,6 +7,8 @@ var currentSha = '';
 var loadingPromise = null;
 var requestSerial = 0;
 var appliedSerial = 0;
+var lastCheckAt = 0;
+var REVALIDATE_MS = 60000;
 
 function backend(){
   return window.TerraOmegaApp && window.TerraOmegaApp.backend;
@@ -45,10 +47,21 @@ async function refresh(options){
     : ('?t=' + Date.now());
 
   var separator = suffix.charAt(0) === '?' ? '&' : '?';
-  var promise = b.request('/api/health?runtime=1' + separator + suffix.replace(/^\?/,'') ,{method:'GET'},false)
+  // Forced refreshes must reapply all data, even if the revision is unchanged.
+  var known = !options.force && /^[a-f0-9]{40}$/.test(currentSha) ? '&known_sha='+encodeURIComponent(currentSha) : '';
+  var promise = b.request('/api/health?runtime=1' + separator + suffix.replace(/^\?/,'') + known,{method:'GET',cache:'no-store'},false)
     .then(function(result){
       if(serial < appliedSerial) return result;
+      if(result && result.unchanged===true){
+        // A late revalidation must never mark a different local revision current.
+        if(result.sha!==currentSha) return null;
+        appliedSerial=serial;
+        lastCheckAt=Date.now();
+        return result;
+      }
+      if(!result || !result.data || !/^[a-f0-9]{40}$/.test(result.sha||'')) return null;
       appliedSerial = serial;
+      lastCheckAt=Date.now();
       return applyData(result);
     })
     .catch(function(error){
@@ -82,6 +95,13 @@ window.TerraOmegaApp.runtimeData = {
   isLoading:function(){ return !!loadingPromise; }
 };
 
+function revalidateOnReturn(){
+  if(document.hidden || Date.now()-lastCheckAt<REVALIDATE_MS) return;
+  refresh({silent:true});
+}
+window.addEventListener('focus',revalidateOnReturn);
+window.addEventListener('online',revalidateOnReturn);
+document.addEventListener('visibilitychange',revalidateOnReturn);
 refresh({silent:true});
 
 })();

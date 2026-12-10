@@ -2600,6 +2600,11 @@ async function checkRuntimeRevisionCache(){
   let rejected=false;try{await runtime();}catch{rejected=true;}
   failRead=false;const recovered=await runtime();
   if(!rejected||recovered.sha!==head||reads!==36||headCalls!==6){fail("Runtime: recuperação de falha ou invalidação");return;}
+  const unchanged=await runtime(head);
+  if(!unchanged.unchanged||unchanged.sha!==head||"data" in unchanged||reads!==36||headCalls!==7){fail("Runtime: revalidação sem payload");return;}
+  const stale=await runtime("a".repeat(40));
+  const invalid=await runtime(["c".repeat(40)]);
+  if(stale!==recovered||invalid!==recovered||reads!==36||headCalls!==9){fail("Runtime: revisão antiga ou inválida não seleciona snapshot histórico");return;}
   if(!source.includes('res.setHeader("Cache-Control","no-store, max-age=0")')){fail("Runtime: política no-store");return;}
   pass("Runtime: revisão imutável, nove arquivos públicos, deduplicação, atualização e recuperação");
 }

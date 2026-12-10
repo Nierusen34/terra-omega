@@ -39,5 +39,8 @@ jobs:
       - name: Test publication tracking
         run: npm run test:publish-tracking
 
+      - name: Test runtime revalidation
+        run: node scripts/test-runtime-revalidation.mjs
+
       - name: Run quality gate
         run: npm run test:quality
