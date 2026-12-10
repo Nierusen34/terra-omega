@@ -12,6 +12,7 @@
   "scripts": {
     "test": "npm run test:quality",
     "test:quality": "node scripts/quality-check.mjs",
-    "test:smoke": "node scripts/smoke-test.mjs"
+    "test:smoke": "node scripts/smoke-test.mjs",
+    "test:publish-tracking": "node scripts/test-publish-tracking.mjs"
   }
 }
