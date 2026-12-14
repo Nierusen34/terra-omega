@@ -45,6 +45,28 @@ window.TerraOmegaData.sessions = [
     ],
     "visibility": "public",
     "links": []
+  },
+  {
+    "id": "2026-12-13-a-festa",
+    "title": "A Festa",
+    "realDate": "2026-12-13",
+    "inWorldDate": "6 de Janeiro de 2027",
+    "summary": "Após o desaparecimento de Millie Reed e gêmeos Barqi, Tristan e Riot interrogam sem sucesso um membro da Sumdac e junto da policia lidam com um problema de mutação surpresa. Após lidarem com a situação e tirarem o resto da noite para descansar, eles são convidados para a festa de gala do Starlight Grand Hotel na Ilha Solara e naquele ambiente, se deparam com diversas figuras interessantes incluindo o próprio Alden Mitchel, o Zenit, entretanto, um evento estranho no banheiro feminino coloca eles em uma situação arriscada para sair do lugar sem serem vistos e salvarem a vida dos envolvidos.",
+    "characters": [
+      "Tristan Queen",
+      "Riot"
+    ],
+    "locations": [
+      "Downtown",
+      "Ilha Solara"
+    ],
+    "consequences": [
+      "Um policial sofre uma mutação e é morto por Riot, mas os policiais na cena respeitam a decisão dele.",
+      "Gotham City entra no evento Bad Seeds, selada do mundo.",
+      "Identidades da senhora C como Camila Vargas, Alia Hazari como Payload e Briggite Oliveira como uma atlante são revelados."
+    ],
+    "visibility": "public",
+    "links": []
   }
 ];
 
