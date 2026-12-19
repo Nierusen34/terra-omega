@@ -280,7 +280,13 @@ function remember(route){
 }
 
 function buildUrl(route){
-  return location.origin + location.pathname + location.search + '#' + normalizeRoute(route);
+  // Share a single public address across both Vercel aliases and GitHub Pages.
+  // Do not copy URL query parameters or change the origin of an installed PWA.
+  var trusted=['https://terra-omega-rpg.vercel.app','https://terra-z.vercel.app','https://nierusen34.github.io'];
+  var canonical=String(window.TerraOmegaConfig?.publicSiteUrl || 'https://terra-omega-rpg.vercel.app/');
+  var base=trusted.includes(location.origin)&&canonical==='https://terra-omega-rpg.vercel.app/'
+    ? canonical : location.origin+location.pathname;
+  return base+'#'+normalizeRoute(route);
 }
 
 function writeRoute(route,options){

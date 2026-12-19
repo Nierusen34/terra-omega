@@ -3,6 +3,8 @@
 
 window.TerraOmegaConfig = window.TerraOmegaConfig || window.TerraZConfig || {};
 window.TerraZConfig = window.TerraOmegaConfig;
+// Canonical share target; legacy aliases remain usable and are not redirected.
+window.TerraOmegaConfig.publicSiteUrl = "https://terra-omega-rpg.vercel.app/";
 
 window.TerraOmegaConfig.publishing = {
   enabled: true,

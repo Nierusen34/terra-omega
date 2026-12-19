@@ -160,3 +160,29 @@ offline=true;assert.equal(await (await swContext.self.policy.networkFirst(public
 events.fetch({request:new Request(scope+"api/jlu-sheets"),respondWith(){responded=true;}});
 assert.equal(responded,false);
 console.log("PWA: revalidação de código, fallback offline e exclusão de API aprovados.");
+
+
+// Canonical URLs preserve the route, not old query strings or installation paths.
+const routerSource=readFileSync("js/router.js","utf8");
+const buildSource=routerSource.slice(routerSource.indexOf("function buildUrl("),routerSource.indexOf("function writeRoute("));
+const shareUrl=(origin,pathname,route,config={})=>new Function("location","window","normalizeRoute",buildSource+"\nreturn buildUrl;")({origin,pathname,search:"?private=test"},{TerraOmegaConfig:config},r=>r)(route);
+for(const origin of trustedOrigins)assert.equal(shareUrl(origin,"/terra-z/","/capa/ficha"),"https://terra-omega-rpg.vercel.app/#/capa/ficha");
+assert.equal(shareUrl("http://localhost:8000","/preview/","/capa/ficha"),"http://localhost:8000/preview/#/capa/ficha");
+assert.equal(shareUrl(trustedOrigins[0],"/","/capa/ficha",{publicSiteUrl:"https://example.test/"}),trustedOrigins[0]+"/#/capa/ficha");
+const sheetSource=readFileSync("js/jlu-sheet.js","utf8");
+const problemSource=sheetSource.slice(sheetSource.indexOf("function sharedProblem("),sheetSource.indexOf("async function sharedPublicRequest("));
+const classify=new Function(problemSource+"\nreturn sharedFailureDetail;")();
+for(const status of [401,403,404,409,429,503])assert.match(classify({status,message:"private-data"},true),new RegExp("HTTP "+status));
+assert.match(classify({},false),/JLU-OFFLINE/);
+assert.match(classify({code:"JLU_TIMEOUT"},true),/JLU-TEMPO/);
+assert.match(classify({code:"JLU_CONFIG"},true),/JLU-CONFIG/);
+assert.match(classify({code:"JLU_RESPONSE"},true),/JLU-RESPOSTA/);
+assert.match(classify({name:"TypeError"},true),/JLU-REDE/);
+assert.doesNotMatch(classify({message:"private-data"},true),/private-data/);
+const requestSource=sheetSource.slice(sheetSource.indexOf("function sharedProblem("),sheetSource.indexOf("function sharedMessage("));
+const getPublicRequest=(backend,online,timer)=>new Function("sharedBackend","navigator","AbortController","setTimeout","clearTimeout",requestSource+"\nreturn sharedPublicRequest;")(()=>backend,{onLine:online},AbortController,timer,()=>{});
+const timeoutRequest=getPublicRequest({request:async(_path,options)=>{assert.equal(options.cache,"no-store");assert.equal(options.signal.aborted,true);return {}; }},true,fn=>{fn();return 1;});
+await assert.rejects(timeoutRequest("/api/jlu-sheets"),{code:"JLU_TIMEOUT"});
+await assert.rejects(getPublicRequest({},true,()=>0)("/api/jlu-sheets"),{code:"JLU_CONFIG"});
+await assert.rejects(getPublicRequest({request:()=>{throw Error("unexpected request");}},false,()=>0)("/api/jlu-sheets"),{code:"JLU_OFFLINE"});
+console.log("Diagnóstico JLU: categorias, limite de consulta e links canônicos aprovados.");

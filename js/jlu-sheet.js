@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261219-sheet-public-revalidation";
+var VERSION="20261219-sheet-diagnostics";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 let editorMode=false,publicSheetLoaded=false,roleChanging=false;
 function editorAllowed(){return editorMode&&!roleChanging&&!!window.TerraOmegaApp.backend?.isAuthenticated();}
@@ -1249,9 +1249,40 @@ function collectPowers(){var f=activeSheet().fields,out=[];["Powers Line 1","Pow
 
 // Fichas compartilhadas: o navegador mantém rascunhos e backups; o servidor
 // é a autoridade da publicação. Nenhuma ficha local é publicada implicitamente.
-let sharedRows=[],sharedBusy=false,sharedListRequest=null,sharedListState="idle",sharedLastCheck=0;
+let sharedRows=[],sharedBusy=false,sharedListRequest=null,sharedListState="idle",sharedLastCheck=0,sharedListFailure="",sharedOpenFailure="";
 const SHARED_REVALIDATE_MS=60000;
-function sharedBackend(){return window.TerraOmegaApp.backend;}
+function sharedBackend(){return window.TerraOmegaApp?.backend;}
+// User-facing codes are bounded and safe to share: do not expose payloads,
+// tokens, raw exceptions, GitHub details or URLs containing query parameters.
+function sharedProblem(code){const e=Error("Consulta JLU não concluída");e.code=code;return e;}
+function sharedFailureDetail(error,online=navigator.onLine){
+ const status=Number(error?.status);
+ if(status===401||status===403)return "Acesso à consulta recusado. Confira o endereço oficial e tente novamente. (HTTP "+status+")";
+ if(status===404)return "A publicação não foi encontrada. Atualize a lista. (HTTP 404)";
+ if(status===409)return "A revisão mudou. Atualize a lista antes de abrir novamente. (HTTP 409)";
+ if(status===429)return "Muitas consultas em pouco tempo. Aguarde um momento e tente novamente. (HTTP 429)";
+ if(status>=500&&status<=599)return "O servidor da biblioteca está temporariamente indisponível. Tente novamente. (HTTP "+status+")";
+ if(status>=400&&status<=499)return "A solicitação foi recusada. Tente atualizar a lista. (HTTP "+status+")";
+ if(error?.code==="JLU_CONFIG")return "O endereço do serviço não foi configurado. Abra o site oficial. (JLU-CONFIG)";
+ if(error?.code==="JLU_RESPONSE")return "O servidor retornou uma resposta inesperada. Tente novamente. (JLU-RESPOSTA)";
+ if(online===false)return "Sem conexão com a internet. Reconecte-se e atualize a lista. (JLU-OFFLINE)";
+ if(error?.code==="JLU_TIMEOUT")return "O serviço demorou para responder. Tente novamente. (JLU-TEMPO)";
+ if(error?.name==="TypeError"||error?.name==="NetworkError"||error?.name==="AbortError")return "Não foi possível alcançar o serviço. Pode ser conexão ou bloqueio do navegador. Tente pelo endereço oficial. (JLU-REDE)";
+ return "Falha inesperada na consulta. Tente novamente. (JLU-CONSULTA)";
+}
+async function sharedPublicRequest(path){
+ const backend=sharedBackend();
+ if(typeof backend?.request!=="function"||(typeof backend.isConfigured==="function"&&!backend.isConfigured()))throw sharedProblem("JLU_CONFIG");
+ if(navigator.onLine===false)throw sharedProblem("JLU_OFFLINE");
+ const controller=typeof AbortController==="function"?new AbortController():null;
+ const timer=controller?setTimeout(()=>controller.abort(),20000):null;
+ try{
+  const data=await backend.request(path,{method:"GET",cache:"no-store",...(controller?{signal:controller.signal}:{})},false);
+  if(controller?.signal.aborted)throw sharedProblem("JLU_TIMEOUT");
+  return data;
+ }catch(error){if(controller?.signal.aborted)throw sharedProblem("JLU_TIMEOUT");throw error;}
+ finally{if(timer!==null)clearTimeout(timer);}
+}
 function sharedMessage(message){const n=el("jluSharedStatus");if(n)n.textContent=message;}
 function sharedControls(){
  const select=el("jluSharedSelect"),pub=el("jluSharedPublish"),remove=el("jluSharedRemove"),open=el("jluSharedOpen");
@@ -1267,15 +1298,15 @@ async function refreshShared(){
  sharedLastCheck=Date.now();sharedListState="loading";
  sharedListRequest=(async()=>{
  try{
-  const data=await sharedBackend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);
-  if(!Array.isArray(data.items))throw Error("Resposta inválida");
+  const data=await sharedPublicRequest("/api/jlu-sheets");
+  if(!Array.isArray(data?.items))throw sharedProblem("JLU_RESPONSE");
   sharedRows=data.items.filter(r=>r&&typeof r.id==="string"&&/^jlu-[a-z0-9-]{5,100}$/.test(r.id)&&typeof r.title==="string");
-  sharedListState="ready";
+  sharedListState="ready";sharedListFailure="";
   const previous=select.value;select.replaceChildren(new Option("Selecione uma ficha publicada",""));
   for(const r of sharedRows.slice().sort((a,b)=>b.updatedAt-a.updatedAt))select.add(new Option(r.title+(r.hero&&r.hero!==r.title?" · "+r.hero:""),r.id));
   if(sharedRows.some(r=>r.id===previous))select.value=previous;
   sharedMessage(sharedRows.length?sharedRows.length+" ficha(s) oficial(is) publicada(s).":"Nenhuma ficha publicada pelo Mestre.");
- }catch(e){sharedListState="error";sharedMessage("Biblioteca oficial indisponível. Tente atualizar quando a conexão retornar.");}
+ }catch(e){sharedListState="error";sharedListFailure=sharedFailureDetail(e);sharedMessage("Biblioteca oficial indisponível. "+sharedListFailure+(sharedRows.length?" Exibindo a última lista desta visita.":""));}
  sharedControls();return sharedListState==="ready";
  })().finally(()=>{sharedListRequest=null;});
  return sharedListRequest;
@@ -1290,13 +1321,14 @@ function refreshSharedOnReturn(event){
  else refreshShared();
 }
 async function openShared(requestedId){
+ sharedOpenFailure="";
  const id=typeof requestedId==="string"?requestedId:el("jluSharedSelect")?.value;if(!/^jlu-[a-z0-9-]{5,100}$/.test(id||"")||sharedBusy)return false;
  const existing=editorMode?state.items.find(s=>s.id===id):null;
  if(existing&&!confirm("Já existe uma cópia local dessa ficha. Substituí-la pela versão pública? Exporte o backup antes se necessário."))return false;
  sharedBusy=true;sharedControls();sharedMessage("Carregando a ficha pública…");setStatus("Carregando ficha pública…","working");
  try{
-  const data=await sharedBackend().request("/api/jlu-sheets?id="+encodeURIComponent(id),{method:"GET",cache:"no-store"},false);
-  if(!data.sheet||data.sheet.id!==id||!data.revision)throw Error("Ficha compartilhada inválida.");
+  const data=await sharedPublicRequest("/api/jlu-sheets?id="+encodeURIComponent(id));
+  if(!data?.sheet||data.sheet.id!==id||!data.revision||!data.sheet.fields||typeof data.sheet.fields!=="object")throw sharedProblem("JLU_RESPONSE");
   if(roleChanging)return false;
   if(saveTimer&&editorMode)persist(true);
   const incoming=clone(data.sheet);incoming.sharedRevision=data.revision;
@@ -1313,7 +1345,7 @@ async function openShared(requestedId){
   }
   el("jluSharedSelect").value=id;updateSheetRole();renderPage();renderBudget();renderMobileEditor();updateReferenceHint();
   sharedMessage(editorMode?"Versão publicada aberta como rascunho administrativo.":"Ficha oficial aberta em modo de leitura.");return true;
- }catch(e){sharedMessage(e.message||"Falha ao abrir a ficha.");setStatus("Não foi possível abrir a ficha pública","error");return false;}
+ }catch(e){sharedOpenFailure=sharedFailureDetail(e);sharedMessage("Não foi possível abrir a ficha oficial. "+sharedOpenFailure);setStatus("Não foi possível abrir a ficha pública","error");return false;}
  finally{sharedBusy=false;sharedControls();}
 }
 async function publishShared(){
@@ -1374,13 +1406,13 @@ function publicGallery(){
   const rows=libraryFilterRows(sharedRows,filter.value,tier.value,sort.value);
   list.replaceChildren();
   const loading=sharedListState==="loading",failed=sharedListState==="error";
-  status.textContent=openNotice||(loading?"Atualizando biblioteca…":failed?"Não foi possível atualizar a biblioteca. "+(sharedRows.length?"Exibindo a última lista desta visita; abrir exige conexão.":"Tente novamente."):rows.length+" ficha(s) encontrada(s).");
+  status.textContent=openNotice||(loading?"Atualizando biblioteca…":failed?"Não foi possível atualizar a biblioteca. "+sharedListFailure+(sharedRows.length?" Exibindo a última lista desta visita; abrir exige conexão.":""):rows.length+" ficha(s) encontrada(s).");
   for(const r of rows.slice(0,limit)){
    const card=refElement("section",undefined,"jlu-public-card"),title=r.hero||r.title;
    card.append(refElement("h3",title),refElement("p",r.tier?"Tier "+r.tier:"Tier não informado","jlu-library-tier"));
    if(r.title&&r.title!==title)card.append(refElement("p",r.title,"jlu-library-subtitle"));
    const actions=refElement("div",undefined,"jlu-library-actions"),open=refElement("button",editorMode?"Abrir para revisão":"Abrir ficha oficial","jlu-library-primary");open.type="button";open.disabled=opening;
-   open.onclick=async()=>{if(opening||sharedBusy)return;opening=true;openNotice="Abrindo "+title+"…";draw();const ok=await openShared(r.id);opening=false;openNotice=ok?"":(el("jluSheetStatus")?.dataset.state==="error"?"Não foi possível abrir a ficha. Tente novamente.":"Abertura cancelada.");if(ok&&d.open)d.close();else if(d.open)draw();};actions.append(open);
+   open.onclick=async()=>{if(opening||sharedBusy)return;opening=true;openNotice="Abrindo "+title+"…";draw();const ok=await openShared(r.id);opening=false;openNotice=ok?"":(sharedOpenFailure?"Não foi possível abrir a ficha. "+sharedOpenFailure:"Abertura cancelada.");if(ok&&d.open)d.close();else if(d.open)draw();};actions.append(open);
    if(r.dossier&&isPublicDossier(r.dossier)){const link=refElement("button","Ver dossiê");link.type="button";link.disabled=opening;link.onclick=()=>{d.close();window.TerraOmegaApp.characters.open(r.dossier);};actions.append(link);}
    card.append(actions);list.append(card);
   }
