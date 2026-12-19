@@ -3,6 +3,21 @@ import { githubConfig, getHead, readTextFile, pagesRunStatus, workflowRunStatus,
 import { parseDataAssignment } from "./_lib/data-files.js";
 
 
+// The live production revision is authoritative; a successful old workflow
+// does not mean that old revision is still the one being served.
+export async function readCheckpointStatus(sha){
+  const actual=String(process.env.VERCEL_GIT_COMMIT_SHA||"");
+  const productionSha=process.env.VERCEL_ENV==="production"&&/^[a-f0-9]{40}$/i.test(actual)?actual:"";
+  const result=await workflowRunStatus(sha,"Vercel production checkpoint").catch(()=>({status:"unavailable"}));
+  let relation=productionSha===sha?"exact":"unknown";
+  if(productionSha&&productionSha!==sha&&["published","failed","skipped"].includes(result.status)){
+    const diff=await compareCommits(sha,productionSha).catch(()=>null);
+    if(diff?.status==="ahead"&&Number(diff.ahead_by)>0&&Number(diff.behind_by)===0)relation="superseded";
+    else if(diff)relation="different";
+  }
+  return {...result,kind:"vercel",production_sha:productionSha,production_relation:relation};
+}
+
 const RUNTIME_FILES = {
   contentOverrides:["data/content-overrides.js","contentOverrides"],
   characterOverrides:["data/character-overrides.js","characterOverrides"],
@@ -40,21 +55,6 @@ async function runtimePayload(knownSha){
     });
   runtimeSnapshot = entry;
   return entry.promise;
-}
-
-// The live production revision is authoritative; a successful old workflow
-// does not mean that old revision is still the one being served.
-export async function readCheckpointStatus(sha){
-  const actual=String(process.env.VERCEL_GIT_COMMIT_SHA||"");
-  const productionSha=process.env.VERCEL_ENV==="production"&&/^[a-f0-9]{40}$/i.test(actual)?actual:"";
-  const result=await workflowRunStatus(sha,"Vercel production checkpoint").catch(()=>({status:"unavailable"}));
-  let relation=productionSha===sha?"exact":"unknown";
-  if(productionSha&&productionSha!==sha&&["published","failed","skipped"].includes(result.status)){
-    const diff=await compareCommits(sha,productionSha).catch(()=>null);
-    if(diff?.status==="ahead"&&Number(diff.ahead_by)>0&&Number(diff.behind_by)===0)relation="superseded";
-    else if(diff)relation="different";
-  }
-  return {...result,kind:"vercel",production_sha:productionSha,production_relation:relation};
 }
 
 export default async function handler(req,res){
