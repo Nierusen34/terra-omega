@@ -1,5 +1,5 @@
 import { applyCors } from "./_lib/cors.js";
-import { githubConfig, getHead, readTextFile, pagesRunStatus, workflowRunStatus } from "./_lib/github.js";
+import { githubConfig, getHead, readTextFile, pagesRunStatus, workflowRunStatus, compareCommits } from "./_lib/github.js";
 import { parseDataAssignment } from "./_lib/data-files.js";
 
 
@@ -42,8 +42,24 @@ async function runtimePayload(knownSha){
   return entry.promise;
 }
 
+// The live production revision is authoritative; a successful old workflow
+// does not mean that old revision is still the one being served.
+export async function readCheckpointStatus(sha){
+  const actual=String(process.env.VERCEL_GIT_COMMIT_SHA||"");
+  const productionSha=process.env.VERCEL_ENV==="production"&&/^[a-f0-9]{40}$/i.test(actual)?actual:"";
+  const result=await workflowRunStatus(sha,"Vercel production checkpoint").catch(()=>({status:"unavailable"}));
+  let relation=productionSha===sha?"exact":"unknown";
+  if(productionSha&&productionSha!==sha&&["published","failed","skipped"].includes(result.status)){
+    const diff=await compareCommits(sha,productionSha).catch(()=>null);
+    if(diff?.status==="ahead"&&Number(diff.ahead_by)>0&&Number(diff.behind_by)===0)relation="superseded";
+    else if(diff)relation="different";
+  }
+  return {...result,kind:"vercel",production_sha:productionSha,production_relation:relation};
+}
+
 export default async function handler(req,res){
   if(applyCors(req,res)) return;
+  res.setHeader("Cache-Control","no-store, max-age=0");
 
   if(req.method !== "GET"){
     res.setHeader("Allow","GET, OPTIONS");
@@ -60,9 +76,8 @@ export default async function handler(req,res){
     try{
       const kind=String((req.query || {}).kind || "pages").toLowerCase();
       const result=kind === "vercel"
-        ? await workflowRunStatus(sha,"Vercel production checkpoint")
+        ? await readCheckpointStatus(sha)
         : await pagesRunStatus(sha);
-      res.setHeader("Cache-Control","no-store, max-age=0");
       return res.status(200).json({...result,kind});
     }catch(error){
       console.error(error);

@@ -110,8 +110,8 @@ function syncState(compare,productionSha,headSha){
   if(productionSha === headSha) return "synced";
   if(compare && compare.status === "ahead") return "development";
   if(compare && compare.status === "identical") return "synced";
-  if(compare && compare.status === "diverged") return "diverged";
-  return "development";
+  if(compare && ["diverged","behind"].includes(compare.status)) return "diverged";
+  return "unknown";
 }
 
 // Informational classification only. A dynamic file can also have an offline
@@ -753,6 +753,7 @@ export default async function handler(req,res){
 
     if(body.action === "deploy-checkpoint"){
       const expectedHead=String(body.expected_head || "");
+      if(!/^[a-f0-9]{40}$/i.test(expectedHead))return res.status(400).json({error:"invalid_head",message:"Atualize o histórico antes de publicar um checkpoint."});
       const label=safeCheckpointLabel(body.label);
       const message="[vercel-hook] deploy: checkpoint" + (label ? " — " + label : "");
       const checkpoint=await createCheckpointCommit(message,expectedHead);
@@ -764,6 +765,8 @@ export default async function handler(req,res){
         action:"deploy-checkpoint",
         sha:checkpoint.sha,
         previous_head:checkpoint.previousHead,
+        reused:checkpoint.reused===true,
+        reuse_reason:checkpoint.reuseReason||null,
         vercel_status_url:proto + "://" + host + "/api/status?kind=vercel&sha=" + encodeURIComponent(checkpoint.sha),
         pages_status_url:statusUrl(req,checkpoint.sha)
       });

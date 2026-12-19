@@ -10,7 +10,7 @@ function problem(status,message){const e=new Error(message);e.status=status;thro
 function key(){if(!process.env.EDITOR_AUTH_SECRET)problem(503,"Armazenamento compartilhado não configurado.");return crypto.createHash("sha256").update("terra-omega-jlu-shared-v1\0"+process.env.EDITOR_AUTH_SECRET).digest();}
 function seal(value){const iv=crypto.randomBytes(12),c=crypto.createCipheriv("aes-256-gcm",key(),iv);const bytes=Buffer.concat([c.update(JSON.stringify(value),"utf8"),c.final()]);return JSON.stringify({v:1,iv:iv.toString("base64"),tag:c.getAuthTag().toString("base64"),data:bytes.toString("base64")});}
 function open(raw){const x=JSON.parse(raw);if(x.v!==1)throw Error("Versão inválida");const d=crypto.createDecipheriv("aes-256-gcm",key(),Buffer.from(x.iv,"base64"));d.setAuthTag(Buffer.from(x.tag,"base64"));return JSON.parse(Buffer.concat([d.update(Buffer.from(x.data,"base64")),d.final()]).toString("utf8"));}
-async function index(){try{const x=open((await readTextFile(INDEX)).content);if(!Array.isArray(x.items))throw Error("Índice inválido");return x;}catch(e){if(e.status===404)return {items:[]};throw e;}}
+async function index(ref){try{const x=open((await readTextFile(INDEX,ref)).content);if(!Array.isArray(x.items))throw Error("Índice inválido");return x;}catch(e){if(e.status===404)return {items:[]};throw e;}}
 function clean(input){
  if(!input||!validId(input.id)||!input.fields||typeof input.fields!=="object"||Array.isArray(input.fields))problem(400,"Ficha inválida.");
  const fields=Object.fromEntries(Object.entries(input.fields).map(([k,v])=>{if(k.length>150||typeof v!=="string"||v.length>20000||["__proto__","constructor","prototype"].includes(k))problem(400,"Campo inválido.");return [k,v];}));
@@ -29,17 +29,19 @@ export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store, max-age=0");
  try{
   if(req.method==="GET"){
-   const x=await index(),id=req.query?.id;
-   if(id===undefined)return res.status(200).json({items:x.items});
+   const id=req.query?.id;
+   if(id===undefined)return res.status(200).json({items:(await index()).items});
    if(!validId(id))problem(400,"ID inválido.");
+   // Read index and record at one immutable current revision; clients cannot choose a historical ref.
+   const head=await getHead(),x=await index(head);
    const row=x.items.find(r=>r.id===id);if(!row)problem(404,"Ficha não publicada.");
-   const record=open((await readTextFile(ROOT+id+".enc.json")).content);
+   const record=open((await readTextFile(ROOT+id+".enc.json",head)).content);
    if(record.revision!==row.revision)problem(409,"Ficha atualizada durante a leitura; tente novamente.");
    return res.status(200).json(record);
   }
   if(!["POST","DELETE"].includes(req.method)){res.setHeader("Allow","GET, POST, DELETE, OPTIONS");problem(405,"Método não permitido.");}
   if(!requireEditor(req,res))return;
-  const body=req.body||{},head=await getHead(),x=await index();
+  const body=req.body||{},head=await getHead(),x=await index(head);
   const id=req.method==="POST"?body.sheet?.id:body.id;
   if(!validId(id))problem(400,"ID inválido.");
   const old=x.items.find(r=>r.id===id);

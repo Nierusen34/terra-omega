@@ -1,6 +1,6 @@
 "use strict";
 
-const VERSION="terra-omega-pwa-v2.2.3-public-library-dec19";
+const VERSION="terra-omega-pwa-v2.2.3-stability-dec19";
 const CORE_CACHE=VERSION+"-core";
 const IMAGE_CACHE=VERSION+"-images";
 const TRANSLATION_CACHE=VERSION+"-translation";
@@ -109,7 +109,8 @@ async function networkFirst(request,fallback){
   const cache=await caches.open(CORE_CACHE);
   const key=coreCacheKey(request);
   try{
-    const response=await fetch(request);
+    // Online navigation and public code must revalidate HTTP caches, even when the old worker still controls the page.
+    const response=await fetch(request,{cache:"no-cache"});
     return putSafe(cache,key,response);
   }catch(error){
     const exact=await cache.match(key);
@@ -175,7 +176,7 @@ async function translationCacheFirst(request){
 
 self.addEventListener("install",event=>{
   event.waitUntil(
-    caches.open(CORE_CACHE).then(cache=>cache.addAll(CORE_ASSETS.map(scoped)))
+    caches.open(CORE_CACHE).then(cache=>cache.addAll(CORE_ASSETS.map(path=>new Request(scoped(path),{cache:"reload"}))))
   );
 });
 
