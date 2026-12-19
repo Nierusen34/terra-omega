@@ -123,3 +123,8 @@ Não pedir ao usuário para desconectar/reconectar Vercel sem um erro real que e
 
 - `terra-omega-rpg.vercel.app` e `terra-z.vercel.app` são aliases verificados do mesmo projeto Vercel; `nierusen34.github.io` é o GitHub Pages. O frontend pode estar em qualquer um deles, inclusive uma instalação antiga do PWA. A lista CORS deve manter esses endereços exatos (nunca um curinga); toda edição continua exigindo a sessão do Mestre.
 - O smoke de produção verifica a biblioteca JLU com o cabeçalho Origin real do endereço antigo e do GitHub Pages, além de verificar abertura e bloqueio de escrita anônima. A atualização do backend corrige também clientes antigos sem depender de limpar cache.
+
+## Links e diagnóstico público
+
+- O botão Link atual e os atalhos de compartilhamento copiam o endereço principal `https://terra-omega-rpg.vercel.app/` quando usados em qualquer um dos três hosts oficiais. Conservam a rota e não incluem parâmetros de consulta. O roteador e o PWA continuam funcionando no endereço de instalação; não há redirecionamento obrigatório.
+- Erros públicos JLU apresentam códigos compartilháveis (HTTP 401/403/404/409/429/5xx, JLU-OFFLINE, JLU-REDE, JLU-TEMPO, JLU-RESPOSTA, JLU-CONFIG, JLU-CONSULTA). Falhas de rede/CORS não podem ser distinguidas com certeza pelo navegador; não presumir que a internet caiu. O cliente não mostra conteúdo bruto do servidor, credenciais ou informações privadas. A consulta tem limite de 20 s em navegadores com AbortController, preserva a lista anterior da sessão e permite nova tentativa; gravações não mudam.

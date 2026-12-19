@@ -75,7 +75,9 @@ async function request(path, options, requireAuth){
   if(requireAuth&&(epoch!==authEpoch||!getToken()))throw new Error('Sessão de editor encerrada.');
   if(response.status === 401){
     if(requireAuth)setToken('');
-    throw new Error(result.message || 'Sessão de editor expirada.');
+    var unauthorized = new Error(result.message || 'Sessão de editor expirada.');
+    unauthorized.status = 401;
+    throw unauthorized;
   }
   if(!response.ok){
     var error = new Error(result.message || ('Erro HTTP ' + response.status));

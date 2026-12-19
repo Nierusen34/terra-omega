@@ -80,6 +80,7 @@ test("Biblioteca pública retoma consulta após conexão sem recarregar a págin
   await page.route("**/api/jlu-sheets**",route=>available?route.fulfill({json:{items:[item]},headers:{"access-control-allow-origin":"*"}}):route.fulfill({status:503,json:{message:"Indisponível"},headers:{"access-control-allow-origin":"*"}}));
   await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
   await expect(page.locator("#jluSharedStatus")).toContainText("Biblioteca oficial indisponível",{timeout:30000});
+  await expect(page.locator("#jluSharedStatus")).toContainText("HTTP 503");
   available=true;
   await page.evaluate(()=>window.dispatchEvent(new Event("online")));
   await expect(page.locator("#jluSharedSelect option")).toHaveCount(2,{timeout:30000});
@@ -87,4 +88,33 @@ test("Biblioteca pública retoma consulta após conexão sem recarregar a págin
   await page.locator("#jluPublicGalleryOpen").click();
   await expect(page.locator("#jluPublicGallery .jlu-public-card")).toHaveCount(1);
   await expect(page.locator("#jluPublicGallery")).toContainText("Herói publicado");
+});
+
+
+test("Biblioteca distingue erros de HTTP, rede e resposta inválida sem divulgar payload",async({page})=>{
+  test.setTimeout(90000);
+  let status=403;
+  const item={id:"jlu-test-789",hero:"Herói publicado",title:"Ficha publicada",tier:"D",revision:"r1",updatedAt:1};
+  await page.route("**/api/jlu-sheets**",route=>{
+    const headers={"access-control-allow-origin":"*"};
+    if(status==="network")return route.abort("failed");
+    if(status==="invalid")return route.fulfill({body:"invalid json",contentType:"application/json",headers});
+    if(status===200&&!new URL(route.request().url()).searchParams.get("id"))return route.fulfill({json:{items:[item]},headers});
+    return route.fulfill({status:status===200?404:status,json:{message:"private-data"},headers});
+  });
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  const message=page.locator("#jluSharedStatus");
+  await expect(message).toContainText("HTTP 403",{timeout:30000});
+  for(const [next,code] of [[401,"HTTP 401"],[429,"HTTP 429"],["invalid","JLU-RESPOSTA"],["network","JLU-REDE"]]){
+    status=next;await page.locator("#jluSharedRefresh").click();
+    await expect(message).toContainText(code,{timeout:15000});
+    await expect(message).not.toContainText("private-data");
+  }
+  status=200;await page.locator("#jluSharedRefresh").click();
+  await expect(page.locator("#jluSharedSelect option")).toHaveCount(2);
+  await page.locator("#jluPublicGalleryOpen").click();
+  const gallery=page.locator("#jluPublicGallery");
+  await gallery.getByRole("button",{name:"Abrir ficha oficial"}).click();
+  await expect(gallery.locator(".jlu-library-status")).toContainText("HTTP 404");
+  await expect(gallery).not.toContainText("private-data");
 });
