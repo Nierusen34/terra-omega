@@ -118,3 +118,8 @@ Não pedir ao usuário para desconectar/reconectar Vercel sem um erro real que e
 - O job de publicação é serializado; o candidato ainda precisa ser o main antes do hook. Se um commit novo muda o main, revalide o histórico antes de publicar.
 - O smoke de produção verifica o SHA exato e abre anonimamente até cinco revisões oficiais recentes, além das barreiras de acesso do Mestre.
 - O PWA revalida o cache HTTP de código público, preserva a consulta offline em falha de conexão e não faz cache de API/arquivos privados. Atualizações continuam sem recarregar automaticamente o trabalho do Mestre.
+
+## Compatibilidade entre endereços públicos
+
+- `terra-omega-rpg.vercel.app` e `terra-z.vercel.app` são aliases verificados do mesmo projeto Vercel; `nierusen34.github.io` é o GitHub Pages. O frontend pode estar em qualquer um deles, inclusive uma instalação antiga do PWA. A lista CORS deve manter esses endereços exatos (nunca um curinga); toda edição continua exigindo a sessão do Mestre.
+- O smoke de produção verifica a biblioteca JLU com o cabeçalho Origin real do endereço antigo e do GitHub Pages, além de verificar abertura e bloqueio de escrita anônima. A atualização do backend corrige também clientes antigos sem depender de limpar cache.

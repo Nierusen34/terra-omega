@@ -1,5 +1,9 @@
 // GitHub Pages e Vercel compartilham este backend; mudanças em api/ também sincronizam o snapshot completo do frontend.
 const REQUIRED_ORIGINS = [
+  // Both verified production aliases serve this same project. Legacy PWA clients
+  // still call the canonical API cross-origin and must not be mistaken for outsiders.
+  "https://terra-omega-rpg.vercel.app",
+  "https://terra-z.vercel.app",
   "https://nierusen34.github.io",
   "http://localhost:3000",
   "http://127.0.0.1:3000",

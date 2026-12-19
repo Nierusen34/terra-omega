@@ -5,6 +5,7 @@ import {checkpointReuseReason,createCheckpointCommit} from "../api/_lib/github.j
 import {readCheckpointStatus} from "../api/health.js";
 import jluSheets from "../api/jlu-sheets.js";
 import crypto from "node:crypto";
+import {applyCors} from "../api/_lib/cors.js";
 let requests=0;
 const listeners={};
 const backend={isConfigured:()=>true,isAuthenticated:()=>true,endpoint:path=>"https://terra-omega-rpg.vercel.app"+path,publicJson:async()=>{requests++;return {status:"published"};}};
@@ -111,15 +112,38 @@ globalThis.fetch=async(input,opts={})=>{
  }
  throw Error("Unexpected JLU request");
 };
-async function callJlu(query,method="GET"){
+async function callJlu(query,method="GET",headers={}){
  const res={headers:{},code:0,body:null,setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},json(b){this.body=b;return this;}};
- await jluSheets({method,headers:{},query,body:{}},res);return res;
+ await jluSheets({method,headers,query,body:{}},res);return res;
 }
 let jlu=await callJlu({id:jluId,ref:newer});assert.equal(jlu.code,200);
 assert.equal(jlu.body.revision,jluRevision);assert.deepEqual(refs,[sha,sha]);assert.match(jlu.headers["Cache-Control"],/no-store/);
 refs=[];jlu=await callJlu({id:"jlu-not-listed"});assert.equal(jlu.code,404);assert.deepEqual(refs,[sha]);
 refs=[];jlu=await callJlu({},"POST");assert.equal(jlu.code,401);assert.deepEqual(refs,[]);
 console.log("Fichas JLU: índice/registro na mesma revisão corrente e autenticação de escrita aprovados.");
+
+// All three supported sites must be able to read the public library with an
+// actual browser Origin. Never grant access to lookalike or arbitrary origins.
+const canonicalHost="terra-omega-rpg.vercel.app";
+const trustedOrigins=["https://terra-z.vercel.app","https://terra-omega-rpg.vercel.app","https://nierusen34.github.io"];
+process.env.ALLOWED_ORIGINS="";
+for(const origin of trustedOrigins){
+ const headers={origin,host:canonicalHost,"x-forwarded-proto":"https"};
+ const indexResponse=await callJlu({},"GET",headers);
+ assert.equal(indexResponse.code,200);assert.equal(indexResponse.headers["Access-Control-Allow-Origin"],origin);
+ const sheetResponse=await callJlu({id:jluId},"GET",headers);
+ assert.equal(sheetResponse.code,200);assert.equal(sheetResponse.headers["Access-Control-Allow-Origin"],origin);
+ const writeResponse=await callJlu({},"POST",headers);
+ assert.equal(writeResponse.code,401,"Allowed CORS origin must not grant editor access");
+}
+for(const origin of ["https://terra-z.vercel.app.example.test","https://unknown.vercel.app","null"]){
+ const denied=await callJlu({},"GET",{origin,host:canonicalHost});
+ assert.equal(denied.code,403);assert.equal(denied.headers["Access-Control-Allow-Origin"],undefined);
+}
+const preflight={headers:{},code:0,setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},end(){}};
+assert.equal(applyCors({method:"OPTIONS",headers:{origin:trustedOrigins[0],host:canonicalHost}},preflight),true);
+assert.equal(preflight.code,204);assert.equal(preflight.headers["Access-Control-Allow-Origin"],trustedOrigins[0]);
+console.log("CORS: três origens oficiais, leitura pública, preflight e bloqueio de origens não autorizadas aprovados.");
 const events={},scope="https://example.test/";
 let cached=null,cacheMode="",offline=false,responded=false;
 const mockCache={async put(_key,res){cached=res.clone();},async match(){return cached?.clone();}};
