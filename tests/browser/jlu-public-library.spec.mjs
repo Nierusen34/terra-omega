@@ -73,3 +73,18 @@ test("Logout do Mestre preserva rascunho e reinicia a consulta pública",async({
  await expect(page.locator("#jluSheetPageHost .pdfViewer")).toHaveCount(0);
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("terraOmega_jlu_sheets_v1")).items.some(s=>s.fields["HERO NAME"]==="Rascunho do Mestre"))).toBe(true);
 });
+
+test("Biblioteca pública retoma consulta após conexão sem recarregar a página",async({page})=>{
+  let available=false;
+  const item={id:"jlu-test-789",hero:"Herói publicado",title:"Ficha publicada",tier:"D",revision:"r1",updatedAt:1};
+  await page.route("**/api/jlu-sheets**",route=>available?route.fulfill({json:{items:[item]},headers:{"access-control-allow-origin":"*"}}):route.fulfill({status:503,json:{message:"Indisponível"},headers:{"access-control-allow-origin":"*"}}));
+  await page.goto("/#/capa/ficha",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#jluSharedStatus")).toContainText("Biblioteca oficial indisponível",{timeout:30000});
+  available=true;
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await expect(page.locator("#jluSharedSelect option")).toHaveCount(2,{timeout:30000});
+  await expect(page.locator("#jluSharedStatus")).toContainText("1 ficha(s) oficial(is) publicada(s).");
+  await page.locator("#jluPublicGalleryOpen").click();
+  await expect(page.locator("#jluPublicGallery .jlu-public-card")).toHaveCount(1);
+  await expect(page.locator("#jluPublicGallery")).toContainText("Herói publicado");
+});
