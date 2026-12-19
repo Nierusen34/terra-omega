@@ -90,6 +90,26 @@ async function apiSmoke(){
     }));
   }
   console.log("✓ Biblioteca JLU: "+items.length+" fichas listadas; "+sample.length+" revisões abertas sem autenticação");
+  // A bare HTTP request is not equivalent to a browser on an alternate alias.
+  // Test the real Origin header on the canonical production backend.
+  if(new URL(root).hostname==="terra-omega-rpg.vercel.app"){
+    for(const origin of ["https://terra-z.vercel.app","https://nierusen34.github.io"]){
+      const headers={origin,"cache-control":"no-cache"};
+      const list=await boundedFetch(root+"api/jlu-sheets?smoke="+Date.now(),{headers});
+      if(!list.ok||list.headers.get("access-control-allow-origin")!==origin)throw new Error("Biblioteca bloqueada para "+origin+" (HTTP "+list.status+")");
+      const actual=(await list.json()).items;
+      if(!Array.isArray(actual)||actual.length!==items.length||items.some(row=>!actual.some(x=>x.id===row.id&&x.revision===row.revision)))throw new Error("Biblioteca divergente para "+origin);
+      if(sample.length){
+        const row=sample[0],record=await boundedFetch(root+"api/jlu-sheets?id="+encodeURIComponent(row.id),{headers});
+        if(!record.ok||record.headers.get("access-control-allow-origin")!==origin||(await record.json()).revision!==row.revision)throw new Error("Ficha oficial bloqueada para "+origin);
+      }
+      const deniedWrite=await boundedFetch(root+"api/jlu-sheets",{method:"POST",headers:{origin,"content-type":"application/json"},body:"{}"});
+      if(deniedWrite.status!==401)throw new Error("A origem oficial não pode substituir autenticação de editor: "+origin);
+    }
+    const outsider=await boundedFetch(root+"api/jlu-sheets",{headers:{origin:"https://terra-z.vercel.app.example.invalid"}});
+    if(outsider.status!==403||outsider.headers.has("access-control-allow-origin"))throw new Error("Origem não autorizada não foi bloqueada");
+    console.log("✓ CORS: domínio antigo e GitHub Pages listam e abrem fichas; edição anônima e origem não autorizada bloqueadas");
+  }
   const denied=await boundedFetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
   if(denied.status!==401)throw new Error("Publicação anônima JLU não retornou 401");
   // Read-only anonymous probes: never submit data or print private response bodies.
