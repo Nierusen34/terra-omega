@@ -98,7 +98,7 @@ function renderSmartPublish(){
     (equal?'Dados públicos dinâmicos na revisão atual.':loaded?'Atualize a Central para revalidar.':'Aguardando confirmação dos dados públicos.'));
   var scopeCopy={
     synced:['ok','Sem alterações pendentes','GitHub e checkpoint estrutural coincidem.'],
-    dynamic:['neutral','Dados dinâmicos alterados','Fichas JLU oficiais e dados compatíveis são lidos pela API, sem esperar deploy. Confira a versão pública primeiro; o checkpoint continua disponível para alinhar a versão estática/offline e validar mudanças de visibilidade.'],
+    dynamic:['neutral','Alterações em dados dinâmicos','Fichas JLU oficiais e dados compatíveis são lidos pela API, sem esperar deploy. Confira a versão pública primeiro; o checkpoint continua disponível para alinhar a versão estática/offline e validar mudanças de visibilidade.'],
     checkpoint:['warning','Checkpoint recomendado','Há arquivos fora do conjunto de dados dinâmicos; publique para atualizar a versão estrutural.'],
     unknown:['warning','Revisão necessária','Não foi possível classificar a diferença com segurança. Consulte Histórico e Produção.']
   };
