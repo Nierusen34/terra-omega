@@ -108,3 +108,13 @@ Ao continuar o projeto:
 7. usar o checkpoint do site para produção.
 
 Não pedir ao usuário para desconectar/reconectar Vercel sem um erro real que exija especificamente o conector Vercel.
+
+## Confiabilidade da publicação e fichas JLU
+
+- Publicar ficha oficial JLU grava a revisão compartilhada; o leitor público consulta `/api/jlu-sheets` diretamente. Não é preciso criar um checkpoint estrutural para cada publicação de ficha.
+- Confira a revisão pelo link público em navegador sem autenticação. A confirmação no painel distingue a gravação no servidor da confirmação na biblioteca pública.
+- Alterações estruturais, de privacidade e de mídia continuam sujeitas aos controles de checkpoint existentes; não se reduzem os testes para tornar uma publicação mais rápida.
+- O status do checkpoint diferencia fila/execução, SHA validado, falha de validação, versão substituída por produção posterior e consulta indisponível. Ao retomar uma operação recente/ativa, o backend reutiliza o checkpoint; não reenvia um hook automaticamente.
+- O job de publicação é serializado; o candidato ainda precisa ser o main antes do hook. Se um commit novo muda o main, revalide o histórico antes de publicar.
+- O smoke de produção verifica o SHA exato e abre anonimamente até cinco revisões oficiais recentes, além das barreiras de acesso do Mestre.
+- O PWA revalida o cache HTTP de código público, preserva a consulta offline em falha de conexão e não faz cache de API/arquivos privados. Atualizações continuam sem recarregar automaticamente o trabalho do Mestre.

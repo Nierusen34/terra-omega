@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
+import {checkpointReuseReason,createCheckpointCommit} from "../api/_lib/github.js";
+import {readCheckpointStatus} from "../api/health.js";
+import jluSheets from "../api/jlu-sheets.js";
+import crypto from "node:crypto";
 let requests=0;
 const listeners={};
 const backend={isConfigured:()=>true,isAuthenticated:()=>true,endpoint:path=>"https://terra-omega-rpg.vercel.app"+path,publicJson:async()=>{requests++;return {status:"published"};}};
@@ -33,3 +37,102 @@ assert.equal(delay(1,false,1,false),5000);
 assert.equal(delay(1,false,2,false),10000);
 assert.equal(delay(1,false,8,false),30000);
 console.log("Publication tracking: controlled strategy, legacy compatibility and adaptive delays passed.");
+
+const outcome=window.TerraOmegaApp.historyManager.checkpointOutcome;
+const newer="b".repeat(40);
+assert.equal(outcome({status:"published",production_sha:sha},sha),"validated");
+assert.equal(outcome({status:"published",production_sha:newer,production_relation:"superseded"},sha),"superseded");
+assert.equal(outcome({status:"published",production_sha:newer,production_relation:"different"},sha),"waiting");
+assert.equal(outcome({status:"failed",production_sha:sha},sha),"failed-live");
+assert.equal(outcome({status:"failed",production_sha:newer},sha),"failed");
+assert.equal(outcome({status:"unavailable"},sha),"unavailable");
+assert.equal(outcome({status:"pending",production_sha:sha},sha),"waiting");
+const now=Date.now(),current={message:"[vercel-hook] deploy: checkpoint",committer:{date:new Date(now-1000).toISOString()},tree:{sha:"tree"},parents:[{sha:"c".repeat(40)}]};
+assert.equal(checkpointReuseReason(current,{status:"pending",run_id:1},sha,newer,now),"in-progress");
+assert.equal(checkpointReuseReason(current,{status:"pending"},sha,newer,now),"recent");
+assert.equal(checkpointReuseReason(current,{status:"published"},sha,newer,now),"recent");
+assert.equal(checkpointReuseReason(current,{status:"failed"},sha,newer,now),null);
+assert.equal(checkpointReuseReason(current,{status:"unavailable"},sha,newer,now),"status-unavailable");
+assert.equal(checkpointReuseReason(current,null,sha,sha,now),"already-live");
+assert.equal(checkpointReuseReason({...current,committer:{date:new Date(now-26*60000).toISOString()}},{status:"pending"},sha,newer,now),null);
+assert.equal(checkpointReuseReason({message:"content: update"},{status:"pending",run_id:1},sha,newer,now),null);
+process.env.GITHUB_TOKEN="synthetic-test-token";
+process.env.GITHUB_REPOSITORY="test/isolated";
+process.env.GITHUB_BRANCH="main";
+process.env.VERCEL_ENV="production";
+process.env.VERCEL_GIT_COMMIT_SHA=newer;
+let run={id:1,name:"Vercel production checkpoint",status:"completed",conclusion:"success"};
+let comparison={status:"ahead",ahead_by:2,behind_by:0};
+let permissionDenied=false,writes=0;
+const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
+globalThis.fetch=async(input,opts={})=>{
+ const u=new URL(input),method=opts.method||"GET";
+ assert.equal(u.origin,"https://api.github.com");
+ if(method!=="GET"){writes++;return json({sha:"d".repeat(40)});}
+ if(u.pathname.endsWith("/git/ref/heads/main"))return json({object:{sha}});
+ if(u.pathname.endsWith("/git/commits/"+sha))return json(current);
+ if(u.pathname.endsWith("/actions/runs"))return permissionDenied?json({},403):json({workflow_runs:run?[run]:[]});
+ if(u.pathname.includes("/compare/"))return json(comparison);
+ throw Error("Unexpected test request: "+u.pathname);
+};
+assert.equal((await readCheckpointStatus(sha)).production_relation,"superseded");
+comparison={status:"diverged",ahead_by:1,behind_by:1};
+assert.equal((await readCheckpointStatus(sha)).production_relation,"different");
+process.env.VERCEL_GIT_COMMIT_SHA=sha;
+assert.equal((await readCheckpointStatus(sha)).production_relation,"exact");
+process.env.VERCEL_GIT_COMMIT_SHA=newer;
+permissionDenied=true;assert.equal((await readCheckpointStatus(sha)).status,"unavailable");
+permissionDenied=false;run={...run,status:"in_progress",conclusion:null};
+const resumed=await createCheckpointCommit("[vercel-hook] deploy: checkpoint",sha);
+assert.equal(resumed.sha,sha);assert.equal(resumed.reused,true);assert.equal(writes,0);
+process.env.VERCEL_GIT_COMMIT_SHA=sha;
+const live=await createCheckpointCommit("[vercel-hook] deploy: checkpoint",sha);
+assert.equal(live.reuseReason,"already-live");assert.equal(writes,0);
+console.log("Checkpoint: supersessão, validação, status indisponível e reutilização sem POST duplicado aprovados.");
+
+process.env.EDITOR_AUTH_SECRET="synthetic-test-secret";
+const jluId="jlu-test-789",jluRevision="revision-1",jluRecord={sheet:{id:jluId,fields:{"HERO NAME":"Synthetic"}},revision:jluRevision};
+function sealFixture(value){
+ const key=crypto.createHash("sha256").update("terra-omega-jlu-shared-v1"+String.fromCharCode(0)+process.env.EDITOR_AUTH_SECRET).digest();
+ const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,iv);
+ const bytes=Buffer.concat([cipher.update(JSON.stringify(value),"utf8"),cipher.final()]);
+ return JSON.stringify({v:1,iv:iv.toString("base64"),tag:cipher.getAuthTag().toString("base64"),data:bytes.toString("base64")});
+}
+const indexFixture={items:[{id:jluId,title:"Synthetic",revision:jluRevision}]};
+let refs=[];
+globalThis.fetch=async(input,opts={})=>{
+ const u=new URL(input);
+ assert.equal(opts.method||"GET","GET");
+ if(u.pathname.endsWith("/git/ref/heads/main"))return json({object:{sha}});
+ if(u.pathname.includes("/contents/data/jlu-shared/")){
+  refs.push(u.searchParams.get("ref"));
+  const value=u.pathname.endsWith("/index.enc.json")?indexFixture:jluRecord;
+  return json({type:"file",sha:"blob",content:Buffer.from(sealFixture(value)).toString("base64")});
+ }
+ throw Error("Unexpected JLU request");
+};
+async function callJlu(query,method="GET"){
+ const res={headers:{},code:0,body:null,setHeader(k,v){this.headers[k]=v;},status(c){this.code=c;return this;},json(b){this.body=b;return this;}};
+ await jluSheets({method,headers:{},query,body:{}},res);return res;
+}
+let jlu=await callJlu({id:jluId,ref:newer});assert.equal(jlu.code,200);
+assert.equal(jlu.body.revision,jluRevision);assert.deepEqual(refs,[sha,sha]);assert.match(jlu.headers["Cache-Control"],/no-store/);
+refs=[];jlu=await callJlu({id:"jlu-not-listed"});assert.equal(jlu.code,404);assert.deepEqual(refs,[sha]);
+refs=[];jlu=await callJlu({},"POST");assert.equal(jlu.code,401);assert.deepEqual(refs,[]);
+console.log("Fichas JLU: índice/registro na mesma revisão corrente e autenticação de escrita aprovados.");
+const events={},scope="https://example.test/";
+let cached=null,cacheMode="",offline=false,responded=false;
+const mockCache={async put(_key,res){cached=res.clone();},async match(){return cached?.clone();}};
+const swContext=vm.createContext({URL,Request,Response,console,
+ self:{registration:{scope},location:{origin:"https://example.test"},addEventListener(name,fn){events[name]=fn;}},
+ caches:{async open(){return mockCache;}},
+ fetch:async(_request,options)=>{cacheMode=options?.cache;if(offline)throw new Error("offline");return new Response("fresh",{headers:{"Cache-Control":"public"}});}
+});
+vm.runInContext(readFileSync("sw.js","utf8")+"\n;self.policy={networkFirst,privateRequest};",swContext);
+const publicAsset=new Request(scope+"js/jlu-sheet.js");
+assert.equal(await (await swContext.self.policy.networkFirst(publicAsset)).text(),"fresh");
+assert.equal(cacheMode,"no-cache");
+offline=true;assert.equal(await (await swContext.self.policy.networkFirst(publicAsset)).text(),"fresh");
+events.fetch({request:new Request(scope+"api/jlu-sheets"),respondWith(){responded=true;}});
+assert.equal(responded,false);
+console.log("PWA: revalidação de código, fallback offline e exclusão de API aprovados.");

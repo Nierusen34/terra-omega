@@ -167,9 +167,32 @@ async function checkedHead(expectedHeadSha){
   return head;
 }
 
+// A recent or active checkpoint is a shared operation, not a browser-local lock.
+// Reuse it when another tab retries; never issue a second deploy merely because polling failed.
+export function checkpointReuseReason(current,status,head,productionSha,now=Date.now()){
+  if(productionSha===head)return "already-live";
+  if(!/\[vercel-hook\]/i.test(String(current?.message||"")))return null;
+  if(status?.status==="pending"&&status.run_id)return "in-progress";
+  if(status?.status==="unavailable")return "status-unavailable";
+  const committed=Date.parse(current?.committer?.date||"");
+  const recent=Number.isFinite(committed)&&now-committed<25*60*1000;
+  if(recent&&["pending","published"].includes(status?.status))return "recent";
+  return null;
+}
+
 export async function createCheckpointCommit(message,expectedHeadSha){
   const head=await checkedHead(expectedHeadSha);
   const current=await getCommit(head);
+  const productionSha=process.env.VERCEL_ENV==="production"?String(process.env.VERCEL_GIT_COMMIT_SHA||""):"";
+  let status=null;
+  if(productionSha!==head&&/\[vercel-hook\]/i.test(String(current?.message||""))){
+    status=await workflowRunStatus(head,"Vercel production checkpoint").catch(()=>({status:"unavailable"}));
+  }
+  const reuse=checkpointReuseReason(current,status,head,productionSha);
+  if(reuse){
+    await checkedHead(head);
+    return {sha:head,previousHead:current.parents?.[0]?.sha||head,repository:repo(),branch:branch(),reused:true,reuseReason:reuse};
+  }
   const commit=await createTreeCommit(
     current.tree.sha,
     String(message || "[vercel-hook] deploy: checkpoint Terra Omega").slice(0,180),
@@ -312,12 +335,13 @@ export async function workflowRunStatus(sha,workflowName){
     String(item.name || "").toLowerCase().includes(needle)
   );
 
-  if(!run) return {status:"pending"};
-  if(run.status !== "completed") return {status:"pending",run_id:run.id};
-  if(run.conclusion === "success") return {status:"published",run_id:run.id};
-  if(run.conclusion === "skipped") return {status:"skipped",run_id:run.id};
+  if(!run) return {status:"pending",workflow_status:"not_found"};
+  if(run.status !== "completed") return {status:"pending",workflow_status:run.status,run_id:run.id};
+  if(run.conclusion === "success") return {status:"published",workflow_status:"completed",run_id:run.id};
+  if(run.conclusion === "skipped") return {status:"skipped",workflow_status:"completed",run_id:run.id};
   return {
     status:"failed",
+    workflow_status:"completed",
     run_id:run.id,
     conclusion:run.conclusion
   };

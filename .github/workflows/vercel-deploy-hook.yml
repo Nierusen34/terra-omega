@@ -61,6 +61,10 @@ jobs:
       needs.classify.result == 'success' &&
       ((needs.classify.outputs.mode == 'standard' && needs.browser-jlu.result == 'skipped') ||
        (needs.classify.outputs.mode == 'full' && needs.browser-jlu.result == 'success'))
+    # Serialize only actual production releases; ordinary content pushes do not cancel this job.
+    concurrency:
+      group: terra-omega-vercel-production
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

@@ -4,10 +4,11 @@ import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 // Narrow allowlist. Privacy, visibility, media, character sheets and all code
-// always take the complete browser-test path. Unknown changes fail closed.
+// always take the complete browser-test path. An explicitly computed empty
+// diff against the verified live ancestor has identical content. Unknown changes fail closed.
 const allowed = new Set(["data/organizations.js"]);
 export function classify(changes) {
-  return Array.isArray(changes) && changes.length > 0 &&
+  return Array.isArray(changes) &&
     changes.every(row => row.status === "M" && allowed.has(row.path))
     ? "standard" : "full";
 }
@@ -35,7 +36,7 @@ async function main(){
     git("merge-base","--is-ancestor",base,head);
     const changes=parseDiff(git("diff","--name-status","--no-renames","-z",base,head,"--"));
     mode=classify(changes);
-    if(mode==="standard"){
+    if(mode==="standard"&&changes.length){
       const prefix=/^\s*\(function\(\)\{\s*"use strict";\s*window\.TerraOmegaData = window\.TerraOmegaData \|\| \{\};\s*(?:\/\/[^\n]*\n\s*)*window\.TerraOmegaData\.organizations = /;
       const suffix=/;\s*\}\)\(\);\s*$/;
       for(const revision of [base,head]){
@@ -54,7 +55,8 @@ function selfTest(){
   assert.equal(classify([m("data/timeline.js")]),"full");
   assert.equal(classify([m("data/organizations.js")]),"standard");
   assert.equal(classify([m("data/organizations.js"),m("data/timeline.js")]),"full");
-  for(const changes of [[],null,[m("api/publish.js")],[m("data/timeline.js"),m("data/private-character-data.enc.json")],[m("data/visibility.js")],[m("data/character-overrides.js")],[m(".github/workflows/vercel-deploy-hook.yml")],[{status:"D",path:"data/timeline.js"}],[{status:"A",path:"data/timeline.js"}]]) assert.equal(classify(changes),"full");
+  assert.equal(classify([]),"standard");
+  for(const changes of [null,[m("api/publish.js")],[m("data/timeline.js"),m("data/private-character-data.enc.json")],[m("data/visibility.js")],[m("data/character-overrides.js")],[m(".github/workflows/vercel-deploy-hook.yml")],[{status:"D",path:"data/timeline.js"}],[{status:"A",path:"data/timeline.js"}]]) assert.equal(classify(changes),"full");
   assert.deepEqual(parseDiff("M\0data/timeline.js\0"),[m("data/timeline.js")]);
   assert.throws(()=>parseDiff("M\0"));
   console.log("Smart Publish classifier self-tests passed.");

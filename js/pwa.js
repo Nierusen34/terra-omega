@@ -43,7 +43,7 @@ function statusPill(){
   node.className="pwa-network-status";
   node.setAttribute("role","status");
   node.hidden=true;
-  node.textContent="◌ Offline · consulta pública disponível";
+  node.textContent="◌ Offline · dados em cache; fichas oficiais exigem conexão";
   document.body.appendChild(node);
   return node;
 }
@@ -122,7 +122,7 @@ function checkUpdate(force){
 async function register(){
   if(!("serviceWorker" in navigator))return;
   try{
-    registration=await navigator.serviceWorker.register("./sw.js",{scope:"./"});
+    registration=await navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"});
     if(registration.waiting&&navigator.serviceWorker.controller)showUpdate();
 
     registration.addEventListener("updatefound",function(){
@@ -151,7 +151,8 @@ function setup(){
   syncInstall();
   syncNetwork();
   register();
-  window.addEventListener("online",syncNetwork);
+  window.addEventListener("online",function(){syncNetwork();checkUpdate(true).catch(function(){});});
+  window.addEventListener("focus",function(){checkUpdate(false).catch(function(){});});
   window.addEventListener("offline",syncNetwork);
   window.addEventListener("appinstalled",function(){
     deferredPrompt=null;

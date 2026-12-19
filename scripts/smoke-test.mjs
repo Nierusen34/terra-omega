@@ -17,9 +17,10 @@ if(!base){
 
 const root=base.endsWith("/")?base:base+"/";
 const deadline=Date.now()+waitSeconds*1000;
+const boundedFetch=(url,options={})=>fetch(url,{...options,signal:AbortSignal.timeout(15000)});
 
 async function fetchText(url){
-  const response=await fetch(url,{headers:{"cache-control":"no-cache"}});
+  const response=await boundedFetch(url,{headers:{"cache-control":"no-cache"}});
   if(!response.ok) throw new Error(url+" respondeu HTTP "+response.status);
   return {response,text:await response.text()};
 }
@@ -43,7 +44,7 @@ async function staticSmoke(){
   ];
 
   for(const asset of assets){
-    const result=await fetch(root+asset+"?smoke="+stamp,{headers:{"cache-control":"no-cache"}});
+    const result=await boundedFetch(root+asset+"?smoke="+stamp,{headers:{"cache-control":"no-cache"}});
     if(!result.ok) throw new Error(asset+" respondeu HTTP "+result.status);
     const length=Number(result.headers.get("content-length")||0);
     if(length===0){
@@ -56,7 +57,7 @@ async function staticSmoke(){
 }
 
 async function apiSmoke(){
-  const response=await fetch(root.replace(/\/$/,"")+"/api/health?smoke="+Date.now(),{
+  const response=await boundedFetch(root.replace(/\/$/,"")+"/api/health?smoke="+Date.now(),{
     headers:{"cache-control":"no-cache"}
   });
   if(!response.ok) throw new Error("/api/health respondeu HTTP "+response.status);
@@ -67,28 +68,42 @@ async function apiSmoke(){
   if(expectedSha){
     const deployed=String(body.deployment_commit||"");
     if(!deployed) throw new Error("Backend não informou deployment_commit");
-    if(deployed!==expectedSha&&!deployed.startsWith(expectedSha)&&!expectedSha.startsWith(deployed)){
+    if(deployed!==expectedSha){
       const error=new Error("Deploy ainda está em "+deployed.slice(0,12)+"; esperado "+expectedSha.slice(0,12));
       error.code="WAIT_FOR_SHA";
       throw error;
     }
   }
-  const shared=await fetch(root+"api/jlu-sheets?smoke="+Date.now(),{headers:{"cache-control":"no-cache"}});
-  if(!shared.ok||!Array.isArray((await shared.json()).items))throw new Error("Biblioteca JLU compartilhada indisponível");
-  const denied=await fetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+  const shared=await boundedFetch(root+"api/jlu-sheets?smoke="+Date.now(),{headers:{"cache-control":"no-cache"}});
+  if(!shared.ok)throw new Error("Biblioteca JLU compartilhada indisponível");
+  const {items}=await shared.json();
+  if(!Array.isArray(items)||items.some(row=>!/^jlu-[a-z0-9-]{5,100}$/.test(row?.id||"")||typeof row.revision!=="string"||!row.revision)||new Set(items.map(row=>row.id)).size!==items.length)throw new Error("Índice público JLU inválido");
+  // Validate actual published records anonymously, not only the existence of the list.
+  // Bounded sampling avoids fetching hundreds of illustrated sheets on every checkpoint.
+  const sample=items.slice().sort((a,b)=>Number(b.updatedAt||0)-Number(a.updatedAt||0)).slice(0,5);
+  for(let offset=0;offset<sample.length;offset+=2){
+    await Promise.all(sample.slice(offset,offset+2).map(async row=>{
+      const r=await boundedFetch(root+"api/jlu-sheets?id="+encodeURIComponent(row.id),{headers:{"cache-control":"no-cache"}});
+      if(!r.ok)throw new Error("Ficha JLU pública indisponível: HTTP "+r.status);
+      const record=await r.json();
+      if(record?.sheet?.id!==row.id||record.revision!==row.revision||!record.sheet.fields||!String(r.headers.get("cache-control")||"").includes("no-store"))throw new Error("Revisão pública JLU não confirmada");
+    }));
+  }
+  console.log("✓ Biblioteca JLU: "+items.length+" fichas listadas; "+sample.length+" revisões abertas sem autenticação");
+  const denied=await boundedFetch(root+"api/jlu-sheets",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
   if(denied.status!==401)throw new Error("Publicação anônima JLU não retornou 401");
   // Read-only anonymous probes: never submit data or print private response bodies.
   for(const path of ["api/master","api/master?action=template","api/publish","api/session"]){
     for(const authorization of [null,"Bearer invalid.token"]){
       const headers={"cache-control":"no-cache"};if(authorization)headers.authorization=authorization;
-      const r=await fetch(root+path,{headers,redirect:"manual"});
+      const r=await boundedFetch(root+path,{headers,redirect:"manual"});
       if(r.status!==401)throw new Error("Acesso anônimo não rejeitado: "+path+" HTTP "+r.status);
       if(!String(r.headers.get("cache-control")||"").includes("no-store"))throw new Error("Resposta privada sem no-store: "+path);
     }
   }
   console.log("✓ 10 verificações de acesso anônimo a rotas privadas aprovadas");
   const portrait=root+"api/media?path="+encodeURIComponent("images/characters/riot.jpg")+"&v="+Date.now();
-  const [full,thumb]=await Promise.all([fetch(portrait),fetch(portrait+"&thumb=1")]);
+  const [full,thumb]=await Promise.all([boundedFetch(portrait),boundedFetch(portrait+"&thumb=1")]);
   if(!full.ok||!thumb.ok||!String(thumb.headers.get("content-type")||"").startsWith("image/"))throw new Error("Retrato ou miniatura indisponível");
   const fullBytes=(await full.arrayBuffer()).byteLength,thumbBytes=(await thumb.arrayBuffer()).byteLength;
   if(!thumbBytes||thumbBytes>fullBytes)throw new Error("Miniatura inválida ou maior que o original");
@@ -97,8 +112,9 @@ async function apiSmoke(){
 }
 
 async function attempt(){
-  await staticSmoke();
+  // Check the expected live revision before re-downloading static assets on every retry.
   if(apiMode) await apiSmoke();
+  await staticSmoke();
 }
 
 let lastError=null;
