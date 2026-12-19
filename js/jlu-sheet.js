@@ -5,7 +5,7 @@
 window.TerraOmegaApp=window.TerraOmegaApp||{};
 var STORAGE_KEY="terraOmega_jlu_sheets_v1";
 var ACTIVE_KEY="terraOmega_jlu_active_v1";
-var VERSION="20261208-sheet-oficial-rc2";
+var VERSION="20261219-sheet-public-revalidation";
 var schema=null,state=null,activeId="",mounted=false,saveTimer=null,currentPage=2,zoom=1;
 let editorMode=false,publicSheetLoaded=false,roleChanging=false;
 function editorAllowed(){return editorMode&&!roleChanging&&!!window.TerraOmegaApp.backend?.isAuthenticated();}
@@ -1249,7 +1249,8 @@ function collectPowers(){var f=activeSheet().fields,out=[];["Powers Line 1","Pow
 
 // Fichas compartilhadas: o navegador mantém rascunhos e backups; o servidor
 // é a autoridade da publicação. Nenhuma ficha local é publicada implicitamente.
-let sharedRows=[],sharedBusy=false,sharedListRequest=null,sharedListState="idle";
+let sharedRows=[],sharedBusy=false,sharedListRequest=null,sharedListState="idle",sharedLastCheck=0;
+const SHARED_REVALIDATE_MS=60000;
 function sharedBackend(){return window.TerraOmegaApp.backend;}
 function sharedMessage(message){const n=el("jluSharedStatus");if(n)n.textContent=message;}
 function sharedControls(){
@@ -1262,8 +1263,8 @@ function sharedControls(){
 }
 async function refreshShared(){
  if(sharedListRequest)return sharedListRequest;
- const select=el("jluSharedSelect");if(!select)return;
- sharedListState="loading";
+ const select=el("jluSharedSelect");if(!select)return false;
+ sharedLastCheck=Date.now();sharedListState="loading";
  sharedListRequest=(async()=>{
  try{
   const data=await sharedBackend().request("/api/jlu-sheets",{method:"GET",cache:"no-store"},false);
@@ -1275,9 +1276,18 @@ async function refreshShared(){
   if(sharedRows.some(r=>r.id===previous))select.value=previous;
   sharedMessage(sharedRows.length?sharedRows.length+" ficha(s) oficial(is) publicada(s).":"Nenhuma ficha publicada pelo Mestre.");
  }catch(e){sharedListState="error";sharedMessage("Biblioteca oficial indisponível. Tente atualizar quando a conexão retornar.");}
- sharedControls();
+ sharedControls();return sharedListState==="ready";
  })().finally(()=>{sharedListRequest=null;});
  return sharedListRequest;
+}
+// Revalidate when returning to the JLU screen or recovering connectivity.
+// Never reload the PDF, replace drafts or request the library while hidden.
+function refreshSharedOnReturn(event){
+ if(document.hidden||navigator.onLine===false||sharedBusy||!el("sub-capa-ficha")?.classList.contains("active"))return;
+ if(event.type!=="online"&&Date.now()-sharedLastCheck<SHARED_REVALIDATE_MS)return;
+ const gallery=el("jluPublicGallery");
+ if(gallery?.open&&typeof gallery._refreshPublicLibrary==="function")gallery._refreshPublicLibrary();
+ else refreshShared();
 }
 async function openShared(requestedId){
  const id=typeof requestedId==="string"?requestedId:el("jluSharedSelect")?.value;if(!/^jlu-[a-z0-9-]{5,100}$/.test(id||"")||sharedBusy)return false;
@@ -1319,8 +1329,13 @@ async function publishShared(){
   if(!data.item?.revision)throw Error("Publicação não confirmada.");
   const current=state.items.find(x=>x.id===s.id);
   if(current){current.sharedRevision=data.item.revision;persist(true);}
-  await refreshShared();el("jluSharedSelect").value=s.id;
-  sharedMessage("Ficha publicada e disponível para todos os visitantes.");
+  // POST acknowledged a durable server revision. A separate anonymous read
+  // must confirm that this exact revision reached the public library.
+  let verified=await refreshShared();
+  if(verified&&!sharedRows.some(r=>r.id===s.id&&r.revision===data.item.revision))verified=await refreshShared();
+  const visible=verified&&sharedRows.some(r=>r.id===s.id&&r.revision===data.item.revision);
+  if(sharedRows.some(r=>r.id===s.id))el("jluSharedSelect").value=s.id;
+  sharedMessage(visible?"Ficha publicada e confirmada na biblioteca pública.":"Ficha salva no servidor, mas a biblioteca pública ainda não confirmou esta revisão. Atualize a lista antes de republicar.");
  }catch(e){sharedMessage("Não publicada: "+e.message+" A ficha local permanece salva.");}
  finally{sharedBusy=false;sharedControls();}
 }
@@ -1332,7 +1347,7 @@ async function removeShared(){
  try{
   await sharedBackend().request("/api/jlu-sheets",{method:"DELETE",body:{id,expectedRevision:row.revision}});
   const local=state.items.find(s=>s.id===id);if(local){delete local.sharedRevision;persist(true);}
-  await refreshShared();sharedMessage("Ficha retirada da biblioteca pública.");
+  const verified=await refreshShared();sharedMessage(verified&&!sharedRows.some(r=>r.id===id)?"Ficha retirada da biblioteca pública.":"Retirada salva no servidor, mas a biblioteca pública ainda não confirmou. Atualize a lista.");
  }catch(e){sharedMessage("Não removida: "+e.message);}
  finally{sharedBusy=false;sharedControls();}
 }
@@ -1375,6 +1390,7 @@ function publicGallery(){
  function search(){limit=24;openNotice="";draw();}
  async function update(){openNotice="";const pending=refreshShared();draw();await pending;if(d.open)draw();}
  filter.oninput=search;tier.onchange=search;sort.onchange=search;refresh.onclick=update;more.onclick=()=>{limit+=24;draw();};
+ d._refreshPublicLibrary=update;
  if(!d.open)d.showModal();update();
 }
 function bindShared(){
@@ -1388,6 +1404,9 @@ function bindShared(){
  el("jluSharedPublish").onclick=publishShared;el("jluSharedRemove").onclick=removeShared;
  el("jluSharedSelect").onchange=sharedControls;
  document.addEventListener("terra-omega:auth-changed",handleSheetAuthChange);
+ window.addEventListener("focus",refreshSharedOnReturn);
+ window.addEventListener("online",refreshSharedOnReturn);
+ document.addEventListener("visibilitychange",refreshSharedOnReturn);
  sharedControls();
 }
 

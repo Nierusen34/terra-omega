@@ -240,7 +240,7 @@ function ensureComicReader(){
   return comicReaderPromise;
 }
 
-var JLU_SHEET_VERSION="20261208-sheet-oficial-rc2";
+var JLU_SHEET_VERSION="20261219-sheet-public-revalidation";
 var jluSheetStylesPromise=null;
 var jluSheetPromise=null;
 
