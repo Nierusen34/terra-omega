@@ -67,6 +67,32 @@ window.TerraOmegaData.sessions = [
     ],
     "visibility": "public",
     "links": []
+  },
+  {
+    "id": "2026-12-20-bem-vinda-ao-emaranhado",
+    "title": "Bem vinda ao Emaranhado",
+    "realDate": "2026-12-20",
+    "inWorldDate": "6 de Janeiro de 2027",
+    "summary": "Millie desperta no Emaranhado de Vanguard junto de Malik e Misha, juntos eles buscam a confiança e cooperação para trabalhar juntos apesar das diferenças e dificuldades e acabam conhecendo não só uma possivel aliada chamada Rebecca, como são surpreendidos por uma das lendas locais que quase mata Malik que estava sem poderes. Enquanto isso, Tristan, Riot e Roselie passam por uma situação intensa com a atlante que machucou Tristan e uma civil, o resultado acabou neutro com ela levando a civil embora para ajuda-la e a dupla dinâmica se separa para cobrir alguns rastros ocorridos do paradeiro da senhora C. Tristan não tem muito sucesso e Riot consegue a pista ou melhor o cheiro de Millie e decide ir atrás dela onde ao encontrar ela acaba tendo um encontro com o namorado de Rebecca, o Superboy Prime. Descontrolado por seu sonambulismo genético, Riot parte pra cima dele e ambos tem um breve embate que é interrompido por Rebecca e Millie. Após isso, o grupo decide descansar no Kingdom onde Millie e Tristan tem uma conversa intensa sobre identidade e responsabilidade, mas nada esperava pelo que viria após, Millie retorna ao bar Salvatierra com Misha e descobre que Nico está desaparecido e que Isabella não sabe se ela é inocente, culpada ou uma cumplice, fora que as vozes da mulher ruiva não ajudam a mente de Millie a encontrar paz e ela acaba pedindo ajuda para Tristan e Riot para encontrar Nico.",
+    "characters": [
+      "Tristan Queen",
+      "Riot",
+      "Millie Reed"
+    ],
+    "locations": [
+      "Ilha Solara",
+      "Downtown",
+      "Emaranhado",
+      "Coral Gate"
+    ],
+    "consequences": [
+      "Tristan e Riot não sabem o paradeiro da senhora C, mas acreditam que ela foi ajudada por Alia Hazari.",
+      "Millie Reed ataca Misha para se alimentar, causando uma situação desconfortável com os irmãos.",
+      "Rebecca e Prime deixam Vanguard e voltam para Metropolis",
+      "Millie descobre o desaparecimento de Nico e decide sair do bar Salvatierra para encontrar Tristan e Riot."
+    ],
+    "visibility": "public",
+    "links": []
   }
 ];
 
