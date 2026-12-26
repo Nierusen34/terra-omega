@@ -3,7 +3,7 @@
 
 window.TerraOmegaData = window.TerraOmegaData || {};
 
-// Linha do tempo canônica do Universo Oblívio, centrada em Terra Omega.
+// Linha do tempo canônica do Universo Oblívio, centrado em Terra Omega.
 // Sessões continuam no Diário da Campanha e são agregadas dinamicamente.
 window.TerraOmegaData.timeline = [
   {
@@ -487,33 +487,6 @@ window.TerraOmegaData.timeline = [
         ],
         "locations": [
           "Gotham City",
-          "Vanguard Bay"
-        ],
-        "teams": [],
-        "visibility": "public"
-      },
-      {
-        "year": "Jan 2027",
-        "text": "Encontro em Vanguard Bay: Tristan, Riot e M'ark.",
-        "edit": {
-          "year": {
-            "id": "tz-0516",
-            "legacyId": "e_515"
-          },
-          "text": {
-            "id": "tz-0517",
-            "legacyId": "e_516"
-          }
-        },
-        "id": "encontro-em-vanguard-bay",
-        "category": "current",
-        "sortKey": 20270101,
-        "characters": [
-          "Tristan Queen",
-          "Riot",
-          "M'ark"
-        ],
-        "locations": [
           "Vanguard Bay"
         ],
         "teams": [],
