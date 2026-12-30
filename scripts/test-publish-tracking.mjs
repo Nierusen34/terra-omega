@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { readFileSync } from "node:fs";
-import {checkpointReuseReason,createCheckpointCommit} from "../api/_lib/github.js";
+import {checkpointReuseReason,createCheckpointCommit,checkpointJobPhase} from "../api/_lib/github.js";
 import {readCheckpointStatus} from "../api/health.js";
 import jluSheets from "../api/jlu-sheets.js";
 import crypto from "node:crypto";
@@ -40,6 +40,12 @@ assert.equal(delay(1,false,8,false),30000);
 console.log("Publication tracking: controlled strategy, legacy compatibility and adaptive delays passed.");
 
 const outcome=window.TerraOmegaApp.historyManager.checkpointOutcome;
+assert.deepEqual(checkpointJobPhase([{name:"browser-jlu (mobile-chromium)",status:"in_progress"}]),{phase:"browser"});
+assert.deepEqual(checkpointJobPhase([{name:"preflight",conclusion:"failure"}]),{failure_stage:"quality"});
+assert.deepEqual(checkpointJobPhase([{name:"browser-jlu (desktop-chromium)",conclusion:"failure"}]),{failure_stage:"browser"});
+assert.deepEqual(checkpointJobPhase([{name:"trigger-vercel",conclusion:"failure",steps:[{name:"Confirm candidate is still main",conclusion:"failure"}]}]),{failure_stage:"candidate"});
+assert.deepEqual(checkpointJobPhase([{name:"trigger-vercel",status:"in_progress",steps:[{name:"Verify production after deploy",status:"in_progress"}]}]),{phase:"verify"});
+assert.deepEqual(checkpointJobPhase([{name:"trigger-vercel",conclusion:"failure",steps:[{name:"Verify production after deploy",conclusion:"failure"}]}]),{failure_stage:"verify"});
 const newer="b".repeat(40);
 assert.equal(outcome({status:"published",production_sha:sha},sha),"validated");
 assert.equal(outcome({status:"published",production_sha:newer,production_relation:"superseded"},sha),"superseded");
@@ -89,6 +95,17 @@ assert.equal(resumed.sha,sha);assert.equal(resumed.reused,true);assert.equal(wri
 process.env.VERCEL_GIT_COMMIT_SHA=sha;
 const live=await createCheckpointCommit("[vercel-hook] deploy: checkpoint",sha);
 assert.equal(live.reuseReason,"already-live");assert.equal(writes,0);
+// Direct dashboard publication uses the displayed revision, never requests
+// a second history download/confirmation, and stops on already-live response.
+let directCalls=[];
+backend.request=async(path,options)=>{directCalls.push({path,options});return {sha,reuse_reason:"already-live"};};
+await window.TerraOmegaApp.historyManager.requestDirectCheckpoint({head_sha:sha,sync:{state:"development"},history:[]});
+assert.equal(directCalls.length,1);
+assert.equal(directCalls[0].options.method,"POST");
+assert.equal(directCalls[0].options.body.expected_head,sha);
+assert.equal(window.TerraOmegaApp.historyManager.getCheckpointStatus().state,"success");
+await window.TerraOmegaApp.historyManager.requestDirectCheckpoint({head_sha:sha,sync:{state:"synced"},history:[]});
+assert.equal(directCalls.length,1);
 console.log("Checkpoint: supersessão, validação, status indisponível e reutilização sem POST duplicado aprovados.");
 
 process.env.EDITOR_AUTH_SECRET="synthetic-test-secret";

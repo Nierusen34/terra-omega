@@ -128,3 +128,12 @@ Não pedir ao usuário para desconectar/reconectar Vercel sem um erro real que e
 
 - O botão Link atual e os atalhos de compartilhamento copiam o endereço principal `https://terra-omega-rpg.vercel.app/` quando usados em qualquer um dos três hosts oficiais. Conservam a rota e não incluem parâmetros de consulta. O roteador e o PWA continuam funcionando no endereço de instalação; não há redirecionamento obrigatório.
 - Erros públicos JLU apresentam códigos compartilháveis (HTTP 401/403/404/409/429/5xx, JLU-OFFLINE, JLU-REDE, JLU-TEMPO, JLU-RESPOSTA, JLU-CONFIG, JLU-CONSULTA). Falhas de rede/CORS não podem ser distinguidas com certeza pelo navegador; não presumir que a internet caiu. O cliente não mostra conteúdo bruto do servidor, credenciais ou informações privadas. A consulta tem limite de 20 s em navegadores com AbortController, preserva a lista anterior da sessão e permite nova tentativa; gravações não mudam.
+
+## Atualização do site simplificada
+
+- Na Central, use **Atualizar site publicado** uma vez. O painel reaproveita a revisão exibida e a API valida o HEAD; se houve alterações concorrentes, o painel atualiza o estado e pede novo clique, sem publicar uma versão inesperada.
+- O histórico permanece disponível para diagnóstico e restauração de conteúdo, mas não é uma etapa necessária da publicação.
+- O acompanhamento mostra etapas e motivos de bloqueio conhecidos, guarda apenas o SHA e o instante de início no navegador, e pode ser retomado sem criar novo checkpoint. Não é preciso manter a Central aberta. Em ausência de diagnóstico detalhado, continua disponível o status geral.
+- O Quality Gate é executado em paralelo com a classificação; quando os testes de navegador são necessários, desktop e mobile são validados em jobs paralelos. O hook só executa após todos os controles exigidos passarem. O SHA em produção e as barreiras de privacidade continuam obrigatórios.
+- Testes de campanha usam registros sintéticos no navegador em vez de fixar o título de uma sessão canônica, permitindo editar e adicionar sessões sem quebrar a publicação.
+- O deploy hook continua apontando para main: alterações gravadas durante os testes podem exigir nova publicação. Nenhum hook é enviado se o candidato já não for main no momento da verificação.

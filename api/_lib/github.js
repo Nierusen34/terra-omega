@@ -347,6 +347,39 @@ export async function workflowRunStatus(sha,workflowName){
   };
 }
 
+// Only allowlisted phases are exposed; never leak job logs or environment values.
+export function checkpointJobPhase(jobs){
+  const rows=Array.isArray(jobs)?jobs:[];
+  const is=(job,name)=>String(job?.name||"").split(" (")[0]===name;
+  const phase=job=>{
+    if(is(job,"classify"))return "classify";
+    if(is(job,"preflight"))return "quality";
+    if(is(job,"browser-jlu"))return "browser";
+    if(is(job,"trigger-vercel")){
+      const steps=Array.isArray(job.steps)?job.steps:[];
+      const failed=steps.find(step=>step.conclusion==="failure");
+      if(failed?.name==="Confirm candidate is still main")return "candidate";
+      if(failed?.name==="Pre-deploy quality gate")return "quality";
+      if(failed?.name==="Verify production after deploy")return "verify";
+      if(steps.some(step=>step.name==="Verify production after deploy" && step.status!=="queued" && step.status!=="pending"))return "verify";
+      return "deploy";
+    }
+    return "queued";
+  };
+  const failed=rows.find(job=>job.conclusion==="failure"||job.conclusion==="timed_out");
+  if(failed)return {failure_stage:phase(failed)};
+  const active=rows.find(job=>job.status==="in_progress"&&is(job,"trigger-vercel"))||
+    rows.find(job=>job.status==="in_progress"&&is(job,"browser-jlu"))||
+    rows.find(job=>job.status==="in_progress"&&is(job,"preflight"))||
+    rows.find(job=>job.status==="in_progress");
+  return {phase:active?phase(active):"queued"};
+}
+export async function checkpointWorkflowProgress(runId){
+  if(!/^\d+$/.test(String(runId||"")))return {};
+  const result=await request("/repos/"+repo()+"/actions/runs/"+encodeURIComponent(runId)+"/jobs?per_page=30");
+  return checkpointJobPhase(result?.jobs);
+}
+
 export async function readTextFile(path,ref=branch()){
   const data = await request("/repos/" + repo() + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(ref));
   if(!data || data.type !== "file") throw new Error("Arquivo não encontrado: " + path);

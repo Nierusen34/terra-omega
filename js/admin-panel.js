@@ -98,7 +98,7 @@ function renderSmartPublish(){
     (equal?'Dados públicos dinâmicos na revisão atual.':loaded?'Atualize a Central para revalidar.':'Aguardando confirmação dos dados públicos.'));
   var scopeCopy={
     synced:['ok','Sem alterações pendentes','GitHub e checkpoint estrutural coincidem.'],
-    dynamic:['neutral','Alterações em dados dinâmicos','Fichas JLU oficiais e dados compatíveis são lidos pela API, sem esperar deploy. Confira a versão pública primeiro; o checkpoint continua disponível para alinhar a versão estática/offline e validar mudanças de visibilidade.'],
+    dynamic:['neutral','Dados dinâmicos salvos','Dados compatíveis são lidos pela API. Confira a versão pública; a atualização do site também sincroniza a versão offline.'],
     checkpoint:['warning','Checkpoint recomendado','Há arquivos fora do conjunto de dados dinâmicos; publique para atualizar a versão estrutural.'],
     unknown:['warning','Revisão necessária','Não foi possível classificar a diferença com segurança. Consulte Histórico e Produção.']
   };
@@ -108,18 +108,22 @@ function renderSmartPublish(){
 function renderCheckpointAction(){
   var history=window.TerraOmegaApp && window.TerraOmegaApp.historyManager;
   var pending=history && history.isCheckpointPending && history.isCheckpointPending();
+  var canResume=history?.canResumeCheckpoint?.();
+  var operation=history?.getCheckpointStatus?.();
   var state=dashboardOverview && dashboardOverview.sync && dashboardOverview.sync.state;
   var loader=window.TerraOmegaApp?.adminLoader;
   var ready=isAuthenticated() && (!loader||loader.isCoreLoaded()) && !dashboardBusy && state==='development' && !pending;
   document.querySelectorAll('#adminPanel [data-admin-action="checkpoint"]').forEach(function(button){
-    button.disabled=!ready;
-    button.textContent=pending?'⏳ Checkpoint em andamento':state==='synced'?'✓ Produção sincronizada':'🚀 Publicar checkpoint';
+    button.disabled=!(ready || canResume);
+    button.textContent=pending?(canResume?'Retomar acompanhamento':'Publicando…'):state==='synced'?'✓ Site atualizado':'Atualizar site publicado';
   });
   var status=el('adminCheckpointStatus');
   if(status){
-    var count=Number(dashboardOverview?.sync?.ahead_by || 0);
-    status.textContent=pending?'Checkpoint em andamento.':dashboardBusy?'Verificando sincronização…':state==='synced'?'✓ Produção sincronizada.':state==='development'?(dashboardOverview?.publication_scope==='dynamic'?'Dados dinâmicos alterados · '+count+' commit'+(count===1?'':'s')+' desde o checkpoint.':count+' commit'+(count===1?'':'s')+' desde o checkpoint.'):state==='diverged'?'Divergência detectada. Consulte Histórico e Produção.':'Estado de produção indisponível. Atualize a Central.';
-    status.setAttribute('data-state',pending||dashboardBusy?'working':state==='synced'?'success':state==='development'?'warning':'idle');
+    var scope=dashboardOverview?.publication_scope;
+    var detail=pending?(operation?.text||'Publicação em andamento.'):dashboardBusy?'Verificando versão do site…':state==='synced'?'Site atualizado.':state==='development'?(scope==='dynamic'?'Dados salvos: conteúdo dinâmico pode aparecer sem nova publicação. Atualize o site se precisar sincronizar a versão offline.':'Há alterações salvas que precisam de atualização do site.'):state==='diverged'?'Versões divergentes. Consulte o histórico.':'Não foi possível verificar a versão. Atualize a Central.';
+    if(!pending && !dashboardBusy && ['error','warning'].includes(operation?.state))detail=operation.text;
+    status.textContent=detail;
+    status.setAttribute('data-state',pending?(operation?.state||'working'):dashboardBusy?'working':!dashboardBusy&&['error','warning'].includes(operation?.state)?operation.state:state==='synced'?'success':state==='development'?'warning':'idle');
   }
 }
 function migrationState(){
@@ -381,7 +385,7 @@ function open(){
   if(card)card.scrollTop=0;
   refresh();
 
-  if(isAuthenticated()) loadDashboard();
+  if(isAuthenticated()){loadDashboard();window.TerraOmegaApp?.historyManager?.resumeCheckpoint?.();}
 
   if(!isAuthenticated()){
     setTimeout(function(){
@@ -499,8 +503,7 @@ function handleAction(action){
   if(action === 'checkpoint'){
     requireEditorAction(action,async function(){
       if(app.historyManager && app.historyManager.requestDirectCheckpoint){
-        await app.historyManager.requestDirectCheckpoint();
-        loadDashboard();
+        await app.historyManager.requestDirectCheckpoint(dashboardOverview);
       }
     });
     return;
@@ -792,7 +795,8 @@ function setup(){
     document.addEventListener(name,refresh);
   });
 
-  document.addEventListener('terra-omega:checkpoint-changed',function(){renderCheckpointAction();if(isAuthenticated() && el('adminPanel')?.classList.contains('show')) loadDashboard();});
+  document.addEventListener('terra-omega:checkpoint-changed',renderCheckpointAction);
+  document.addEventListener('terra-omega:checkpoint-finished',function(){if(isAuthenticated())loadDashboard();});
   document.addEventListener('DOMContentLoaded',refresh);
   refresh();
 }

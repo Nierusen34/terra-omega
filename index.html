@@ -261,6 +261,15 @@
 
         <div id="adminDashboardStatus" class="admin-dashboard-status" data-state="idle">Pronto para verificar o projeto.</div>
 
+        <section class="history-manager-actions admin-checkpoint-block" aria-labelledby="adminCheckpointTitle">
+          <div>
+            <strong id="adminCheckpointTitle">Atualização do site</strong>
+            <span>Salve suas edições e clique para atualizar a versão publicada. Testes e publicação são automáticos.</span>
+            <span id="adminCheckpointStatus" role="status" aria-live="polite">Verificando sincronização…</span>
+          </div>
+          <button id="adminCheckpointDirect" class="primary" type="button" data-admin-action="checkpoint" disabled>Atualizar site publicado</button>
+        </section>
+
         <div class="admin-continuity-grid">
           <article id="adminContinuityCard" class="admin-continuity-card" data-state="unknown">
             <span>Sistema</span>
@@ -286,7 +295,7 @@
 
         <section class="admin-dashboard-block admin-smart-publish" aria-labelledby="adminSmartPublishTitle">
           <div class="admin-dashboard-block-head">
-            <strong id="adminSmartPublishTitle">⚡ Smart Publish</strong>
+            <strong id="adminSmartPublishTitle">Dados salvos e versão do site</strong>
             <span id="adminSmartPublishState" class="admin-smart-status" data-state="unknown">Verificando…</span>
           </div>
           <div class="admin-smart-grid">
@@ -296,21 +305,12 @@
               <small>Comparando revisão carregada com o GitHub.</small>
             </article>
             <article id="adminSmartScopeCard" class="admin-continuity-card" data-state="unknown">
-              <span>Alterações desde o checkpoint</span>
+              <span>Necessidade de atualização</span>
               <strong>Verificando…</strong>
               <small>Classificando arquivos alterados.</small>
             </article>
           </div>
-          <p class="admin-smart-copy">O editor salva dados no GitHub; o leitor atualiza dados compatíveis pela API. O checkpoint sincroniza a versão estática, inclusive para uso offline, e executa os testes necessários.</p>
-        </section>
-
-        <section class="history-manager-actions admin-checkpoint-block" aria-labelledby="adminCheckpointTitle">
-          <div>
-            <strong id="adminCheckpointTitle">Checkpoint de produção</strong>
-            <span>Classifica as alterações → testes necessários → Vercel → validação do SHA publicado.</span>
-            <span id="adminCheckpointStatus" role="status" aria-live="polite">Verificando sincronização…</span>
-          </div>
-          <button id="adminCheckpointDirect" class="primary" type="button" data-admin-action="checkpoint" disabled>🚀 Publicar checkpoint</button>
+          <p class="admin-smart-copy">Fichas e dados dinâmicos podem ser consultados sem esperar uma nova publicação. A atualização do site sincroniza também a versão estática e offline.</p>
         </section>
 
         <div class="admin-dashboard-columns">
@@ -373,19 +373,18 @@
     </div>
 
     <div class="history-manager-copy">
-      <strong>Fluxo oficial:</strong> desenvolvimento no GitHub → Quality Gate → checkpoint pelo editor do Universo Oblívio → GitHub Actions → Deploy Hook → Vercel.
-      A integração Vercel autorizada também pode publicar checkpoints diretamente quando necessário, mantendo a validação do SHA de produção.
+      A publicação executa os testes necessários, atualiza a Vercel e confirma a versão entregue. O histórico abaixo permite revisar alterações e restaurar conteúdo.
     </div>
 
     <div class="history-manager-actions">
       <div>
-        <strong>Checkpoint de produção</strong>
-        <span>Executa Quality Gate → Vercel → smoke test do SHA publicado.</span>
+        <strong>Atualização do site</strong>
+        <span>Publica a versão salva e confirma se está funcionando.</span>
       </div>
-      <button id="historyDeployBtn" class="primary" type="button" disabled>🚀 Publicar checkpoint</button>
+      <button id="historyDeployBtn" class="primary" type="button" disabled>Atualizar site publicado</button>
     </div>
 
-    <div id="historyOperationStatus" class="history-operation-status" data-state="idle"></div>
+    <div id="historyOperationStatus" class="history-operation-status" role="status" aria-live="polite" data-state="idle"></div>
 
     <div class="history-manager-toolbar">
       <select id="historyKindFilter">

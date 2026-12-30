@@ -1,5 +1,5 @@
 import { applyCors } from "./_lib/cors.js";
-import { githubConfig, getHead, readTextFile, pagesRunStatus, workflowRunStatus, compareCommits } from "./_lib/github.js";
+import { githubConfig, getHead, readTextFile, pagesRunStatus, workflowRunStatus, compareCommits, checkpointWorkflowProgress } from "./_lib/github.js";
 import { parseDataAssignment } from "./_lib/data-files.js";
 
 
@@ -9,13 +9,14 @@ export async function readCheckpointStatus(sha){
   const actual=String(process.env.VERCEL_GIT_COMMIT_SHA||"");
   const productionSha=process.env.VERCEL_ENV==="production"&&/^[a-f0-9]{40}$/i.test(actual)?actual:"";
   const result=await workflowRunStatus(sha,"Vercel production checkpoint").catch(()=>({status:"unavailable"}));
+  const progress=result.run_id&&result.status!=="published"?await checkpointWorkflowProgress(result.run_id).catch(()=>({})):{};
   let relation=productionSha===sha?"exact":"unknown";
   if(productionSha&&productionSha!==sha&&["published","failed","skipped"].includes(result.status)){
     const diff=await compareCommits(sha,productionSha).catch(()=>null);
     if(diff?.status==="ahead"&&Number(diff.ahead_by)>0&&Number(diff.behind_by)===0)relation="superseded";
     else if(diff)relation="different";
   }
-  return {...result,kind:"vercel",production_sha:productionSha,production_relation:relation};
+  return {...result,...progress,kind:"vercel",production_sha:productionSha,production_relation:relation};
 }
 
 const RUNTIME_FILES = {

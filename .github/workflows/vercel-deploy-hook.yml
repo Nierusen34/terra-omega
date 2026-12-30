@@ -27,11 +27,27 @@ jobs:
       - id: classify
         run: node scripts/classify-publish.mjs
 
+  preflight:
+    if: contains(github.event.head_commit.message, '[vercel-hook]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Pre-deploy quality gate
+        run: npm run test:quality
+
   browser-jlu:
     needs: classify
     if: needs.classify.result == 'success' && needs.classify.outputs.mode != 'standard'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop-chromium, mobile-chromium]
     container:
       image: mcr.microsoft.com/playwright:v1.55.0-noble
     steps:
@@ -44,21 +60,21 @@ jobs:
       - name: Check real JLU fields in desktop and mobile
         env:
           TERRA_Z_E2E_URL: http://127.0.0.1:4173/
-        run: npx playwright test --config=playwright.config.mjs jlu-integrity.spec.mjs jlu-public-library.spec.mjs campaign-hub.spec.mjs admin-streamlined.spec.mjs
+        run: npx playwright test --config=playwright.config.mjs --project=${{ matrix.project }} jlu-integrity.spec.mjs jlu-public-library.spec.mjs campaign-hub.spec.mjs admin-streamlined.spec.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: jlu-integrity-failure
+          name: jlu-integrity-failure-${{ matrix.project }}
           path: test-results/browser/
           if-no-files-found: ignore
           retention-days: 3
 
   trigger-vercel:
-    needs: [classify, browser-jlu]
+    needs: [classify, preflight, browser-jlu]
     if: >-
       always() && !cancelled() &&
       contains(github.event.head_commit.message, '[vercel-hook]') &&
-      needs.classify.result == 'success' &&
+      needs.classify.result == 'success' && needs.preflight.result == 'success' &&
       ((needs.classify.outputs.mode == 'standard' && needs.browser-jlu.result == 'skipped') ||
        (needs.classify.outputs.mode == 'full' && needs.browser-jlu.result == 'success'))
     # Serialize only actual production releases; ordinary content pushes do not cancel this job.
@@ -75,9 +91,6 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-
-      - name: Pre-deploy quality gate
-        run: npm run test:quality
 
       # Official production path: GitHub Actions -> Vercel Deploy Hook.
       # The Vercel connector may also publish authorized checkpoints; this hook remains a supported production path.
