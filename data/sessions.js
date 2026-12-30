@@ -121,6 +121,24 @@ window.TerraOmegaData.sessions = [
     ],
     "visibility": "public",
     "links": []
+  },
+  {
+    "id": "2026-12-27-calmaria-antes-da-tempestade",
+    "title": "Calmaria antes da Tempestade",
+    "realDate": "2026-12-27",
+    "inWorldDate": "7 de Janeiro de 2027",
+    "summary": "Riot e Millie buscam por Tristan na Muralha e encontram ele em um estado crítico, enquanto isso Augusto retorna ao Bar e Lounge Salvatierra e expulsa todos do local com receio de que a Sumdac ou Alonso torne sua casa em um campo de guerra. Após uma conversa na muralha e um leve descanso, o trio reencontra M'ark e vai em busca de Gabriel Salvatierra para irem até o Kingdom, mas ao chegar lá, Augusto, Matteo e Isabella estavam no terreo para conversar. Após uma conversa coberta de confusões e desentendimentos, todos tomam seu tempo para descansar e no dia seguinte cada um acaba aproveitando o momento de calma para fazer suas próprias coisas. Riot tira o tempo para arrumar sua moto, Tristan faz uma pesquisa na biblioteca da cidade para entender melhor algumas coisas enquanto Millie tem uma conversa profunda com Sophia sobre o que aconteceu no fatídico dia onde tudo deu errado.  Após estes eventos, o grupo se reuniu na cobertura do Kingdom para assistir a reportagem de Sophia sobre o que ela filmou na base da Sumdac e Millie acaba aceitando a ajuda de Tristan para se alimentar gerando uma situação desconfortável com Riot. Enquanto isso, Malik que passou o dia inteiro fora estava por horas perseguindo alguém que tinha aparecido na televisão, um meta-humano jogador de futebol americano que com um unico movimento arremessou o outro jogador por metros, após uma breve conversa, Malik e o rapaz chamado Aquiles acabam concordando de conhecer o grupo em Vanguard Bay, acreditando que ambos podem se ajudar.",
+    "characters": [],
+    "locations": [],
+    "consequences": [
+      "Riot consegue um contato novo ao falar com Toombs, o mecânico Lou Zimmerman.",
+      "Tristan tem uma conversa com Daniel Reed sobre seus projetos e faz uma pesquisa sobre as gangues de Vanguard na biblioteca local.",
+      "Millie descobre algumas verdades sobre seu passado na casa dos Navarro-Reed.",
+      "Malik encontra Aquiles Tottes acreditando ser um meta-humano perdido, quando na verdade o mesmo é um Kryptoniano.",
+      "A fama da equipe sobe de desconhecido para Neutro, agora a cidade sabe que eles existem. Apesar de Riot ainda ser alguém com uma fama +1 com a policia local devido a parceria com Leo."
+    ],
+    "visibility": "public",
+    "links": []
   }
 ];
 
