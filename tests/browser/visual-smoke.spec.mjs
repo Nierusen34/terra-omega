@@ -135,13 +135,19 @@ test("todas as rotas principais e deep links essenciais permanecem navegáveis",
     await expect.poll(()=>page.evaluate(()=>window.TerraOmegaApp.router.current())).toBe(route);
   }
 
+  // Deep-link a currently visible event instead of a mutable canonical ID.
+  await page.evaluate(()=>window.TerraOmegaApp.router.go("/universo/linha-do-tempo"));
+  const timelineEvent=page.locator("#timelineData [data-timeline-id]:visible").first();
+  await expect(timelineEvent).toBeVisible();
+  const timelineId=await timelineEvent.getAttribute("data-timeline-id");
+  expect(timelineId).toBeTruthy();
   const deepLinks=[
     "/personagens/mgann-morzz",
     "/sessoes/2026-09-27-dupla-improvavel",
     "/equipes/liga-da-justica",
     "/cidades/gotham-city",
     "/distritos/o-dique",
-    "/linha-do-tempo/encontro-em-vanguard-bay"
+    "/linha-do-tempo/"+encodeURIComponent(timelineId)
   ];
 
   for(const route of deepLinks){
@@ -149,7 +155,7 @@ test("todas as rotas principais e deep links essenciais permanecem navegáveis",
     await expect.poll(()=>page.evaluate(()=>window.TerraOmegaApp.router.current())).toBe(route);
   }
 
-  await expect(page.locator("#timelineData [data-timeline-id=\"encontro-em-vanguard-bay\"]")).toBeVisible();
+  await expect(page.locator("#timelineData [data-timeline-id="+JSON.stringify(timelineId)+"]")).toBeVisible();
   await expectNoPageErrors(errors);
 });
 
@@ -842,15 +848,27 @@ test("Administração avançada renderiza Taxonomias, Lote e Conteúdo Mestre",a
     const health=app.backend.health;
     app.backend.health=async()=>({...await health(),deployment_strategy:"github-actions-deploy-hook"});
     const request=app.backend.request;
-    app.backend.request=async(path,...args)=>String(path).startsWith("/api/publish")
-      ?{ok:true,history:[],head_sha:head,production_sha:production,sync:{state:"development",ahead_by:1},publication_scope:"dynamic"}
-      :request(path,...args);
+    window.__checkpointPosts=[];
+    app.backend.request=async(path,...args)=>{
+      if(String(path)==="/api/publish"&&args[0]?.method==="POST"){
+        window.__checkpointPosts.push(args[0].body);
+        return {sha:head,reuse_reason:"already-live"};
+      }
+      return String(path).startsWith("/api/publish")
+        ?{ok:true,history:[],head_sha:head,production_sha:production,sync:{state:"development",ahead_by:1},publication_scope:"dynamic"}
+        :request(path,...args);
+    };
     await app.adminPanel.loadDashboard();
   });
   await expect(page.locator("#adminSmartPublishState")).toHaveText("Ativo");
   await expect(page.locator("#adminEditorialCard strong")).toHaveText("Revisão carregada");
-  await expect(page.locator("#adminSmartScopeCard strong")).toHaveText("Alterações em dados dinâmicos");
+  await expect(page.locator("#adminSmartScopeCard strong")).toHaveText("Dados dinâmicos salvos");
   await expect(page.locator("#adminCheckpointDirect")).toBeEnabled();
+  await page.locator("#adminCheckpointDirect").click();
+  await expect.poll(()=>page.evaluate(()=>window.__checkpointPosts.length)).toBe(1);
+  expect(await page.evaluate(()=>window.__checkpointPosts[0])).toMatchObject({action:"deploy-checkpoint",expected_head:"a".repeat(40)});
+  await expect(page.locator("#historyManagerPanel")).not.toHaveClass(/show/);
+  await expect(page.locator("#adminDashboardRefresh")).toBeEnabled();
   await page.evaluate(async()=>{
     const app=window.TerraOmegaApp,request=app.backend.request;
     app.backend.request=async(path,...args)=>String(path).startsWith("/api/publish")
