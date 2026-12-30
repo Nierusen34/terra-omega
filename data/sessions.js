@@ -93,6 +93,34 @@ window.TerraOmegaData.sessions = [
     ],
     "visibility": "public",
     "links": []
+  },
+  {
+    "id": "2026-12-26-na-mira-do-vibora",
+    "title": "Na Mira do Víbora",
+    "realDate": "2026-12-26",
+    "inWorldDate": "7 de Janeiro de 2027",
+    "summary": "Após os ultimos eventos, finalmente a equipe tem alguma pista do paradeiro do Marciano que foi preso pela Sumdac enquanto buscam por pistas do paradeiro de Nico. Enquanto isso, a investigação de Augusto Salvatierra leva ele próximo do Kingdom onde um encontro inesperado entre o grupo, Augusto e Sophia Navarro ocorre em uma rua abandonada, eles decidem se unir temporariamente para encontrar aqueles que estão desaparecidos, mas enquanto todos vão em direção ao Emaranhado, Tristan fica para trás para defender civis em uma batalha durante o apagão da Muralha. Na jornada de volta ao pântano, Riot, Augusto, Millie e Sophia acabam chamando a atenção de uma criatura misteriosa, o místico e poderoso Cadejos que é convencido por Riot a não lutar, pois ele teria muitos inimigos no subsolo da cabana, onde a base da Sumdac era localizada. M'ark por sua vez, teve sua sanidade e bem estar postos a prova quando o Doutor Bula fez ele experiencias diferentes tipos de tortura, incluindo psicologica ao forçar ele a escolher entre sua vida e a de Nico, mas a equipe chega momentos depois do vilão cortar a garganta de Nico e ir embora e eles precisam fazer de tudo para manter ele vivo e desmantelar de vez aquela operação. Enquanto isso, Tristan enfrenta sozinho a gangue Los Martilos que usava da droga ''Gelo'' para obter poderes meta-humanos e colocar ele em uma terrível situação",
+    "characters": [
+      "Tristan Queen",
+      "Riot",
+      "Millie Reed",
+      "M'ark M'orzz",
+      "Augusto Salvatierras"
+    ],
+    "locations": [
+      "Downtown",
+      "Muralha",
+      "Coral Gate",
+      "Emaranhado"
+    ],
+    "consequences": [
+      "Nico Salvatierra e M'ark M'orzz são salvos das garras da Sumdac",
+      "Alonso foge da prisão e Santiago é morto em uma explosão misteriosa.",
+      "Tristan Queen quase morre ao proteger os civis sem sucesso, civis mortos no ataque.",
+      "Cadejos desiste de atacar Augusto e Millie por causa de Riot e decide atacar a Sumdac."
+    ],
+    "visibility": "public",
+    "links": []
   }
 ];
 
